@@ -1,11 +1,16 @@
 version: 2
 
+multi-ecosystem-groups:
+  all-dependencies:
+    schedule:
+      interval: weekly
+
 updates:
   - package-ecosystem: npm
     directory: /
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 0
+    patterns:
+      - '*'
+    multi-ecosystem-group: all-dependencies
     groups:
       security-updates:
         applies-to: security-updates
@@ -16,9 +21,9 @@ updates:
     directories:
       - /apps/api
       - /libs/modules/calc
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 0
+    patterns:
+      - '*'
+    multi-ecosystem-group: all-dependencies
     groups:
       security-updates:
         applies-to: security-updates
@@ -27,9 +32,9 @@ updates:
 
   - package-ecosystem: docker
     directory: /apps/api
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 0
+    patterns:
+      - '*'
+    multi-ecosystem-group: all-dependencies
     groups:
       security-updates:
         applies-to: security-updates
@@ -38,9 +43,9 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 0
+    patterns:
+      - '*'
+    multi-ecosystem-group: all-dependencies
     groups:
       security-updates:
         applies-to: security-updates
