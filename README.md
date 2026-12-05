@@ -404,23 +404,21 @@ The web deployment target uses OpenNext and Cloudflare:
 pnpm nx run web:deploy
 ```
 
-The backend Render Blueprint is defined in [`render.yaml`](render.yaml). Connect
-this repository in Render as a Blueprint to create the API web service and its
-PostgreSQL database. `CD/API` builds the API image and triggers a Render deploy;
-`CD/Web` uses Nx affected-project analysis and deploys to Cloudflare only when
-the web project is affected. The API runs database migrations at startup and
-exposes `/api/health/status` for health checks. Set
-`DJANGO_CSRF_TRUSTED_ORIGINS` in Render to the public HTTPS origin of the web
-application before using authenticated browser writes. Add the Render service's
-deploy hook URL as the GitHub Actions secret `RENDER_DEPLOY_HOOK`; frontend
-changes also require `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+The API demo runs as one container on a small EC2 instance. Terraform is in
+[`infra/terraform/`](infra/terraform/README.md); it provisions the instance, a short-lived
+GitHub OIDC deploy role, and budget alerts. `CD/API` builds the API image on GitHub-hosted
+infrastructure only after successful CI for a `chore(release):` commit on `main`, publishes it
+to public GHCR, and deploys that build's immutable digest through Systems Manager. The API
+uses Neon PostgreSQL, has no Redis, allows data reads and login/logout only, rate-limits
+requests, and allows the browser origin `https://outcometrik.mardin.cc` (with POST reserved for
+login/logout). This is a single-instance display demo, not a production or highly available
+deployment. Its $10 AWS monthly budget automatically stops the EC2 instance when actual spend
+reaches 100%; AWS budget data can lag usage, and other resource charges continue while stopped.
 
-Production deployments must provide a real Django secret, secure session and
-CSRF cookie settings, the public HTTPS origin in
-`DJANGO_CSRF_TRUSTED_ORIGINS`, managed PostgreSQL and Redis, and a private
-strategy for backups, logs, exports, and generated credentials. Validate that
-the ingress routes `/api/*` to Django and all other paths to the web
-application.
+`CD/Web` uses Nx affected-project analysis and deploys to Cloudflare only when
+the web project is affected; frontend changes also require
+`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and the Actions variable
+`API_UPSTREAM=https://outcometrik-api.mardin.cc`.
 
 ## Documentation
 

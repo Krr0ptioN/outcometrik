@@ -20,3 +20,7 @@ apps/api/reports/junit-*.xml
 /apps/web/.next
 *.tsbuildinfo
 .vscode/
+infra/terraform/.terraform/
+infra/terraform/*.tfstate*
+infra/terraform/terraform.tfvars
+infra/terraform/terraform.tfvars.json

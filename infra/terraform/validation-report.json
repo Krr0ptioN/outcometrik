@@ -1,0 +1,12 @@
+{
+  "$schema": "validation-report/v2",
+  "status": "passed",
+  "policy_status": "POLICY_OK",
+  "attempts": 0,
+  "errors_found": [],
+  "errors_fixed": [],
+  "policy_violations": [],
+  "offline_fallback_used": false,
+  "timestamp": "2026-12-05T18:26:15Z",
+  "terraform_version": "1.15.9"
+}

@@ -1,0 +1,105 @@
+#!/bin/bash
+set -euo pipefail
+
+dnf upgrade -y
+dnf install -y docker nginx python3-certbot python3-certbot-nginx
+systemctl enable --now docker
+systemctl enable --now nginx
+systemctl enable --now amazon-ssm-agent
+
+install -d -m 0750 /etc/outcometrik
+
+cat >/etc/nginx/conf.d/outcometrik.conf <<'NGINX'
+limit_req_zone $binary_remote_addr zone=api_limit:10m rate=5r/s;
+limit_conn_zone $binary_remote_addr zone=api_conn:10m;
+map $http_origin $origin_allowed {
+  default 0;
+  "" 1;
+  "${allowed_origin}" 1;
+}
+map "$request_method:$uri" $method_allowed {
+  default 0;
+  ~^(GET|HEAD|OPTIONS): 1;
+  "POST:/api/auth/login/" 1;
+  "POST:/api/auth/logout/" 1;
+}
+
+server {
+  listen 80;
+  server_name ${api_domain};
+  client_max_body_size 1m;
+  client_body_timeout 10s;
+  client_header_timeout 10s;
+  send_timeout 10s;
+  keepalive_timeout 30s;
+
+  location / {
+    if ($origin_allowed = 0) { return 403; }
+    if ($method_allowed = 0) { return 405; }
+    limit_req zone=api_limit burst=20 nodelay;
+    limit_conn api_conn 10;
+    proxy_pass http://127.0.0.1:8000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    add_header Access-Control-Allow-Origin "${allowed_origin}" always;
+    add_header Access-Control-Allow-Methods "GET, HEAD, OPTIONS" always;
+    add_header Access-Control-Allow-Headers "Authorization, Content-Type, X-CSRFToken" always;
+    add_header Vary Origin always;
+
+    if ($request_method = OPTIONS) { return 204; }
+  }
+}
+NGINX
+
+nginx -t
+systemctl reload nginx
+
+cat >/etc/outcometrik/app.env <<'ENV'
+DJANGO_DEBUG=false
+DJANGO_ALLOWED_HOSTS=${api_domain},localhost,127.0.0.1
+DJANGO_CSRF_TRUSTED_ORIGINS=${allowed_origin}
+REPORT_EXPORT_MAX_ROWS=500
+ENV
+chmod 0600 /etc/outcometrik/app.env
+
+cat >/usr/local/bin/deploy-outcometrik <<'DEPLOY'
+#!/bin/bash
+set -euo pipefail
+image="$${1:?usage: deploy-outcometrik <ghcr-image-digest-reference> }"
+region="${aws_region}"
+secret_name="${secret_name}"
+database_url_parameter_name="${database_url_parameter_name}"
+log_group="${log_group}"
+
+secret="$(aws ssm get-parameter --name "$secret_name" --with-decryption --query Parameter.Value --output text)"
+database_url="$(aws ssm get-parameter --name "$database_url_parameter_name" --with-decryption --query Parameter.Value --output text)"
+umask 077
+{
+  printf 'DJANGO_SECRET_KEY=%s\n' "$secret"
+  printf 'DATABASE_URL=%s\n' "$database_url"
+} >/etc/outcometrik/secret.env
+chmod 0600 /etc/outcometrik/secret.env
+unset secret database_url
+
+docker pull "$image"
+docker rm -f outcometrik-api >/dev/null 2>&1 || true
+docker run --detach \
+  --name outcometrik-api \
+  --restart unless-stopped \
+  --publish 127.0.0.1:8000:8000 \
+  --env-file /etc/outcometrik/app.env \
+  --env-file /etc/outcometrik/secret.env \
+  --log-driver awslogs \
+  --log-opt "awslogs-region=$region" \
+  --log-opt "awslogs-group=$log_group" \
+  --log-opt "awslogs-stream=api-$(date +%s)" \
+  --log-opt awslogs-create-group=false \
+  "$image"
+DEPLOY
+chmod 0750 /usr/local/bin/deploy-outcometrik
+
+echo "API host initialized for ${api_domain}. Once DNS resolves here, request TLS with: certbot --nginx --non-interactive --agree-tos --redirect --email ${tls_email} -d ${api_domain}"
