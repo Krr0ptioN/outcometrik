@@ -167,10 +167,26 @@ test('institution administrator reviews structure, creates accounts, manages acc
     path: '/tmp/outcometrik-institution-dashboard.png',
     fullPage: true,
   });
-  await page.getByRole('button', { name: 'Activity log', exact: true }).click();
+  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  const quickActions = page.getByRole('navigation', { name: 'Quick actions' });
   await expect(
-    page.getByText('capability granted', { exact: true }),
-  ).toHaveCount(3);
+    quickActions.getByRole('button', { name: 'Grant direct capability' }),
+  ).toBeVisible();
+  await expect(
+    quickActions.getByRole('button', { name: 'Import roster CSV' }),
+  ).toBeVisible();
+  await expect(
+    quickActions.getByRole('link', { name: 'Create offering' }),
+  ).toBeVisible();
+  const grants = page.getByText('capability.granted', { exact: true });
+  await expect(grants).toHaveCount(3);
+  await page.getByLabel('Action category').selectOption('role.assign');
+  await expect(grants).toHaveCount(0);
+  await expect(
+    page.getByText('role.assigned', { exact: true }).first(),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Reset filters' }).click();
+  await expect(grants).toHaveCount(3);
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel('Username', { exact: true }).fill('ada.student');
