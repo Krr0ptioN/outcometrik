@@ -47,10 +47,12 @@ function FormError({ error }: { error: unknown }) {
 export function Modal({
   title,
   onClose,
+  wide = false,
   children,
 }: {
   title: string;
   onClose: () => void;
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -60,7 +62,9 @@ export function Modal({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-h-[85vh] overflow-y-auto">
+      <DialogContent
+        className={`max-h-[85vh] overflow-y-auto${wide ? ' max-w-3xl' : ''}`}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
@@ -166,16 +170,18 @@ export function AccountForm({
 export function AccessForm({
   data,
   person,
+  initialKind = 'role',
   onSaved,
 }: {
   data: Dashboard;
   person: Person;
+  initialKind?: 'role' | 'capability';
   onSaved: () => void;
 }) {
   const [scopeId, setScopeId] = useState(
     data.scopes.find((s) => s.kind === 'offering')?.id ?? data.scope_id,
   );
-  const [kind, setKind] = useState('role');
+  const [kind, setKind] = useState<string>(initialKind);
   const [selection, setSelection] = useState('');
   const [selectedCapabilities, setSelectedCapabilities] = useState<string[]>(
     [],
