@@ -165,6 +165,7 @@ function InstitutionWorkspace({
     setNotice(message);
     await Promise.all([
       client.invalidateQueries({ queryKey: ['institution-admin'] }),
+      client.invalidateQueries({ queryKey: ['institution-audit'] }),
       client.invalidateQueries({ queryKey: ['session'] }),
     ]);
   }

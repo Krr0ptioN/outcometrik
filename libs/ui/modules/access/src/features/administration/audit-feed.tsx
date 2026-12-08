@@ -52,6 +52,7 @@ export function AuditFeed({ institution }: { institution: Scope }) {
     ],
     queryFn: ({ signal }) =>
       getAuditFeed(institution.id, applied, page, signal),
+    staleTime: 0,
     refetchInterval: REFRESH_MS,
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1] === institution.id ? previous : undefined,
