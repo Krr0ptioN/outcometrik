@@ -6,21 +6,23 @@ test('institution administrator reviews structure, creates accounts, manages acc
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/admin');
+  await expect(page).toHaveURL(/\/login\?next=%2Fadmin$/);
   await expect(
-    page.getByRole('heading', { name: 'Sign in to continue.' }),
+    page.getByRole('heading', { name: 'Pick up where you left off' }),
   ).toBeVisible();
-  await page.getByRole('link', { name: 'Go to sign in' }).click();
-  await page.getByLabel('Username', { exact: true }).fill('institution.admin');
+  await page
+    .getByLabel('Institutional email', { exact: true })
+    .fill('institution.admin');
   await page
     .getByLabel('Password', { exact: true })
     .fill('E2e-Admin-Password-2026!');
-  await page.getByRole('button', { name: 'Sign in to your workspace' }).click();
+  await page.getByRole('button', { name: 'Continue to workspace' }).click();
   await expect(
     page.getByRole('heading', { name: 'Institution overview.' }),
   ).toBeVisible();
-  await expect(page.getByRole('complementary')).toContainText(
-    'Northbridge University',
-  );
+  await expect(
+    page.getByRole('complementary', { name: 'Institution administration' }),
+  ).toContainText('Northbridge University');
   await page
     .getByRole('button', { name: 'Programs & offerings', exact: true })
     .click();
@@ -171,39 +173,55 @@ test('institution administrator reviews structure, creates accounts, manages acc
   await expect(
     page.getByText('capability granted', { exact: true }),
   ).toHaveCount(3);
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Sign out', exact: true })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/login$/);
-  await page.getByLabel('Username', { exact: true }).fill('ada.student');
+  await page
+    .getByLabel('Institutional email', { exact: true })
+    .fill('ada.student');
   await page
     .getByLabel('Password', { exact: true })
     .fill('Learner-Access-2026!');
-  await page.getByRole('button', { name: 'Sign in to your workspace' }).click();
+  await page.getByRole('button', { name: 'Continue to workspace' }).click();
   await expect(page).toHaveURL(/\/student$/);
   await expect(
     page.getByRole('heading', { name: 'Student dashboard' }),
   ).toBeVisible();
   await page.goto('/admin');
+  await expect(page).toHaveURL(/\/student$/);
   await expect(
-    page.getByRole('heading', { name: 'Administrator access required' }),
+    page.getByRole('heading', { name: 'Student dashboard' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Sign out', exact: true })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/login$/);
-  await page.getByLabel('Username', { exact: true }).fill('grace.instructor');
+  await page
+    .getByLabel('Institutional email', { exact: true })
+    .fill('grace.instructor');
   await page
     .getByLabel('Password', { exact: true })
     .fill('Learner-Access-2026!');
-  await page.getByRole('button', { name: 'Sign in to your workspace' }).click();
+  await page.getByRole('button', { name: 'Continue to workspace' }).click();
   await expect(page).toHaveURL(/\/instructor$/);
   await expect(
     page.getByRole('heading', { name: 'Instructor dashboard' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Sign out', exact: true })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/login$/);
-  await page.getByLabel('Username', { exact: true }).fill('casey.coordinator');
+  await page
+    .getByLabel('Institutional email', { exact: true })
+    .fill('casey.coordinator');
   await page
     .getByLabel('Password', { exact: true })
     .fill('Orbit!Saffron42Quartz');
-  await page.getByRole('button', { name: 'Sign in to your workspace' }).click();
+  await page.getByRole('button', { name: 'Continue to workspace' }).click();
   await expect(page).toHaveURL(/\/coordinator$/);
   await expect(
     page.getByRole('heading', { name: 'Coordinator dashboard' }),

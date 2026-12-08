@@ -164,7 +164,12 @@ function InstitutionWorkspace({ institutions }: { institutions: Scope[] }) {
       <a className="skip-link" href="#admin-main">
         Skip to main content
       </a>
-      <Sidebar role="complementary" aria-label="Institution administration">
+      <Sidebar
+        collapsible="none"
+        role="complementary"
+        aria-label="Institution administration"
+        className="border-r border-sidebar-border"
+      >
         <SidebarHeader>
           <SidebarMenu>
             <SidebarMenuItem>

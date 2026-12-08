@@ -126,7 +126,12 @@ export function InstructorDashboard() {
       <a className="skip-link" href="#instructor-main">
         Skip to main content
       </a>
-      <Sidebar role="complementary" aria-label="Instructor workspace">
+      <Sidebar
+        collapsible="none"
+        role="complementary"
+        aria-label="Instructor workspace"
+        className="border-r border-sidebar-border"
+      >
         <SidebarHeader>
           <SidebarMenu>
             <SidebarMenuItem>
