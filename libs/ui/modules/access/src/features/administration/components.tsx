@@ -44,6 +44,7 @@ export function AdminPeopleAccess() {
     setNotice(message);
     await Promise.all([
       client.invalidateQueries({ queryKey: [institutionDashboardKey] }),
+      client.invalidateQueries({ queryKey: ['institution-audit'] }),
       client.invalidateQueries({ queryKey: ['session'] }),
     ]);
   }
