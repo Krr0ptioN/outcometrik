@@ -13,7 +13,6 @@ import {
   Badge,
   Button,
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
@@ -28,7 +27,6 @@ import {
   Field,
   FieldLabel,
   Input,
-  Separator,
   Table,
   TableBody,
   TableCell,
@@ -229,11 +227,7 @@ export function PeoplePanel({
     </Card>
   );
 }
-export function StructurePanel({
-  data,
-}: {
-  data: Dashboard;
-}) {
+export function StructurePanel({ data }: { data: Dashboard }) {
   const programs = data.scopes.filter((s) => s.kind === 'program');
   return (
     <Card>
@@ -301,77 +295,6 @@ export function StructurePanel({
               </CardContent>
             </Card>
           ))
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-export function ActivityPanel({
-  data,
-  onViewAll,
-}: {
-  data: Dashboard;
-  onViewAll?: () => void;
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>Recent activity</h2>
-        </CardTitle>
-        <CardDescription>
-          The latest 20 account and access changes.
-        </CardDescription>
-        {onViewAll && (
-          <CardAction>
-            <Button variant="ghost" size="sm" onClick={onViewAll}>
-              View activity
-              <ArrowUpRightIcon data-icon="inline-end" />
-            </Button>
-          </CardAction>
-        )}
-      </CardHeader>
-      <CardContent>
-        {!data.audit.length ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>No activity yet</EmptyTitle>
-              <EmptyDescription>
-                Changes will appear here as your institution grows.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <ul className="flex flex-col gap-4">
-            {data.audit.map((event, index) => (
-              <li className="flex flex-col gap-4" key={event.id}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex flex-col gap-1">
-                    <p className="text-sm font-medium capitalize">
-                      {event.action.replaceAll('.', ' ').replaceAll('_', ' ')}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {event.actor}
-                      {event.subject && ` · ${event.subject}`} ·{' '}
-                      {data.scopes.find((s) => s.id === event.scope_id)?.label}
-                    </p>
-                  </div>
-                  <time
-                    className="text-xs text-muted-foreground"
-                    dateTime={event.occurred_at}
-                  >
-                    {new Date(event.occurred_at).toLocaleString(undefined, {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </time>
-                </div>
-                {index < data.audit.length - 1 && <Separator />}
-              </li>
-            ))}
-          </ul>
         )}
       </CardContent>
     </Card>

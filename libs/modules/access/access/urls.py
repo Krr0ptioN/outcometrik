@@ -3,6 +3,7 @@ from django.urls import path
 from .administration import (
     AccountsView,
     ActivateAccountView,
+    AuditFeedView,
     CoordinatorAccountsView,
     CoordinatorDashboardView,
     DashboardView,
@@ -11,6 +12,7 @@ from .api import AssignmentsView, RevokeView
 
 urlpatterns = [
     path("dashboard/", DashboardView.as_view()),
+    path("audit/", AuditFeedView.as_view()),
     path("accounts/", AccountsView.as_view()),
     path("accounts/<int:pk>/activate/", ActivateAccountView.as_view()),
     path("coordinator/", CoordinatorDashboardView.as_view()),

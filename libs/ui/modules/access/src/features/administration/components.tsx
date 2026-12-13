@@ -5,7 +5,6 @@ import {
   Building2Icon,
   BookOpenIcon,
   GraduationCapIcon,
-  HistoryIcon,
   LayoutDashboardIcon,
   PlusIcon,
   ShieldCheckIcon,
@@ -15,14 +14,7 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-  Badge,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -48,16 +40,23 @@ import {
 } from '@outcometrik/ui';
 import { SessionMenu, useSession } from '../session/components';
 import { errorMessage, type Scope } from '../session/api';
+import { ApiError } from '@outcometrik/api';
 import { getDashboard } from './api';
+import { AuditFeed } from './audit-feed';
 import { Modal, AccountForm, AccessForm } from './forms';
-import { PeoplePanel, StructurePanel, ActivityPanel } from './panels';
+import { PeoplePanel, StructurePanel } from './panels';
+import {
+  GrantCapabilityDialog,
+  QuickActionBar,
+  RosterImportDialog,
+  type OfferingRef,
+} from './quick-actions';
 
-type Tab = 'overview' | 'people' | 'structure' | 'activity';
+type Tab = 'overview' | 'people' | 'structure';
 const tabs = [
   { id: 'overview', title: 'Overview', icon: LayoutDashboardIcon },
   { id: 'people', title: 'People & access', icon: UsersIcon },
   { id: 'structure', title: 'Programs & offerings', icon: BookOpenIcon },
-  { id: 'activity', title: 'Activity log', icon: HistoryIcon },
 ] satisfies { id: Tab; title: string; icon: typeof UsersIcon }[];
 function Gate({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -75,7 +74,15 @@ function Gate({ title, children }: { title: string; children: ReactNode }) {
     </main>
   );
 }
-export function AdminDashboard() {
+export interface AdminDashboardProps {
+  /** Supplied by the app so this module need not depend on the academic module. */
+  renderRosterImport?: (offering: OfferingRef) => ReactNode;
+  createOfferingHref?: string;
+}
+export function AdminDashboard({
+  renderRosterImport,
+  createOfferingHref = '/admin/academic',
+}: AdminDashboardProps) {
   const session = useSession();
   if (session.isPending)
     return (
@@ -119,18 +126,31 @@ export function AdminDashboard() {
         </div>
       </Gate>
     );
-  return <InstitutionWorkspace institutions={institutions} />;
+  return (
+    <InstitutionWorkspace
+      institutions={institutions}
+      renderRosterImport={renderRosterImport}
+      createOfferingHref={createOfferingHref}
+    />
+  );
 }
-function InstitutionWorkspace({ institutions }: { institutions: Scope[] }) {
+function InstitutionWorkspace({
+  institutions,
+  renderRosterImport,
+  createOfferingHref,
+}: { institutions: Scope[] } & Required<
+  Pick<AdminDashboardProps, 'createOfferingHref'>
+> &
+  Pick<AdminDashboardProps, 'renderRosterImport'>) {
   const [institutionId, setInstitutionId] = useState(institutions[0].id);
   const institution =
     institutions.find((s) => s.id === institutionId) ?? institutions[0];
   const [tab, setTab] = useState<Tab>('overview');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [dialog, setDialog] = useState<'account' | number | null>(
-    null,
-  );
+  const [dialog, setDialog] = useState<
+    'account' | 'grant' | 'roster' | number | null
+  >(null);
   const [notice, setNotice] = useState('');
   const dashboard = useQuery({
     queryKey: ['institution-admin', institution.id, search, page],
@@ -145,6 +165,7 @@ function InstitutionWorkspace({ institutions }: { institutions: Scope[] }) {
     setNotice(message);
     await Promise.all([
       client.invalidateQueries({ queryKey: ['institution-admin'] }),
+      client.invalidateQueries({ queryKey: ['institution-audit'] }),
       client.invalidateQueries({ queryKey: ['session'] }),
     ]);
   }
@@ -157,7 +178,6 @@ function InstitutionWorkspace({ institutions }: { institutions: Scope[] }) {
     overview: 'Institution overview',
     people: 'People & access',
     structure: 'Programs & offerings',
-    activity: 'Activity log',
   }[tab];
   return (
     <SidebarProvider>
@@ -243,12 +263,10 @@ function InstitutionWorkspace({ institutions }: { institutions: Scope[] }) {
               </h1>
               <p className="text-sm text-muted-foreground">
                 {tab === 'overview'
-                  ? 'Your people, programs, and access in one place.'
+                  ? 'Review sensitive changes and start common administration tasks.'
                   : tab === 'people'
                     ? 'Create accounts and give each person the access they need.'
-                    : tab === 'structure'
-                      ? 'Academic records define programs and offerings; their access scopes appear here automatically.'
-                      : 'Account creation and access changes across your institution.'}
+                    : 'Academic records define programs and offerings; their access scopes appear here automatically.'}
               </p>
             </div>
             {tab !== 'structure' && (
@@ -298,101 +316,58 @@ function InstitutionWorkspace({ institutions }: { institutions: Scope[] }) {
               <Skeleton className="h-80 w-full" />
             </div>
           ) : dashboard.isError ? (
-            <Alert variant="destructive">
-              <AlertTitle>Unable to load institution data</AlertTitle>
-              <AlertDescription>
-                {errorMessage(dashboard.error)}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-3"
-                  onClick={() => void dashboard.refetch()}
-                >
-                  Try again
-                </Button>
-              </AlertDescription>
-            </Alert>
+            dashboard.error instanceof ApiError &&
+            dashboard.error.kind === 'forbidden' ? (
+              <Alert variant="destructive">
+                <AlertTitle>Administrator access required</AlertTitle>
+                <AlertDescription>
+                  Your account cannot read this institution's administration
+                  data.
+                  <Button asChild variant="outline" size="sm" className="mt-3">
+                    <a href="/">Return to your workspace</a>
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <Alert variant="destructive">
+                <AlertTitle>Unable to load institution data</AlertTitle>
+                <AlertDescription>
+                  {errorMessage(dashboard.error)}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-3"
+                    onClick={() => void dashboard.refetch()}
+                  >
+                    Try again
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )
           ) : (
             data && (
               <>
                 {tab === 'overview' && (
                   <>
-                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                      {[
-                        {
-                          label: 'People',
-                          count: data.counts.users,
-                          description: 'Accounts in your institution',
-                          icon: UsersIcon,
-                        },
-                        {
-                          label: 'Programs',
-                          count: data.counts.programs,
-                          description: 'Across your institution',
-                          icon: Building2Icon,
-                        },
-                        {
-                          label: 'Course offerings',
-                          count: data.counts.offerings,
-                          description: 'Spaces for teaching and learning',
-                          icon: BookOpenIcon,
-                        },
-                        {
-                          label: 'Active roles',
-                          count: data.counts.roles,
-                          description: 'Scoped access assignments',
-                          icon: ShieldCheckIcon,
-                        },
-                      ].map((metric) => (
-                        <Card key={metric.label}>
-                          <CardHeader className="flex flex-row items-center justify-between">
-                            <CardTitle>{metric.label}</CardTitle>
-                            <metric.icon
-                              className="size-4 text-muted-foreground"
-                              aria-hidden="true"
-                            />
-                          </CardHeader>
-                          <CardContent>
-                            <p className="text-3xl font-semibold tabular-nums">
-                              {metric.count}
-                            </p>
-                          </CardContent>
-                          <CardFooter>
-                            <CardDescription>
-                              {metric.description}
-                            </CardDescription>
-                          </CardFooter>
-                        </Card>
-                      ))}
-                    </div>
-                    <Card>
-                      <CardHeader>
-                        <CardTitle>One institution. Connected.</CardTitle>
-                        <CardDescription>
-                          Build your structure, bring your people together, and
-                          keep access intentional.
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="flex flex-wrap gap-2">
-                          <Badge variant="outline">{institution.label}</Badge>
-                          <Badge variant="secondary">
-                            Institution administration
-                          </Badge>
-                        </div>
-                      </CardContent>
-                      <CardFooter>
-                        <Button
-                          variant="outline"
-                          onClick={() => setTab('structure')}
-                        >
-                          Manage programs & offerings
-                        </Button>
-                      </CardFooter>
-                    </Card>
+                    <QuickActionBar
+                      onGrant={() => {
+                        setDialog('grant');
+                        setNotice('');
+                      }}
+                      onImportRoster={
+                        renderRosterImport
+                          ? () => {
+                              setDialog('roster');
+                              setNotice('');
+                            }
+                          : undefined
+                      }
+                      createOfferingHref={`${createOfferingHref}?record=offerings`}
+                    />
+                    <AuditFeed key={institution.id} institution={institution} />
                   </>
                 )}
-                {(tab === 'overview' || tab === 'people') && (
+                {tab === 'people' && (
                   <PeoplePanel
                     data={data}
                     search={search}
@@ -407,17 +382,7 @@ function InstitutionWorkspace({ institutions }: { institutions: Scope[] }) {
                     onManage={setDialog}
                   />
                 )}
-                {tab === 'structure' && (
-                  <StructurePanel data={data} />
-                )}
-                {(tab === 'overview' || tab === 'activity') && (
-                  <ActivityPanel
-                    data={data}
-                    onViewAll={
-                      tab === 'overview' ? () => setTab('activity') : undefined
-                    }
-                  />
-                )}
+                {tab === 'structure' && <StructurePanel data={data} />}
                 {dialog === 'account' && (
                   <Modal
                     title="Create an account"
@@ -432,6 +397,20 @@ function InstitutionWorkspace({ institutions }: { institutions: Scope[] }) {
                       }
                     />
                   </Modal>
+                )}
+                {dialog === 'grant' && (
+                  <GrantCapabilityDialog
+                    data={data}
+                    onClose={() => setDialog(null)}
+                    onSaved={() => void saved('Direct capability granted.')}
+                  />
+                )}
+                {dialog === 'roster' && renderRosterImport && (
+                  <RosterImportDialog
+                    data={data}
+                    renderImport={renderRosterImport}
+                    onClose={() => setDialog(null)}
+                  />
                 )}
                 {person && (
                   <Modal

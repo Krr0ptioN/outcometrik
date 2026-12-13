@@ -472,10 +472,19 @@ function RecordForm({
   );
 }
 
-export function AcademicCatalogDashboard() {
+export function AcademicCatalogDashboard({
+  initialResource,
+}: {
+  /** Record type to open first, for example `offerings` from a deep link. */
+  initialResource?: string;
+}) {
   const session = useSession();
   const [institutionId, setInstitutionId] = useState('');
-  const [resource, setResource] = useState<CatalogResource>('departments');
+  const [resource, setResource] = useState<CatalogResource>(
+    () =>
+      resources.find((item) => item.id === initialResource)?.id ??
+      'departments',
+  );
   const [notice, setNotice] = useState('');
   const institutions =
     session.data?.scopes.filter((scope) => scope.kind === 'institution') ?? [];
