@@ -27,6 +27,8 @@ import {
   Field,
   FieldLabel,
   Input,
+  NativeSelect,
+  NativeSelectOption,
   Table,
   TableBody,
   TableCell,
@@ -34,7 +36,8 @@ import {
   TableHeader,
   TableRow,
 } from '@outcometrik/ui';
-import type { Dashboard } from './api';
+import type { Dashboard, Role } from './api';
+import { StatusDot } from './status-dot';
 
 export function PeoplePanel({
   data,
@@ -45,6 +48,9 @@ export function PeoplePanel({
   onPage,
   onCreate,
   onManage,
+  roleFilter,
+  onRoleFilter,
+  onResetPassword,
 }: {
   data: Dashboard;
   search: string;
@@ -54,7 +60,12 @@ export function PeoplePanel({
   onPage: (page: number) => void;
   onCreate: () => void;
   onManage: (id: number) => void;
+  /** Optional role filter; shown only when `onRoleFilter` is provided. */
+  roleFilter?: string;
+  onRoleFilter?: (slug: string) => void;
+  onResetPassword?: (id: number) => void;
 }) {
+  const filtered = Boolean(search || roleFilter);
   return (
     <Card aria-labelledby="people-title" aria-busy={busy}>
       <CardHeader className="gap-4 sm:flex sm:flex-row sm:items-center sm:justify-between">
@@ -68,17 +79,38 @@ export function PeoplePanel({
             Institution accounts and their assigned access.
           </CardDescription>
         </div>
-        <Field className="sm:max-w-64">
-          <FieldLabel htmlFor="people-search" className="sr-only">
-            Search people
-          </FieldLabel>
-          <Input
-            id="people-search"
-            placeholder="Search by name or email…"
-            value={search}
-            onChange={(e) => onSearch(e.target.value)}
-          />
-        </Field>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Field className="sm:w-64">
+            <FieldLabel htmlFor="people-search" className="sr-only">
+              Search people
+            </FieldLabel>
+            <Input
+              id="people-search"
+              placeholder="Search by name, email or username…"
+              value={search}
+              onChange={(e) => onSearch(e.target.value)}
+            />
+          </Field>
+          {onRoleFilter && (
+            <Field className="sm:w-52">
+              <FieldLabel htmlFor="people-role" className="sr-only">
+                Filter by role
+              </FieldLabel>
+              <NativeSelect
+                id="people-role"
+                value={roleFilter ?? ''}
+                onChange={(e) => onRoleFilter(e.target.value)}
+              >
+                <NativeSelectOption value="">All roles</NativeSelectOption>
+                {data.roles.map((role: Role) => (
+                  <NativeSelectOption key={role.slug} value={role.slug}>
+                    {role.name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+          )}
+        </div>
       </CardHeader>
       <CardContent>
         {!data.users.length ? (
@@ -88,17 +120,17 @@ export function PeoplePanel({
                 <UsersIcon />
               </EmptyMedia>
               <EmptyTitle>
-                {search
+                {filtered
                   ? 'No matching people'
                   : 'Start building your institution'}
               </EmptyTitle>
               <EmptyDescription>
-                {search
-                  ? 'Try another name, username, or email.'
+                {filtered
+                  ? 'Try another name, username, email, or role.'
                   : 'Create student and instructor accounts to get started.'}
               </EmptyDescription>
             </EmptyHeader>
-            {!search && (
+            {!filtered && (
               <EmptyContent>
                 <Button variant="outline" onClick={onCreate}>
                   Create an account
@@ -176,20 +208,32 @@ export function PeoplePanel({
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={user.is_active ? 'outline' : 'secondary'}>
+                    <StatusDot tone={user.is_active ? 'active' : 'inactive'}>
                       {user.is_active ? 'Active' : 'Inactive'}
-                    </Badge>
+                    </StatusDot>
                   </TableCell>
                   <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onManage(user.id)}
-                      aria-label={`Manage access for ${user.username}`}
-                    >
-                      Manage
-                      <ArrowUpRightIcon data-icon="inline-end" />
-                    </Button>
+                    <div className="flex justify-end gap-1">
+                      {onResetPassword && user.is_active && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onResetPassword(user.id)}
+                          aria-label={`Reset password for ${user.username}`}
+                        >
+                          Reset password
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onManage(user.id)}
+                        aria-label={`Manage access for ${user.username}`}
+                      >
+                        Manage
+                        <ArrowUpRightIcon data-icon="inline-end" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
