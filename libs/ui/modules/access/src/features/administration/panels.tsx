@@ -4,6 +4,7 @@ import {
   UsersIcon,
   Building2Icon,
   BookOpenIcon,
+  HistoryIcon,
 } from 'lucide-react';
 import {
   Avatar,
@@ -34,7 +35,6 @@ import {
   Field,
   FieldLabel,
   Input,
-  Separator,
 } from '@outcometrik/ui';
 import type { Dashboard } from './api';
 import { useStatsStore } from '../stats';
@@ -326,33 +326,41 @@ export function ActivityPanel({
             </EmptyHeader>
           </Empty>
         ) : (
-          <ul className="flex flex-col gap-4">
-            {data.audit.map((event, index) => (
-              <li className="flex flex-col gap-4" key={event.id}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex flex-col gap-1">
-                    <p className="text-sm font-medium capitalize">
+          <ul className="divide-y divide-[var(--hairline,var(--border))]">
+            {data.audit.map((event) => (
+              <li
+                key={event.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-input)] border border-[var(--hairline,var(--border))] bg-[var(--surface-tray,var(--muted))]/60 text-muted-foreground"
+                  >
+                    <HistoryIcon className="size-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium capitalize text-foreground">
                       {event.action.replaceAll('.', ' ').replaceAll('_', ' ')}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="truncate text-xs text-muted-foreground">
                       {event.actor}
                       {event.subject && ` · ${event.subject}`} ·{' '}
                       {data.scopes.find((s) => s.id === event.scope_id)?.label}
                     </p>
                   </div>
-                  <time
-                    className="text-xs tabular-nums text-muted-foreground"
-                    dateTime={event.occurred_at}
-                  >
-                    {new Date(event.occurred_at).toLocaleString(undefined, {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </time>
                 </div>
-                {index < data.audit.length - 1 && <Separator />}
+                <time
+                  className="shrink-0 text-xs tabular-nums text-muted-foreground"
+                  dateTime={event.occurred_at}
+                >
+                  {new Date(event.occurred_at).toLocaleString(undefined, {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </time>
               </li>
             ))}
           </ul>

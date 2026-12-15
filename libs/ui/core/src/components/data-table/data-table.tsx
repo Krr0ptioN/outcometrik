@@ -1,37 +1,23 @@
 'use client';
 
 import * as React from 'react';
-import {
-  ArrowDownIcon,
-  ArrowUpDownIcon,
-  ArrowUpIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  SearchIcon,
-  XIcon,
-} from 'lucide-react';
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from 'lucide-react';
 import { useControllableState } from '../../hooks/use-controllable-state';
 import { cn } from '../../utils/cn';
-import { Button } from '../button';
-import { DataTableContext, useDataTable } from './data-table.context';
+import { DataTableContext } from './data-table.context';
+import { nextSortState } from './data-table-helpers';
 import type {
   DataTableBodyProps,
   DataTableCaptionProps,
   DataTableCellProps,
   DataTableContainerProps,
   DataTableContentProps,
-  DataTableEmptyProps,
   DataTableFooterProps,
   DataTableHeadProps,
   DataTableHeaderProps,
-  DataTablePaginationProps,
   DataTableProps,
   DataTableRowProps,
-  DataTableSearchProps,
-  DataTableSelectAllProps,
-  DataTableSelectRowProps,
   DataTableSort,
-  DataTableToolbarProps,
 } from './data-table.types';
 import {
   dataTableHeadVariants,
@@ -39,64 +25,7 @@ import {
   dataTableVariants,
 } from './data-table.variants';
 
-/**
- * Pure helper to advance a sort cycle (`none` -> `asc` -> `desc` -> `none`).
- */
-export function nextSortState(
-  current: DataTableSort | null,
-  key: string,
-): DataTableSort | null {
-  if (!current || current.key !== key) {
-    return { key, direction: 'asc' };
-  }
-  if (current.direction === 'asc') {
-    return { key, direction: 'desc' };
-  }
-  return null;
-}
-
-/**
- * Pure helper to sort rows deterministically given an accessor map.
- */
-export function sortDataRows<T>(
-  rows: readonly T[],
-  sort: DataTableSort | null,
-  accessors: Record<string, (row: T) => string | number | null | undefined>,
-): T[] {
-  if (!sort) return [...rows];
-  const accessor = accessors[sort.key];
-  if (!accessor) return [...rows];
-
-  const factor = sort.direction === 'asc' ? 1 : -1;
-  return [...rows].sort((a, b) => {
-    const av = accessor(a);
-    const bv = accessor(b);
-    if (av == null && bv == null) return 0;
-    if (av == null) return 1;
-    if (bv == null) return -1;
-    if (typeof av === 'number' && typeof bv === 'number') {
-      return (av - bv) * factor;
-    }
-    return String(av).localeCompare(String(bv)) * factor;
-  });
-}
-
-/**
- * Pure helper to slice rows for a 1-indexed page.
- */
-export function paginateDataRows<T>(
-  rows: readonly T[],
-  page: number,
-  pageSize: number,
-): T[] {
-  const safePage = Math.max(1, page);
-  const start = (safePage - 1) * pageSize;
-  return rows.slice(start, start + pageSize);
-}
-
-/**
- * Compound DataTable root coordinating controlled/uncontrolled sort, search, selection, and pagination.
- */
+/** Compound DataTable root coordinating controlled/uncontrolled sort, search, selection, and pagination. */
 export function DataTable({
   className,
   density = 'default',
@@ -247,69 +176,7 @@ export function DataTable({
   );
 }
 
-export function DataTableToolbar({
-  className,
-  ...props
-}: DataTableToolbarProps) {
-  return (
-    <div
-      data-slot="data-table-toolbar"
-      className={cn(
-        'flex flex-wrap items-center justify-between gap-3',
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export function DataTableSearch({
-  className,
-  label = 'Search table',
-  placeholder = 'Search…',
-  value: valueProp,
-  onValueChange,
-  clearable = true,
-  ...props
-}: DataTableSearchProps) {
-  const { search, setSearch } = useDataTable();
-  const resolvedValue = valueProp !== undefined ? valueProp : search;
-  const handleChange = onValueChange ?? setSearch;
-
-  return (
-    <div
-      data-slot="data-table-search"
-      className={cn('relative flex w-full items-center sm:max-w-72', className)}
-    >
-      <SearchIcon
-        className="pointer-events-none absolute left-3 size-4 text-muted-foreground"
-        aria-hidden="true"
-      />
-      <input
-        type="search"
-        aria-label={label}
-        placeholder={placeholder}
-        value={resolvedValue}
-        onChange={(event) => handleChange(event.target.value)}
-        className={cn(
-          'h-9 w-full rounded-[var(--radius-input,6px)] border border-input bg-card pr-8 pl-9 text-sm text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
-        )}
-        {...props}
-      />
-      {clearable && resolvedValue.length > 0 && (
-        <button
-          type="button"
-          aria-label="Clear search"
-          onClick={() => handleChange('')}
-          className="absolute right-2 rounded-[var(--radius-tag,4px)] p-1 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <XIcon className="size-3.5" aria-hidden="true" />
-        </button>
-      )}
-    </div>
-  );
-}
-
+/** Scrollable bordered card frame around `DataTableContent`. */
 export function DataTableContainer({
   className,
   ...props
@@ -326,6 +193,7 @@ export function DataTableContainer({
   );
 }
 
+/** Semantic `<table>` element for `DataTable`. */
 export function DataTableContent({
   className,
   ...props
@@ -339,6 +207,7 @@ export function DataTableContent({
   );
 }
 
+/** Sticky table header region. */
 export function DataTableHeader({
   className,
   sticky = true,
@@ -358,6 +227,7 @@ export function DataTableHeader({
   );
 }
 
+/** Table body region. */
 export function DataTableBody({ className, ...props }: DataTableBodyProps) {
   return (
     <tbody
@@ -368,6 +238,7 @@ export function DataTableBody({ className, ...props }: DataTableBodyProps) {
   );
 }
 
+/** Table footer region. */
 export function DataTableFooter({ className, ...props }: DataTableFooterProps) {
   return (
     <tfoot
@@ -381,6 +252,7 @@ export function DataTableFooter({ className, ...props }: DataTableFooterProps) {
   );
 }
 
+/** Table row highlighting selection state when `rowId` matches `DataTable` context. */
 export function DataTableRow({
   className,
   interactive = true,
@@ -400,6 +272,7 @@ export function DataTableRow({
   );
 }
 
+/** Table column header supporting sortable click controls and `aria-sort` announcements. */
 export function DataTableHead({
   className,
   numeric = false,
@@ -460,6 +333,7 @@ export function DataTableHead({
   );
 }
 
+/** Table data cell with optional tabular-monospace numeric alignment. */
 export function DataTableCell({
   className,
   numeric = false,
@@ -480,6 +354,7 @@ export function DataTableCell({
   );
 }
 
+/** Accessible caption for `DataTable`. */
 export function DataTableCaption({
   className,
   ...props
@@ -490,134 +365,5 @@ export function DataTableCaption({
       className={cn('mt-3 text-sm text-muted-foreground', className)}
       {...props}
     />
-  );
-}
-
-export function DataTableSelectAll({
-  rowIds,
-  label = 'Select all rows',
-  className,
-  ...props
-}: DataTableSelectAllProps) {
-  const { selectedIds, toggleAllSelection } = useDataTable();
-  const ref = React.useRef<HTMLInputElement>(null);
-  const selectedSet = React.useMemo(() => new Set(selectedIds), [selectedIds]);
-  const selectedCount = rowIds.filter((id) => selectedSet.has(id)).length;
-  const allSelected = rowIds.length > 0 && selectedCount === rowIds.length;
-  const indeterminate = selectedCount > 0 && selectedCount < rowIds.length;
-
-  React.useEffect(() => {
-    if (ref.current) {
-      ref.current.indeterminate = indeterminate;
-    }
-  }, [indeterminate]);
-
-  return (
-    <input
-      ref={ref}
-      type="checkbox"
-      aria-label={label}
-      checked={allSelected}
-      disabled={rowIds.length === 0}
-      onChange={() => toggleAllSelection(rowIds)}
-      className={cn(
-        'size-4 rounded-[4px] border border-[var(--border-strong)] accent-primary focus-visible:ring-2 focus-visible:ring-ring',
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export function DataTableSelectRow({
-  rowId,
-  label,
-  className,
-  ...props
-}: DataTableSelectRowProps) {
-  const { isSelected, toggleRowSelection } = useDataTable();
-
-  return (
-    <input
-      type="checkbox"
-      aria-label={label ?? `Select row ${rowId}`}
-      checked={isSelected(rowId)}
-      onChange={() => toggleRowSelection(rowId)}
-      className={cn(
-        'size-4 rounded-[4px] border border-[var(--border-strong)] accent-primary focus-visible:ring-2 focus-visible:ring-ring',
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export function DataTableEmpty({
-  colSpan,
-  className,
-  children,
-  ...props
-}: DataTableEmptyProps) {
-  return (
-    <tr data-slot="data-table-empty" className={className} {...props}>
-      <td colSpan={colSpan} className="p-6 text-center">
-        {children}
-      </td>
-    </tr>
-  );
-}
-
-export function DataTablePagination({
-  className,
-  itemLabel = 'records',
-  ...props
-}: DataTablePaginationProps) {
-  const { page, pageSize, totalCount, totalPages, setPage } = useDataTable();
-
-  const start = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
-  const end = Math.min(totalCount, page * pageSize);
-
-  return (
-    <div
-      data-slot="data-table-pagination"
-      className={cn(
-        'flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground',
-        className,
-      )}
-      {...props}
-    >
-      <p className="tabular-mono">
-        {totalCount === 0
-          ? `0 ${itemLabel}`
-          : `Showing ${start}–${end} of ${totalCount} ${itemLabel}`}
-      </p>
-      <div className="flex items-center gap-1.5">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={page <= 1}
-          onClick={() => setPage(Math.max(1, page - 1))}
-          aria-label="Previous page"
-        >
-          <ChevronLeftIcon className="size-4" aria-hidden="true" />
-          Previous
-        </Button>
-        <span className="tabular-mono px-2 font-medium text-foreground">
-          Page {page} of {totalPages}
-        </span>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={page >= totalPages}
-          onClick={() => setPage(Math.min(totalPages, page + 1))}
-          aria-label="Next page"
-        >
-          Next
-          <ChevronRightIcon className="size-4" aria-hidden="true" />
-        </Button>
-      </div>
-    </div>
   );
 }

@@ -4,6 +4,7 @@ export interface ShellNavItem {
   id: string;
   label: string;
   href: string;
+  section?: string;
   icon?: React.ReactNode;
   badge?: string;
   active?: boolean;

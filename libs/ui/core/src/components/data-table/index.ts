@@ -1,7 +1,5 @@
 export {
   DataTable,
-  DataTableToolbar,
-  DataTableSearch,
   DataTableContainer,
   DataTableContent,
   DataTableHeader,
@@ -11,14 +9,20 @@ export {
   DataTableHead,
   DataTableCell,
   DataTableCaption,
+} from './data-table';
+export {
+  DataTableToolbar,
+  DataTableSearch,
   DataTableSelectAll,
   DataTableSelectRow,
   DataTableEmpty,
   DataTablePagination,
+} from './data-table-controls';
+export {
   nextSortState,
   sortDataRows,
   paginateDataRows,
-} from './data-table';
+} from './data-table-helpers';
 export { useDataTable } from './data-table.context';
 export {
   dataTableVariants,

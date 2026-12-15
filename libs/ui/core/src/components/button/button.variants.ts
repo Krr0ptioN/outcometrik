@@ -1,32 +1,33 @@
 import { cva } from 'class-variance-authority';
 
 export const buttonVariants = cva(
-  "relative inline-flex shrink-0 items-center justify-center gap-2 overflow-hidden rounded-[var(--radius-input,6px)] text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out outline-none active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button relative inline-flex shrink-0 items-center justify-center gap-[var(--control-gap,0.375rem)] overflow-hidden rounded-[var(--radius-input,6px)] border border-transparent bg-clip-padding text-[length:var(--control-text,0.8125rem)] font-medium whitespace-nowrap transition-[transform,translate,scale,background-color,border-color,color,box-shadow] duration-100 ease-snappy select-none outline-none active:not-aria-[haspopup]:translate-y-px active:not-aria-[haspopup]:scale-[0.985] motion-reduce:transform-none motion-reduce:transition-none motion-reduce:active:not-aria-[haspopup]:translate-none motion-reduce:active:not-aria-[haspopup]:scale-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
   {
     variants: {
       variant: {
         default:
-          'bg-primary text-primary-foreground shadow-xs hover:bg-[var(--accent-hover)]',
+          'bg-primary text-primary-foreground shadow-[var(--elevation-raised)] hover:bg-[var(--accent-hover)]',
         destructive:
-          'bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40',
+          'bg-destructive text-destructive-foreground shadow-[var(--elevation-raised)] hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40',
         outline:
-          'border border-[var(--border-strong)] bg-card shadow-xs hover:bg-[var(--surface-subtle)] hover:text-foreground dark:bg-transparent dark:hover:bg-[var(--surface-hover)]',
+          'border-[var(--hairline-strong,var(--border-strong))] bg-[var(--surface-panel,var(--card))] shadow-[var(--elevation-raised)] hover:bg-[var(--surface-subtle)] hover:text-foreground dark:bg-transparent dark:hover:bg-[var(--surface-hover)]',
         secondary:
-          'bg-secondary text-secondary-foreground hover:bg-[var(--surface-hover)]',
+          'bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]',
         ghost:
           'text-muted-foreground hover:bg-[var(--surface-subtle)] hover:text-foreground',
-        link: 'text-primary underline-offset-4 hover:underline active:scale-100',
+        link: 'text-primary underline-offset-4 hover:underline active:scale-100 active:translate-y-0',
       },
       size: {
-        default: 'h-9 px-4 py-2 has-[>svg]:px-3',
-        xs: "h-6 gap-1 rounded-[var(--radius-input,6px)] px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: 'h-8 gap-1.5 rounded-[var(--radius-input,6px)] px-3 has-[>svg]:px-2.5',
-        lg: 'h-10 rounded-[var(--radius-input,6px)] px-6 has-[>svg]:px-4',
-        icon: 'size-9',
+        default:
+          'h-[var(--control-h,2rem)] px-[var(--control-px,0.75rem)] py-1.5 has-[>svg]:px-2.5',
+        xs: "h-6 gap-1 rounded-[var(--radius-input,6px)] px-2 text-[11.5px] has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-7 gap-1 rounded-[var(--radius-input,6px)] px-2.5 text-xs has-[>svg]:px-2 [&_svg:not([class*='size-'])]:size-3.5",
+        lg: 'h-9 rounded-[var(--radius-input,6px)] px-4 has-[>svg]:px-3.5',
+        icon: 'size-[var(--control-h,2rem)]',
         'icon-xs':
           "size-6 rounded-[var(--radius-input,6px)] [&_svg:not([class*='size-'])]:size-3",
-        'icon-sm': 'size-8',
-        'icon-lg': 'size-10',
+        'icon-sm': 'size-7',
+        'icon-lg': 'size-9',
       },
       effect: {
         none: '',

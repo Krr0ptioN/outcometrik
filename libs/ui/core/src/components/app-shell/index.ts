@@ -4,9 +4,9 @@ export {
   AppShellNavItem,
   AppShellContent,
   AppShellMobileDrawer,
-  RoleSidebarShell,
-  StudentTopNavShell,
 } from './app-shell';
+export { RoleSidebarShell } from './role-sidebar-shell';
+export { StudentTopNavShell } from './student-top-nav-shell';
 export { useAppShell } from './app-shell.context';
 export { appShellNavItemVariants } from './app-shell.variants';
 export type {

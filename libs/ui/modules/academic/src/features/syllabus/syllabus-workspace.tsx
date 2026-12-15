@@ -1,14 +1,26 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorMessage } from '@outcometrik/access';
-import { Button, NativeSelect } from '@outcometrik/ui';
+import {
+  Badge,
+  Button,
+  NativeSelect,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@outcometrik/ui';
 import { changeSyllabus, getSyllabi, type Syllabus } from './api';
 import { CoursePOContributionSection } from './course-po-contribution';
 import { AssessmentForm, OutcomeForm } from './syllabus-forms';
 import { SyllabusMappingStudio } from './syllabus-mapping-studio';
 
+/**
+ * Compact Coursewell-inspired syllabus workspace organizing Outcomes & Assessments
+ * and Mappings & PO Weights cleanly into focused tabs with minimal text clutter.
+ */
 export function SyllabusWorkspace({
   offering,
   programId,
@@ -59,177 +71,261 @@ export function SyllabusWorkspace({
 
   return (
     <section
-      className="mt-5 flex flex-col gap-4 border-t pt-4"
+      className="flex flex-col gap-3 border-t border-[var(--hairline,var(--border))] pt-3"
       aria-label="Syllabus"
     >
-      <h3 className="font-semibold">Syllabus</h3>
-      {query.isPending && <p role="status">Loading syllabus versions…</p>}
-      {query.isError && <p role="alert">{errorMessage(query.error)}</p>}
-      {mutation.isError && <p role="alert">{errorMessage(mutation.error)}</p>}
-      {mutation.isPending && <p role="status">Saving changes…</p>}
-      {query.isSuccess && versions.length === 0 && (
-        <p>No syllabus versions yet.</p>
-      )}
-      {query.isSuccess &&
-        canDraft &&
-        !versions.some(
-          (item) => item.status === 'draft' || item.status === 'approved',
-        ) && (
-          <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            Syllabus
+          </h3>
+          {version && (
+            <Badge
+              variant={
+                version.status === 'approved'
+                  ? 'success'
+                  : version.status === 'draft'
+                    ? 'warning'
+                    : 'secondary'
+              }
+            >
+              v{version.version} · {version.status}
+            </Badge>
+          )}
+          {version && version.po_set_version !== null && (
+            <Badge variant="outline" className="tabular-mono">
+              PO-Set v{version.po_set_version}
+            </Badge>
+          )}
+        </div>
+
+        {query.isSuccess &&
+          canDraft &&
+          !versions.some(
+            (item) => item.status === 'draft' || item.status === 'approved',
+          ) && (
             <Button
+              size="sm"
               disabled={mutation.isPending}
               onClick={() => run('', { offering })}
             >
               Create draft
             </Button>
-          </div>
-        )}
+          )}
+      </div>
+
+      {query.isPending && (
+        <p role="status" className="text-xs text-muted-foreground">
+          Loading syllabus versions…
+        </p>
+      )}
+      {query.isError && (
+        <p role="alert" className="text-xs text-destructive">
+          {errorMessage(query.error)}
+        </p>
+      )}
+      {mutation.isError && (
+        <p role="alert" className="text-xs text-destructive">
+          {errorMessage(mutation.error)}
+        </p>
+      )}
+      {mutation.isPending && (
+        <p role="status" className="text-xs text-muted-foreground">
+          Saving changes…
+        </p>
+      )}
+      {query.isSuccess && versions.length === 0 && (
+        <p className="text-xs text-muted-foreground">
+          No syllabus versions yet.
+        </p>
+      )}
+
       {version && (
         <>
-          <label className="block">
-            Version{' '}
-            <NativeSelect
-              value={version.id}
-              onChange={(event) => setSelected(event.target.value)}
-            >
-              {versions.map((item) => (
-                <option key={item.id} value={item.id}>
-                  Version {item.version} · {item.status}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-          <p className="text-sm">
-            {version.status === 'approved'
-              ? `Approved ${version.approved_at ? new Date(version.approved_at).toLocaleString() : ''}`
-              : version.status === 'draft'
-                ? 'Draft — changes are editable until approval.'
-                : 'Retired — preserved for history.'}{' '}
-            {version.po_set_version !== null &&
-              `PO set version ${version.po_set_version}.`}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {canDraft && version.status === 'draft' && (
-              <Button
-                variant="outline"
-                disabled={mutation.isPending}
-                onClick={() => run(`${version.id}/bind-active-po-set/`)}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span>Version</span>
+              <NativeSelect
+                value={version.id}
+                onChange={(event) => setSelected(event.target.value)}
+                className="h-7 w-auto min-w-36 text-xs"
               >
-                Bind active outcome set
-              </Button>
-            )}
-            {canApprove && version.status === 'draft' && (
-              <Button
-                disabled={mutation.isPending}
-                onClick={() => run(`${version.id}/approve/`)}
-              >
-                Approve syllabus
-              </Button>
-            )}
-            {canDraft &&
-              version.status === 'approved' &&
-              !versions.some((item) => item.status === 'draft') && (
-                <Button
-                  disabled={mutation.isPending}
-                  onClick={() => {
-                    setSelected(null);
-                    run(`${version.id}/revise/`);
-                  }}
-                >
-                  Create revision
-                </Button>
-              )}
-            {canDraft &&
-              version.status === 'draft' &&
-              version.learning_outcomes.length === 0 &&
-              version.assessments.length === 0 &&
-              (version.po_contributions?.length ?? 0) === 0 &&
-              (version.assessment_lo_mappings?.length ?? 0) === 0 &&
-              (version.lo_po_mappings?.length ?? 0) === 0 && (
+                {versions.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    Version {item.version} · {item.status}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {canDraft && version.status === 'draft' && (
                 <Button
                   variant="outline"
+                  size="sm"
                   disabled={mutation.isPending}
-                  onClick={() => run(`${version.id}/retire/`)}
+                  onClick={() => run(`${version.id}/bind-active-po-set/`)}
                 >
-                  Retire empty draft
+                  Bind active outcome set
                 </Button>
               )}
+              {canApprove && version.status === 'draft' && (
+                <Button
+                  size="sm"
+                  disabled={mutation.isPending}
+                  onClick={() => run(`${version.id}/approve/`)}
+                >
+                  Approve syllabus
+                </Button>
+              )}
+              {canDraft &&
+                version.status === 'approved' &&
+                !versions.some((item) => item.status === 'draft') && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={mutation.isPending}
+                    onClick={() => {
+                      setSelected(null);
+                      run(`${version.id}/revise/`);
+                    }}
+                  >
+                    Create revision
+                  </Button>
+                )}
+              {canDraft &&
+                version.status === 'draft' &&
+                version.learning_outcomes.length === 0 &&
+                version.assessments.length === 0 &&
+                (version.po_contributions?.length ?? 0) === 0 &&
+                (version.assessment_lo_mappings?.length ?? 0) === 0 &&
+                (version.lo_po_mappings?.length ?? 0) === 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={mutation.isPending}
+                    onClick={() => run(`${version.id}/retire/`)}
+                  >
+                    Retire empty draft
+                  </Button>
+                )}
+            </div>
           </div>
-          <section className="flex flex-col gap-3">
-            <h4 className="font-medium">Learning outcomes</h4>
-            {version.learning_outcomes.length === 0 && (
-              <p>No learning outcomes yet.</p>
-            )}
-            {version.learning_outcomes.map((item) =>
-              canDraft && version.status === 'draft' ? (
-                <OutcomeForm
-                  key={item.id}
-                  value={item}
-                  pending={mutation.isPending}
-                  save={(data) =>
-                    run(
-                      `${version.id}/learning-outcomes/${item.id}/`,
-                      data,
-                      'PATCH',
-                    )
-                  }
-                />
-              ) : (
-                <p key={item.id}>
-                  {item.order}. {item.code}: {item.description}
-                </p>
-              ),
-            )}
-            {canDraft && version.status === 'draft' && (
-              <OutcomeForm
-                key={`${version.id}-new-outcome`}
-                pending={mutation.isPending}
-                save={(data) => run(`${version.id}/learning-outcomes/`, data)}
-              />
-            )}
-          </section>
-          <section className="flex flex-col gap-3">
-            <h4 className="font-medium">Assessments</h4>
-            {version.assessments.length === 0 && <p>No assessments yet.</p>}
-            {version.assessments.map((item) =>
-              canDraft && version.status === 'draft' ? (
-                <AssessmentForm
-                  key={item.id}
-                  value={item}
-                  pending={mutation.isPending}
-                  save={(data) =>
-                    run(`${version.id}/assessments/${item.id}/`, data, 'PATCH')
-                  }
-                />
-              ) : (
-                <p key={item.id}>
-                  {item.order}. {item.code} · {item.kind} · {item.max_points}{' '}
-                  points · {item.is_required ? 'required' : 'optional'} ·{' '}
-                  {item.is_active ? 'active' : 'inactive'}
-                </p>
-              ),
-            )}
-            {canDraft && version.status === 'draft' && (
-              <AssessmentForm
-                key={`${version.id}-new-assessment`}
-                pending={mutation.isPending}
-                save={(data) => run(`${version.id}/assessments/`, data)}
-              />
-            )}
-          </section>
 
-          <CoursePOContributionSection
-            syllabus={version}
-            programId={programId}
-            canApprove={canApprove}
-            onChanged={invalidateSyllabi}
-          />
-          <SyllabusMappingStudio
-            version={version}
-            canDraft={canDraft}
-            programId={programId}
-            onSaved={invalidateSyllabi}
-          />
+          <Tabs defaultValue="structure" className="w-full">
+            <TabsList className="h-8">
+              <TabsTrigger value="structure" className="h-7 px-2.5 text-xs">
+                Outcomes &amp; Assessments (
+                {version.learning_outcomes.length + version.assessments.length})
+              </TabsTrigger>
+              <TabsTrigger value="mapping" className="h-7 px-2.5 text-xs">
+                Mappings &amp; PO
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="structure" className="space-y-3 pt-2">
+              <section className="space-y-2">
+                <h4 className="text-xs font-semibold text-foreground">
+                  Learning outcomes
+                </h4>
+                {version.learning_outcomes.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    No learning outcomes yet.
+                  </p>
+                )}
+                {version.learning_outcomes.map((item) =>
+                  canDraft && version.status === 'draft' ? (
+                    <OutcomeForm
+                      key={item.id}
+                      value={item}
+                      pending={mutation.isPending}
+                      save={(data) =>
+                        run(
+                          `${version.id}/learning-outcomes/${item.id}/`,
+                          data,
+                          'PATCH',
+                        )
+                      }
+                    />
+                  ) : (
+                    <p key={item.id} className="text-xs text-muted-foreground">
+                      <span className="tabular-mono font-medium text-foreground">
+                        {item.order}. {item.code}:
+                      </span>{' '}
+                      {item.description}
+                    </p>
+                  ),
+                )}
+                {canDraft && version.status === 'draft' && (
+                  <OutcomeForm
+                    key={`${version.id}-new-outcome`}
+                    pending={mutation.isPending}
+                    save={(data) =>
+                      run(`${version.id}/learning-outcomes/`, data)
+                    }
+                  />
+                )}
+              </section>
+
+              <section className="space-y-2">
+                <h4 className="text-xs font-semibold text-foreground">
+                  Assessments
+                </h4>
+                {version.assessments.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    No assessments yet.
+                  </p>
+                )}
+                {version.assessments.map((item) =>
+                  canDraft && version.status === 'draft' ? (
+                    <AssessmentForm
+                      key={item.id}
+                      value={item}
+                      pending={mutation.isPending}
+                      save={(data) =>
+                        run(
+                          `${version.id}/assessments/${item.id}/`,
+                          data,
+                          'PATCH',
+                        )
+                      }
+                    />
+                  ) : (
+                    <p key={item.id} className="text-xs text-muted-foreground">
+                      <span className="tabular-mono font-medium text-foreground">
+                        {item.order}. {item.code}
+                      </span>{' '}
+                      · {item.kind} · {item.max_points} pts ·{' '}
+                      {item.is_required ? 'required' : 'optional'} ·{' '}
+                      {item.is_active ? 'active' : 'inactive'}
+                    </p>
+                  ),
+                )}
+                {canDraft && version.status === 'draft' && (
+                  <AssessmentForm
+                    key={`${version.id}-new-assessment`}
+                    pending={mutation.isPending}
+                    save={(data) => run(`${version.id}/assessments/`, data)}
+                  />
+                )}
+              </section>
+            </TabsContent>
+
+            <TabsContent value="mapping" className="space-y-3 pt-2">
+              <CoursePOContributionSection
+                syllabus={version}
+                programId={programId}
+                canApprove={canApprove}
+                onChanged={invalidateSyllabi}
+              />
+              <SyllabusMappingStudio
+                version={version}
+                canDraft={canDraft}
+                programId={programId}
+                onSaved={invalidateSyllabi}
+              />
+            </TabsContent>
+          </Tabs>
         </>
       )}
     </section>
