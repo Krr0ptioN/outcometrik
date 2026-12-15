@@ -56,7 +56,7 @@ export function DataTableSearch({
       className={cn('relative flex w-full items-center sm:max-w-72', className)}
     >
       <SearchIcon
-        className="pointer-events-none absolute left-3 size-4 text-muted-foreground"
+        className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground"
         aria-hidden="true"
       />
       <input
@@ -66,7 +66,7 @@ export function DataTableSearch({
         value={resolvedValue}
         onChange={(event) => handleChange(event.target.value)}
         className={cn(
-          'h-9 w-full rounded-[var(--radius-input,6px)] border border-input bg-card pr-8 pl-9 text-sm text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
+          'h-8 w-full rounded-[var(--radius-input,6px)] border border-[var(--hairline,var(--input))] bg-[var(--surface-panel,var(--card))] pr-7 pl-8 text-xs text-foreground shadow-[var(--elevation-raised)] transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
         )}
         {...props}
       />
@@ -161,13 +161,21 @@ export function DataTableEmpty({
   );
 }
 
-/** Pagination footer bar connected to `DataTable` page state. */
+/** Pagination footer bar connected to `DataTable` page and selection state. */
 export function DataTablePagination({
   className,
   itemLabel = 'records',
   ...props
 }: DataTablePaginationProps) {
-  const { page, pageSize, totalCount, totalPages, setPage } = useDataTable();
+  const {
+    page,
+    pageSize,
+    totalCount,
+    totalPages,
+    setPage,
+    selectedIds,
+    clearSelection,
+  } = useDataTable();
 
   const start = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
   const end = Math.min(totalCount, page * pageSize);
@@ -176,41 +184,58 @@ export function DataTablePagination({
     <div
       data-slot="data-table-pagination"
       className={cn(
-        'flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground',
+        'flex flex-wrap items-center justify-between gap-3 pt-0.5 text-xs text-muted-foreground',
         className,
       )}
       {...props}
     >
-      <p className="tabular-mono">
-        {totalCount === 0
-          ? `0 ${itemLabel}`
-          : `Showing ${start}–${end} of ${totalCount} ${itemLabel}`}
-      </p>
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="tabular-mono">
+          {totalCount === 0
+            ? `0 ${itemLabel}`
+            : `Showing ${start}–${end} of ${totalCount} ${itemLabel}`}
+        </p>
+        {selectedIds.length > 0 && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-primary)]">
+            <span className="tabular-mono">{selectedIds.length} selected</span>
+            <button
+              type="button"
+              onClick={clearSelection}
+              className="rounded-full p-0.5 hover:bg-[var(--accent-primary)]/15 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+              aria-label="Clear row selection"
+            >
+              <XIcon className="size-3" aria-hidden="true" />
+            </button>
+          </span>
+        )}
+      </div>
+      <div className="flex items-center gap-1">
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          size="xs"
           disabled={page <= 1}
           onClick={() => setPage(Math.max(1, page - 1))}
           aria-label="Previous page"
+          className="h-7 px-2 text-xs"
         >
-          <ChevronLeftIcon className="size-4" aria-hidden="true" />
+          <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
           Previous
         </Button>
-        <span className="tabular-mono px-2 font-medium text-foreground">
+        <span className="tabular-mono rounded-md bg-[var(--surface-tray,var(--muted))]/75 px-2.5 py-1 text-[11px] font-medium text-foreground">
           Page {page} of {totalPages}
         </span>
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          size="xs"
           disabled={page >= totalPages}
           onClick={() => setPage(Math.min(totalPages, page + 1))}
           aria-label="Next page"
+          className="h-7 px-2 text-xs"
         >
           Next
-          <ChevronRightIcon className="size-4" aria-hidden="true" />
+          <ChevronRightIcon className="size-3.5" aria-hidden="true" />
         </Button>
       </div>
     </div>

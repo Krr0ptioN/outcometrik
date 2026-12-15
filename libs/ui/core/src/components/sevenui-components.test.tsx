@@ -4,6 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
   Badge,
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
   Kbd,
   KbdGroup,
   LayerCard,
@@ -11,6 +14,10 @@ import {
   LayerCardHeader,
   LayerCardPanel,
   LayerCardTitle,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  PullToRefresh,
   StatCard,
   StatCardLabel,
   StatCardValue,
@@ -97,5 +104,46 @@ describe('SevenUI components & tokens', () => {
       'data-slot',
       'stat-card-value',
     );
+  });
+
+  it('opens Popover on click and supports HoverCard trigger rendering', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <div>
+        <Popover>
+          <PopoverTrigger asChild>
+            <button type="button">Open activity</button>
+          </PopoverTrigger>
+          <PopoverContent>Activity feed items</PopoverContent>
+        </Popover>
+        <HoverCard openDelay={0}>
+          <HoverCardTrigger asChild>
+            <button type="button">Ada Lovelace</button>
+          </HoverCardTrigger>
+          <HoverCardContent>Student preview summary</HoverCardContent>
+        </HoverCard>
+      </div>,
+    );
+
+    expect(screen.queryByText('Activity feed items')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open activity' }));
+    expect(screen.getByText('Activity feed items')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ada Lovelace' }),
+    ).toBeInTheDocument();
+  });
+
+  it('renders PullToRefresh region with refreshing state announcement', () => {
+    render(
+      <PullToRefresh onRefresh={vi.fn()} refreshing ariaLabel="Activity feed">
+        <p>Latest grade update</p>
+      </PullToRefresh>,
+    );
+
+    const region = screen.getByRole('region', { name: 'Activity feed' });
+    expect(region).toHaveAttribute('data-status', 'refreshing');
+    expect(screen.getByText('Refreshing…')).toBeInTheDocument();
+    expect(screen.getByText('Latest grade update')).toBeInTheDocument();
   });
 });

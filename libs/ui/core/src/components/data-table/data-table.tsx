@@ -1,7 +1,11 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from 'lucide-react';
+import {
+  ChevronDownIcon,
+  ChevronsUpDownIcon,
+  ChevronUpIcon,
+} from 'lucide-react';
 import { useControllableState } from '../../hooks/use-controllable-state';
 import { cn } from '../../utils/cn';
 import { DataTableContext } from './data-table.context';
@@ -185,7 +189,7 @@ export function DataTableContainer({
     <div
       data-slot="data-table-container"
       className={cn(
-        'relative w-full overflow-x-auto rounded-[var(--radius-card,10px)] border border-border bg-card [scrollbar-gutter:stable]',
+        'relative w-full overflow-x-auto rounded-[var(--radius-xl,14px)] border border-[var(--hairline,var(--border))] bg-[var(--surface-panel,var(--card))] shadow-[var(--elevation-raised)] [scrollbar-gutter:stable]',
         className,
       )}
       {...props}
@@ -218,7 +222,7 @@ export function DataTableHeader({
       data-slot="data-table-header"
       data-sticky={sticky ? 'true' : undefined}
       className={cn(
-        'bg-[var(--surface-subtle)] [&_tr]:border-b [&_tr]:border-border',
+        'bg-[var(--surface-tray,var(--surface-subtle))]/75 [&_tr]:border-b [&_tr]:border-[var(--hairline,var(--border))]',
         sticky && 'sticky top-0 z-10',
         className,
       )}
@@ -307,20 +311,24 @@ export function DataTableHead({
           type="button"
           onClick={() => ctx.toggleSort(sortKey)}
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-[var(--radius-tag,4px)] py-1 font-medium text-inherit transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-            numeric && 'flex-row-reverse',
+            '-ml-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 font-semibold text-inherit transition-colors hover:bg-[var(--surface-panel,var(--card))] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+            activeSort && 'text-foreground',
+            numeric && 'mr-0 -mr-1.5 ml-0 flex-row-reverse',
           )}
         >
           <span>{children}</span>
           {activeSort === 'asc' ? (
-            <ArrowUpIcon className="size-3.5 text-primary" aria-hidden="true" />
+            <ChevronUpIcon
+              className="size-3.5 text-[var(--accent-primary,var(--primary))]"
+              aria-hidden="true"
+            />
           ) : activeSort === 'desc' ? (
-            <ArrowDownIcon
-              className="size-3.5 text-primary"
+            <ChevronDownIcon
+              className="size-3.5 text-[var(--accent-primary,var(--primary))]"
               aria-hidden="true"
             />
           ) : (
-            <ArrowUpDownIcon
+            <ChevronsUpDownIcon
               className="size-3.5 opacity-45"
               aria-hidden="true"
             />

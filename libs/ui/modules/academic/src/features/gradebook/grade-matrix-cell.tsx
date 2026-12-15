@@ -297,7 +297,7 @@ export const GradeMatrixCell = memo(function GradeMatrixCell({
             </Badge>
           )}
 
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className="flex shrink-0 items-center gap-1">
             {dirty && (
               <>
                 <Button

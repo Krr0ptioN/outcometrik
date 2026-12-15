@@ -1,12 +1,11 @@
 'use client';
 
+import { useMemo, useState } from 'react';
 import { CheckCircle2Icon, SearchIcon } from 'lucide-react';
 import { errorMessage } from '@outcometrik/access';
 import {
   Alert,
   AlertDescription,
-  Avatar,
-  AvatarFallback,
   Badge,
   Button,
   DataTable,
@@ -18,6 +17,8 @@ import {
   DataTableHeader,
   DataTablePagination,
   DataTableRow,
+  DataTableSelectAll,
+  DataTableSelectRow,
   DataTableToolbar,
   Input,
   Kbd,
@@ -31,18 +32,14 @@ import {
   LayerCardTitle,
   NativeSelect,
   NativeSelectOption,
+  sortDataRows,
+  type DataTableSort,
 } from '@outcometrik/ui';
 import type { InstructorOffering } from '../workspace/api';
 import type { ApprovedAssessment, GradeBatch, GradeRecord } from './api';
 import { GradeMatrixCell, type SaveCellInput } from './grade-matrix-cell';
 import type { GradeDraft } from './gradebook-math';
-
-function studentInitials(name: string) {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 0 || !parts[0]) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
+import { StudentRowPreview } from './student-row-preview';
 
 /**
  * Clean, database-first student×assessment gradebook table with sticky student column,
@@ -114,6 +111,20 @@ export function GradebookMatrixCard({
   onSaveCell: (input: SaveCellInput) => Promise<unknown>;
 }) {
   const errorList = Object.entries(cellErrors);
+  const [sort, setSort] = useState<DataTableSort | null>(null);
+
+  const displayedRoster = useMemo(
+    () =>
+      sortDataRows(visibleRoster, sort, {
+        student: (row) => row.name.toLowerCase(),
+        status: (row) => row.status,
+      }),
+    [visibleRoster, sort],
+  );
+  const displayedRowIds = useMemo(
+    () => displayedRoster.map((row) => row.enrollment_id),
+    [displayedRoster],
+  );
 
   return (
     <LayerCard size="sm">
@@ -280,23 +291,37 @@ export function GradebookMatrixCard({
         {sortedRoster.length > 0 ? (
           filteredRoster.length > 0 ? (
             <DataTable
+              density="compact"
+              sort={sort}
+              onSortChange={setSort}
               page={currentPage}
               pageSize={pageSize}
               totalCount={totalFilteredItems}
               onPageChange={onPageChange}
             >
-              <DataTableContainer>
+              <DataTableContainer className="shadow-none">
                 <DataTableContent aria-label="Instructor gradebook matrix">
                   <DataTableHeader>
                     <DataTableRow interactive={false}>
                       <DataTableHead
                         scope="col"
-                        className="sticky left-0 z-20 w-full min-w-52 bg-[var(--surface-subtle)]"
+                        className="sticky left-0 z-20 w-9 bg-[var(--surface-tray,var(--surface-subtle))] pr-0 pl-3"
+                      >
+                        <DataTableSelectAll
+                          rowIds={displayedRowIds}
+                          label="Select all visible students"
+                        />
+                      </DataTableHead>
+                      <DataTableHead
+                        scope="col"
+                        sortKey="student"
+                        className="sticky left-9 z-20 w-full min-w-52 bg-[var(--surface-tray,var(--surface-subtle))]"
                       >
                         Student
                       </DataTableHead>
                       <DataTableHead
                         scope="col"
+                        sortKey="status"
                         className="w-px whitespace-nowrap"
                       >
                         Status
@@ -305,10 +330,12 @@ export function GradebookMatrixCard({
                         <DataTableHead
                           key={asmt.id}
                           scope="col"
-                          className="w-px border-l border-[var(--hairline,var(--border))] whitespace-nowrap"
+                          className="w-px border-l border-[var(--hairline,var(--border))]/70 whitespace-nowrap"
                         >
                           <div className="flex items-center justify-between gap-3">
-                            <span>{asmt.title}</span>
+                            <span className="text-foreground/90">
+                              {asmt.title}
+                            </span>
                             <span className="tabular-mono text-[11px] font-normal text-muted-foreground">
                               / {asmt.points_possible}
                             </span>
@@ -318,21 +345,27 @@ export function GradebookMatrixCard({
                     </DataTableRow>
                   </DataTableHeader>
                   <DataTableBody>
-                    {visibleRoster.map((student, rowIdx) => (
-                      <DataTableRow key={student.enrollment_id}>
-                        <DataTableCell className="sticky left-0 z-10 min-w-52 bg-[var(--surface-panel,var(--card))] py-1.5 align-middle">
-                          <div className="flex items-center gap-2">
-                            <Avatar size="sm" className="size-6 shrink-0">
-                              <AvatarFallback className="bg-[var(--accent-soft)] text-[10px] font-semibold text-[var(--accent-primary)]">
-                                {studentInitials(student.name)}
-                              </AvatarFallback>
-                            </Avatar>
-                            <span className="truncate text-xs font-medium text-foreground">
-                              {student.name}
-                            </span>
-                          </div>
+                    {displayedRoster.map((student, rowIdx) => (
+                      <DataTableRow
+                        key={student.enrollment_id}
+                        rowId={student.enrollment_id}
+                      >
+                        <DataTableCell className="sticky left-0 z-10 w-9 bg-[var(--surface-panel,var(--card))] py-1 pr-0 pl-3 align-middle group-hover/row:bg-[var(--surface-tray,var(--surface-hover))]/60">
+                          <DataTableSelectRow
+                            rowId={student.enrollment_id}
+                            label={`Select ${student.name}`}
+                          />
                         </DataTableCell>
-                        <DataTableCell className="w-px py-1.5 align-middle whitespace-nowrap">
+                        <DataTableCell className="sticky left-9 z-10 min-w-52 bg-[var(--surface-panel,var(--card))] py-1 align-middle group-hover/row:bg-[var(--surface-tray,var(--surface-hover))]/60">
+                          <StudentRowPreview
+                            student={student}
+                            rowIndex={rowIdx}
+                            visibleAssessments={visibleAssessments}
+                            gradesByCell={gradesByCell}
+                            drafts={drafts}
+                          />
+                        </DataTableCell>
+                        <DataTableCell className="w-px py-1 align-middle whitespace-nowrap">
                           <Badge
                             variant={
                               student.status === 'enrolled'
@@ -358,7 +391,7 @@ export function GradebookMatrixCard({
                               assessment={asmt}
                               rowIndex={rowIdx}
                               colIndex={colIdx}
-                              rowCount={visibleRoster.length}
+                              rowCount={displayedRoster.length}
                               colCount={visibleAssessments.length}
                               batch={cellBatch}
                               grade={existing}

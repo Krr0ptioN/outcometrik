@@ -131,6 +131,11 @@ export {
   type SwipeableListClassNames,
   type SwipeableListMessages,
 } from './components/swipeable-list';
+export {
+  PullToRefresh,
+  type PullToRefreshProps,
+  type PullToRefreshStatus,
+} from './components/pull-to-refresh';
 export { Kbd, KbdGroup } from './components/kbd';
 export {
   Tabs,
@@ -146,6 +151,18 @@ export {
   TooltipContent,
   TooltipProvider,
 } from './components/tooltip';
+export {
+  HoverCard,
+  HoverCardTrigger,
+  HoverCardContent,
+} from './components/hover-card';
+export {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+  PopoverAnchor,
+  PopoverClose,
+} from './components/popover';
 export {
   Table,
   TableHeader,
