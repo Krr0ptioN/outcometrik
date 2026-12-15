@@ -2,7 +2,7 @@ import * as React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { MultiSelectCombobox } from './index';
+import { MultiSelectCombobox, SearchableDropdown } from './index';
 
 const OPTIONS = [
   { value: 'grades.export', label: 'grades.export' },
@@ -55,6 +55,51 @@ describe('MultiSelectCombobox', () => {
     expect(onChange).toHaveBeenLastCalledWith([]);
 
     await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+});
+
+describe('SearchableDropdown', () => {
+  it('filters options by query, supports Enter selection, and updates trigger label', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+
+    render(
+      <SearchableDropdown
+        id="assessment-filter"
+        aria-label="Assessment view"
+        defaultValue="__all__"
+        onValueChange={onValueChange}
+        options={[
+          { value: '__all__', label: 'All assessments', badge: '2' },
+          {
+            value: 'midterm',
+            label: 'Midterm Exam',
+            description: 'Written exam',
+            badge: '100 pts',
+          },
+          { value: 'project', label: 'Course Project', badge: '50 pts' },
+        ]}
+      />,
+    );
+
+    const trigger = screen.getByRole('combobox', { name: 'Assessment view' });
+    expect(trigger).toHaveTextContent('All assessments');
+
+    await user.click(trigger);
+    const search = screen.getByRole('searchbox', {
+      name: 'Assessment view search',
+    });
+    expect(search).toHaveFocus();
+
+    await user.type(search, 'midterm');
+    expect(
+      screen.queryByRole('option', { name: /Course Project/ }),
+    ).not.toBeInTheDocument();
+
+    await user.keyboard('{Enter}');
+    expect(onValueChange).toHaveBeenCalledWith('midterm');
+    expect(trigger).toHaveTextContent('Midterm Exam');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 });

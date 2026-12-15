@@ -16,3 +16,8 @@ export {
   type ComboboxOptionItem,
   type MultiSelectOption,
 } from './combobox';
+export {
+  SearchableDropdown,
+  type SearchableDropdownOption,
+  type SearchableDropdownProps,
+} from './searchable-dropdown';

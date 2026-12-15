@@ -30,8 +30,7 @@ import {
   LayerCardHeader,
   LayerCardPanel,
   LayerCardTitle,
-  NativeSelect,
-  NativeSelectOption,
+  SearchableDropdown,
   sortDataRows,
   type DataTableSort,
 } from '@outcometrik/ui';
@@ -193,43 +192,45 @@ export function GradebookMatrixCard({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <NativeSelect
+            <SearchableDropdown
               id="gradebook-grade-filter"
               aria-label="Show students"
+              size="sm"
+              align="end"
               value={gradeFilter}
-              onChange={(event) => {
+              onValueChange={(nextValue) => {
                 onPageChange(1);
                 onGradeFilterChange(
-                  event.target.value as 'all' | 'graded' | 'needs-grade',
+                  nextValue as 'all' | 'graded' | 'needs-grade',
                 );
               }}
-              className="h-8 text-xs"
-            >
-              <NativeSelectOption value="all">All students</NativeSelectOption>
-              <NativeSelectOption value="needs-grade">
-                Needs grading (enrolled)
-              </NativeSelectOption>
-              <NativeSelectOption value="graded">
-                Grade entered
-              </NativeSelectOption>
-            </NativeSelect>
+              searchable={false}
+              options={[
+                { value: 'all', label: 'All students' },
+                { value: 'needs-grade', label: 'Needs grading (enrolled)' },
+                { value: 'graded', label: 'Grade entered' },
+              ]}
+              className="w-44"
+            />
 
-            <NativeSelect
+            <SearchableDropdown
               id="gradebook-page-size"
               aria-label="Rows per page"
+              size="sm"
+              align="end"
               value={String(pageSize)}
-              onChange={(event) => {
+              onValueChange={(nextValue) => {
                 onPageChange(1);
-                onPageSizeChange(Number(event.target.value));
+                onPageSizeChange(Number(nextValue));
               }}
-              className="h-8 text-xs"
-            >
-              {[5, 10, 25, 50].map((size) => (
-                <NativeSelectOption key={size} value={String(size)}>
-                  {size} / page
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+              searchable={false}
+              options={[5, 10, 25, 50].map((size) => ({
+                value: String(size),
+                label: `${size} / page`,
+              }))}
+              className="w-28"
+              contentClassName="min-w-[120px]"
+            />
           </div>
         </DataTableToolbar>
 

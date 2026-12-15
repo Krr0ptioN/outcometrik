@@ -49,6 +49,7 @@ export {
   ComboboxEmpty,
   ComboboxFooter,
   MultiSelectCombobox,
+  SearchableDropdown,
   type ComboboxProps,
   type ComboboxTriggerProps,
   type ComboboxContentProps,
@@ -56,6 +57,8 @@ export {
   type ComboboxOptionProps,
   type ComboboxOptionItem,
   type MultiSelectOption,
+  type SearchableDropdownOption,
+  type SearchableDropdownProps,
 } from './components/combobox';
 export {
   Button,

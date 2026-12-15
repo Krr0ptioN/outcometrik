@@ -6,15 +6,14 @@ import {
   FieldLabel,
   LayerCard,
   LayerCardPanel,
-  NativeSelect,
-  NativeSelectOption,
+  SearchableDropdown,
 } from '@outcometrik/ui';
 import type { InstructorOffering } from '../workspace/api';
 import type { ApprovedAssessment, GradeBatch } from './api';
 
 /**
  * Compact Coursewell-style top context tray unifying Offering, Assessment columns,
- * and active Grade Batch release state on a single horizontal strip.
+ * and active Grade Batch release state with SmoothUI searchable dropdowns.
  */
 export function GradebookFiltersCard({
   offerings,
@@ -43,6 +42,34 @@ export function GradebookFiltersCard({
   onSelectAssessment: (assessmentChoice: string) => void;
   onSelectBatch: (batchId: string) => void;
 }) {
+  const offeringOptions = offerings.map((item) => ({
+    value: item.id,
+    label: item.label,
+    description: `${item.course} · ${item.term}`,
+    keywords: `${item.program} ${item.course} ${item.term}`,
+  }));
+
+  const assessmentOptions = assessments.length
+    ? [
+        {
+          value: '__all__',
+          label: 'All assessments',
+          badge: String(assessments.length),
+        },
+        ...assessments.map((item) => ({
+          value: item.id,
+          label: item.title,
+          badge: `${item.points_possible} pts`,
+        })),
+      ]
+    : [];
+
+  const batchOptions = batches.map((batch) => ({
+    value: batch.id,
+    label: batch.name,
+    badge: batch.released_at ? 'Released' : 'Draft',
+  }));
+
   return (
     <LayerCard size="sm">
       <LayerCardPanel className="grid gap-3 md:grid-cols-12 md:items-end">
@@ -50,49 +77,38 @@ export function GradebookFiltersCard({
           <FieldLabel htmlFor="gradebook-offering" className="text-xs">
             Course offering
           </FieldLabel>
-          <NativeSelect
+          <SearchableDropdown
             id="gradebook-offering"
+            aria-label="Course offering"
             value={offeringId}
-            onChange={(event) => onSelectOffering(event.target.value)}
+            onValueChange={onSelectOffering}
+            options={offeringOptions}
+            placeholder="Select offering…"
+            searchPlaceholder="Search offerings…"
             disabled={writesPending}
-            className="h-9 text-xs"
-          >
-            {offerings.map((item) => (
-              <NativeSelectOption key={item.id} value={item.id}>
-                {item.label} · {item.course} ({item.term})
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+            className="w-full"
+          />
         </Field>
 
         <Field className="md:col-span-4">
           <FieldLabel htmlFor="gradebook-assessment" className="text-xs">
             Assessment view
           </FieldLabel>
-          <NativeSelect
+          <SearchableDropdown
             id="gradebook-assessment"
+            aria-label="Assessment view"
             value={assessmentChoice}
-            onChange={(event) => onSelectAssessment(event.target.value)}
+            onValueChange={onSelectAssessment}
+            options={assessmentOptions}
+            placeholder={
+              assessments.length > 0
+                ? 'Select assessment…'
+                : 'No approved assessments'
+            }
+            searchPlaceholder="Search assessments…"
             disabled={!assessments.length || boardPending || writesPending}
-            className="h-9 text-xs"
-          >
-            {assessments.length > 0 ? (
-              <>
-                <NativeSelectOption value="__all__">
-                  All assessments ({assessments.length})
-                </NativeSelectOption>
-                {assessments.map((item) => (
-                  <NativeSelectOption key={item.id} value={item.id}>
-                    {item.title} ({item.points_possible} pts)
-                  </NativeSelectOption>
-                ))}
-              </>
-            ) : (
-              <NativeSelectOption value="">
-                No approved assessments
-              </NativeSelectOption>
-            )}
-          </NativeSelect>
+            className="w-full"
+          />
         </Field>
 
         <Field className="md:col-span-3">
@@ -109,24 +125,17 @@ export function GradebookFiltersCard({
               </Badge>
             )}
           </div>
-          <NativeSelect
+          <SearchableDropdown
             id="gradebook-quick-batch"
+            aria-label="Active batch"
             value={selectedBatch?.id ?? ''}
-            onChange={(event) => onSelectBatch(event.target.value)}
+            onValueChange={onSelectBatch}
+            options={batchOptions}
+            placeholder={batches.length > 0 ? 'Select batch…' : 'No batch yet'}
+            searchPlaceholder="Search batches…"
             disabled={!batches.length || boardPending || writesPending}
-            className="h-9 text-xs"
-          >
-            {batches.length > 0 ? (
-              batches.map((batch) => (
-                <NativeSelectOption key={batch.id} value={batch.id}>
-                  {batch.name}
-                  {batch.released_at ? ' (Released)' : ' (Draft)'}
-                </NativeSelectOption>
-              ))
-            ) : (
-              <NativeSelectOption value="">No batch yet</NativeSelectOption>
-            )}
-          </NativeSelect>
+            className="w-full"
+          />
         </Field>
       </LayerCardPanel>
 
