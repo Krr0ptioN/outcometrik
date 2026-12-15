@@ -18,21 +18,21 @@ test('institution administrator reviews structure, creates accounts, manages acc
     .fill('E2e-Admin-Password-2026!');
   await page.getByRole('button', { name: 'Continue to workspace' }).click();
   await expect(
-    page.getByRole('heading', { name: 'Institution overview.' }),
+    page.getByRole('heading', { name: 'Overview', exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole('complementary', { name: 'Institution administration' }),
-  ).toContainText('Northbridge University');
+  await expect(page.getByRole('main')).toContainText('Northbridge University');
   await page
-    .getByRole('button', { name: 'Programs & offerings', exact: true })
+    .getByRole('link', { name: 'Programs & offerings', exact: true })
     .click();
+  await expect(page).toHaveURL(/\/admin\/offerings$/);
   await expect(
     page.getByRole('heading', { name: 'Computer Engineering' }),
   ).toBeVisible();
   await expect(page.getByText('CSE301 01', { exact: true })).toBeVisible();
   await page
-    .getByRole('button', { name: 'People & access', exact: true })
+    .getByRole('link', { name: 'People & access', exact: true })
     .click();
+  await expect(page).toHaveURL(/\/admin\/access$/);
   for (const person of [
     { username: 'ada.student', role: 'student', name: 'Ada' },
     { username: 'grace.instructor', role: 'instructor', name: 'Grace' },
@@ -169,7 +169,8 @@ test('institution administrator reviews structure, creates accounts, manages acc
     path: '/tmp/outcometrik-institution-dashboard.png',
     fullPage: true,
   });
-  await page.getByRole('button', { name: 'Activity log', exact: true }).click();
+  await page.getByRole('link', { name: 'Activity log', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/activity$/);
   await expect(
     page.getByText('capability granted', { exact: true }),
   ).toHaveCount(3);
@@ -187,12 +188,12 @@ test('institution administrator reviews structure, creates accounts, manages acc
   await page.getByRole('button', { name: 'Continue to workspace' }).click();
   await expect(page).toHaveURL(/\/student$/);
   await expect(
-    page.getByRole('heading', { name: 'Student dashboard' }),
+    page.getByRole('heading', { name: 'Program Outcome profile' }),
   ).toBeVisible();
   await page.goto('/admin');
   await expect(page).toHaveURL(/\/student$/);
   await expect(
-    page.getByRole('heading', { name: 'Student dashboard' }),
+    page.getByRole('heading', { name: 'Program Outcome profile' }),
   ).toBeVisible();
   await page
     .getByRole('button', { name: 'Sign out', exact: true })
@@ -208,7 +209,7 @@ test('institution administrator reviews structure, creates accounts, manages acc
   await page.getByRole('button', { name: 'Continue to workspace' }).click();
   await expect(page).toHaveURL(/\/instructor$/);
   await expect(
-    page.getByRole('heading', { name: 'Instructor dashboard' }),
+    page.getByRole('heading', { name: 'My courses & mapping' }),
   ).toBeVisible();
   await page
     .getByRole('button', { name: 'Sign out', exact: true })
