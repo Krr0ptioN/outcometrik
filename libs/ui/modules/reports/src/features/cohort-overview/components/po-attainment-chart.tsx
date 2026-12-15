@@ -13,11 +13,10 @@ import {
 import {
   ChartContainer,
   ChartTooltip,
-  MeasuredZeroTag,
-  NotAssessedText,
   type ChartConfig,
   type TooltipPayloadItem,
 } from '@outcometrik/ui';
+import { MeasuredZeroTag, NotAssessedText } from '../../status-tags';
 import { formatCoveragePercent } from '../api';
 import type { CohortDistribution, CohortOutcomeMetric } from '../types';
 
@@ -315,7 +314,10 @@ function InteractivePoBarShape({
               <rect
                 x={seg.segX}
                 y={y}
-                width={Math.max(seg.segWidth - (idx < segments.length - 1 ? 1.5 : 0), 1)}
+                width={Math.max(
+                  seg.segWidth - (idx < segments.length - 1 ? 1.5 : 0),
+                  1,
+                )}
                 height={height}
                 fill={seg.fill}
               />
@@ -386,7 +388,7 @@ function InteractivePoBarShape({
       >
         {isExpanded
           ? `n=${payload.n} · ${payload.coveragePct}`
-          : payload.rawMean ?? '0.0'}
+          : (payload.rawMean ?? '0.0')}
       </text>
     </g>
   );
@@ -430,8 +432,7 @@ function PoChartTooltip({
           <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-border/60 pt-2">
             {DISTRIBUTION_BANDS.map((band) => {
               const count = datum.distribution[band.key];
-              const pct =
-                datum.n > 0 ? Math.round((count / datum.n) * 100) : 0;
+              const pct = datum.n > 0 ? Math.round((count / datum.n) * 100) : 0;
               return (
                 <div
                   key={band.key}
@@ -561,10 +562,7 @@ export function PoAttainmentBarChart({ outcomes }: PoAttainmentBarChartProps) {
               strokeOpacity={0.4}
               strokeDasharray="4 4"
             />
-            <ChartTooltip
-              cursor={false}
-              content={<PoChartTooltip />}
-            />
+            <ChartTooltip cursor={false} content={<PoChartTooltip />} />
             <Bar
               dataKey="meanValue"
               fill="var(--color-meanValue)"
@@ -652,8 +650,7 @@ export function PoAttainmentBarChart({ outcomes }: PoAttainmentBarChartProps) {
         >
           {chartData.map((item) => (
             <div key={item.code}>
-              <span>{item.code}</span>{' '}
-              <span>{item.label}</span>{' '}
+              <span>{item.code}</span> <span>{item.label}</span>{' '}
               {item.isUnassessed ? (
                 <NotAssessedText />
               ) : (

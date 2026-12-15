@@ -14,10 +14,15 @@ import {
   UsersIcon,
 } from 'lucide-react';
 import {
-  ErrorBanner,
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+  Button,
   RoleSidebarShell,
   Skeleton,
   StudentTopNavShell,
+  type ShellLinkComponent,
   type ShellNavItem,
 } from '@outcometrik/ui';
 import { errorMessage, signOut } from './api';
@@ -35,6 +40,7 @@ export interface RoleWorkspaceShellProps {
   navItems?: ShellNavItem[];
   currentPath?: string;
   currentHash?: string;
+  linkComponent?: ShellLinkComponent;
   onRedirect?: (target: string) => void;
   children: React.ReactNode;
 }
@@ -183,6 +189,7 @@ export function RoleWorkspaceShell({
   navItems,
   currentPath,
   currentHash = '',
+  linkComponent,
   onRedirect,
   children,
 }: RoleWorkspaceShellProps) {
@@ -236,11 +243,20 @@ export function RoleWorkspaceShell({
     </div>
   ) : session.isError ? (
     <div className="mx-auto max-w-2xl p-6 sm:p-8">
-      <ErrorBanner
-        title="Unable to verify session"
-        message={errorMessage(session.error)}
-        onRetry={() => void session.refetch()}
-      />
+      <Alert variant="destructive">
+        <AlertTitle>Unable to verify session</AlertTitle>
+        <AlertDescription>{errorMessage(session.error)}</AlertDescription>
+        <AlertAction>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void session.refetch()}
+          >
+            Try again
+          </Button>
+        </AlertAction>
+      </Alert>
     </div>
   ) : redirectTarget ? (
     <div
@@ -269,6 +285,7 @@ export function RoleWorkspaceShell({
         onSignOut={() => logout.mutate()}
         signingOut={logout.isPending}
         signOutError={signOutError}
+        linkComponent={linkComponent}
       >
         {content}
       </StudentTopNavShell>
@@ -284,6 +301,7 @@ export function RoleWorkspaceShell({
       onSignOut={() => logout.mutate()}
       signingOut={logout.isPending}
       signOutError={signOutError}
+      linkComponent={linkComponent}
     >
       {content}
     </RoleSidebarShell>

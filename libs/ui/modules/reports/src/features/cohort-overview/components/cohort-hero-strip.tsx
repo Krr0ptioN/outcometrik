@@ -6,9 +6,9 @@ import {
   AlertDescription,
   AlertTitle,
   Badge,
-  StaleTag,
   StatusDot,
 } from '@outcometrik/ui';
+import { StaleTag } from '../../status-tags';
 import { formatCoveragePercent, shortRef } from '../api';
 import type { CohortAnalyticsResponse } from '../types';
 import {
@@ -105,9 +105,7 @@ export const CohortHeroStrip = memo(function CohortHeroStrip({
               </p>
               <div className="flex items-baseline gap-2">
                 <span className="tabular-mono text-[32px] leading-none font-semibold tracking-tight text-foreground">
-                  {summary.avgMean !== null
-                    ? summary.avgMean.toFixed(1)
-                    : '—'}
+                  {summary.avgMean !== null ? summary.avgMean.toFixed(1) : '—'}
                 </span>
                 {summary.avgMean !== null && (
                   <span className="tabular-mono text-xs text-muted-foreground">
@@ -146,10 +144,7 @@ export const CohortHeroStrip = memo(function CohortHeroStrip({
                   </linearGradient>
                 </defs>
                 {sparkPath.area && (
-                  <path
-                    d={sparkPath.area}
-                    fill={`url(#${sparkGradientId})`}
-                  />
+                  <path d={sparkPath.area} fill={`url(#${sparkGradientId})`} />
                 )}
                 <path
                   d={sparkPath.line}
@@ -243,8 +238,14 @@ export const CohortHeroStrip = memo(function CohortHeroStrip({
             </Badge>
           </div>
 
-          <p className="truncate text-[11px] text-muted-foreground" title={analytics.publication_id}>
-            ID: <code className="tabular-mono text-foreground">{analytics.publication_id}</code>
+          <p
+            className="truncate text-[11px] text-muted-foreground"
+            title={analytics.publication_id}
+          >
+            ID:{' '}
+            <code className="tabular-mono text-foreground">
+              {analytics.publication_id}
+            </code>
             {exclusionParts.length > 0 && ` · ${exclusionParts.join(', ')}`}
           </p>
         </div>
