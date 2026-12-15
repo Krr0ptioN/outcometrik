@@ -22,12 +22,14 @@ export function CoordinatorShell({
   children,
 }: CoordinatorShellProps) {
   return (
-    <div className="flex w-full flex-col gap-6 p-6 lg:p-8">
+    <div className="flex w-full flex-col gap-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-2xl font-semibold tracking-tight text-balance text-foreground">
           {title}
         </h1>
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <p className="text-sm text-pretty text-muted-foreground">
+          {description}
+        </p>
       </div>
       {children}
     </div>

@@ -2,7 +2,11 @@
 
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { RoleWorkspaceShell } from '@outcometrik/access';
+import {
+  InstitutionsStoreProvider,
+  RoleWorkspaceShell,
+  StatsStoreProvider,
+} from '@outcometrik/access';
 
 export default function AdminLayout({
   children,
@@ -11,7 +15,9 @@ export default function AdminLayout({
 
   return (
     <RoleWorkspaceShell role="admin" currentPath={pathname}>
-      {children}
+      <InstitutionsStoreProvider>
+        <StatsStoreProvider>{children}</StatsStoreProvider>
+      </InstitutionsStoreProvider>
     </RoleWorkspaceShell>
   );
 }

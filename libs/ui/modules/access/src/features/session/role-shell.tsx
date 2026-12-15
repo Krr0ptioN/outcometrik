@@ -10,6 +10,8 @@ import {
   FileTextIcon,
   LayersIcon,
   LayoutDashboardIcon,
+  HistoryIcon,
+  UsersIcon,
 } from 'lucide-react';
 import {
   ErrorBanner,
@@ -47,8 +49,9 @@ const DEFAULT_WORKSPACE_LABELS: Record<WorkspaceRole, string> = {
 export function buildDefaultRoleNav(
   role: WorkspaceRole,
   currentPath = '',
-  currentHash = '',
+  _currentHash = '',
 ): ShellNavItem[] {
+  void _currentHash;
   if (role === 'admin') {
     return [
       {
@@ -64,6 +67,27 @@ export function buildDefaultRoleNav(
         href: '/admin/academic',
         icon: <BookOpenIcon />,
         active: currentPath.startsWith('/admin/academic'),
+      },
+      {
+        id: 'access',
+        label: 'People & access',
+        href: '/admin/access',
+        icon: <UsersIcon />,
+        active: currentPath.startsWith('/admin/access'),
+      },
+      {
+        id: 'offerings',
+        label: 'Programs & offerings',
+        href: '/admin/offerings',
+        icon: <LayersIcon />,
+        active: currentPath.startsWith('/admin/offerings'),
+      },
+      {
+        id: 'activity',
+        label: 'Activity log',
+        href: '/admin/activity',
+        icon: <HistoryIcon />,
+        active: currentPath.startsWith('/admin/activity'),
       },
     ];
   }
@@ -133,24 +157,21 @@ export function buildDefaultRoleNav(
       label: 'PO profile',
       href: '/student',
       icon: <AwardIcon />,
-      active:
-        (currentPath === '/student' || currentPath === '') &&
-        currentHash !== '#courses' &&
-        currentHash !== '#snapshots',
+      active: currentPath === '/student' || currentPath === '',
     },
     {
       id: 'courses',
       label: 'My courses',
-      href: '/student#courses',
+      href: '/student/courses',
       icon: <BookOpenIcon />,
-      active: currentPath === '/student' && currentHash === '#courses',
+      active: currentPath.startsWith('/student/courses'),
     },
     {
       id: 'snapshots',
       label: 'Snapshots & reports',
-      href: '/student#snapshots',
+      href: '/student/snapshots',
       icon: <FileTextIcon />,
-      active: currentPath === '/student' && currentHash === '#snapshots',
+      active: currentPath.startsWith('/student/snapshots'),
     },
   ];
 }

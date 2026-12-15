@@ -22,5 +22,22 @@ export {
   RoleWorkspaceShell,
   type RoleWorkspaceShellProps,
 } from './features/session/role-shell';
-export { AdminDashboard } from './features/administration/components';
+export {
+  AdminOverview,
+  AdminPeopleAccess,
+  AdminOfferings,
+  AdminActivity,
+} from './features/administration/components';
 export { CoordinatorDashboard } from './features/coordinator/components';
+export {
+  InstitutionsStoreProvider,
+  useInstitutionsStore,
+  useSelectedInstitution,
+  type InstitutionsStoreState,
+} from './features/institutions';
+export {
+  StatsStoreProvider,
+  useStatsStore,
+  useInstitutionDashboard,
+  type StatsStoreState,
+} from './features/stats';

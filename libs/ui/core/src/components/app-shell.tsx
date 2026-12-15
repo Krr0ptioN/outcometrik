@@ -119,7 +119,7 @@ export function RoleSidebarShell({
               data-slot="role-sidebar-nav-item"
               data-active={isActive ? 'true' : 'false'}
               className={cn(
-                'relative flex min-h-9 items-center rounded-[var(--radius-input)] text-sm transition-[background-color,color] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 motion-reduce:transition-none',
+                'relative flex min-h-10 items-center rounded-[var(--radius-input)] text-sm transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 motion-reduce:transition-none motion-reduce:active:scale-100',
                 isCompact
                   ? 'justify-center px-0'
                   : 'justify-between gap-2.5 px-3 py-2',
@@ -360,7 +360,12 @@ export function RoleSidebarShell({
         tabIndex={-1}
         className="min-w-0 flex-1 outline-none"
       >
-        {children}
+        <div
+          data-slot="role-sidebar-content"
+          className="mx-auto w-full max-w-7xl px-5 py-6 sm:px-8 lg:px-10 lg:py-8"
+        >
+          {children}
+        </div>
       </main>
     </div>
   );
@@ -596,7 +601,7 @@ export function StudentTopNavShell({
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8"
+        className="mx-auto w-full max-w-6xl flex-1 px-5 py-6 outline-none sm:px-8 lg:px-10 lg:py-8"
       >
         {children}
       </main>

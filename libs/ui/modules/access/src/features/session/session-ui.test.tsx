@@ -256,8 +256,8 @@ describe('unauthorized redirect and role access', () => {
         role="student"
         navItems={[
           { id: 'profile', label: 'PO profile', href: '/student', active: true },
-          { id: 'courses', label: 'My courses', href: '/student#courses' },
-          { id: 'snapshots', label: 'Snapshots & reports', href: '/student#snapshots' },
+          { id: 'courses', label: 'My courses', href: '/student/courses' },
+          { id: 'snapshots', label: 'Snapshots & reports', href: '/student/snapshots' },
         ]}
       >
         <p>Student body</p>
@@ -280,5 +280,27 @@ describe('unauthorized redirect and role access', () => {
     ]);
     expect(nav.find((item) => item.id === 'approvals')?.active).toBe(true);
     expect(nav.find((item) => item.id === 'overview')?.active).toBe(false);
+  });
+
+  it('builds dedicated route nav items for admin and student workspaces', () => {
+    const adminNav = buildDefaultRoleNav('admin', '/admin/access');
+    expect(adminNav.map((item) => item.href)).toEqual([
+      '/admin',
+      '/admin/academic',
+      '/admin/access',
+      '/admin/offerings',
+      '/admin/activity',
+    ]);
+    expect(adminNav.find((item) => item.id === 'access')?.active).toBe(true);
+    expect(adminNav.find((item) => item.id === 'overview')?.active).toBe(false);
+
+    const studentNav = buildDefaultRoleNav('student', '/student/courses');
+    expect(studentNav.map((item) => item.href)).toEqual([
+      '/student',
+      '/student/courses',
+      '/student/snapshots',
+    ]);
+    expect(studentNav.find((item) => item.id === 'courses')?.active).toBe(true);
+    expect(studentNav.find((item) => item.id === 'profile')?.active).toBe(false);
   });
 });
