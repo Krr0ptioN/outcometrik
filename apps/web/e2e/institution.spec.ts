@@ -188,12 +188,12 @@ test('institution administrator reviews structure, creates accounts, manages acc
   await page.getByRole('button', { name: 'Continue to workspace' }).click();
   await expect(page).toHaveURL(/\/student$/);
   await expect(
-    page.getByRole('heading', { name: 'Program Outcome profile' }),
+    page.getByRole('heading', { name: 'Program Outcome profile', exact: true }),
   ).toBeVisible();
   await page.goto('/admin');
   await expect(page).toHaveURL(/\/student$/);
   await expect(
-    page.getByRole('heading', { name: 'Program Outcome profile' }),
+    page.getByRole('heading', { name: 'Program Outcome profile', exact: true }),
   ).toBeVisible();
   await page
     .getByRole('button', { name: 'Sign out', exact: true })
@@ -209,7 +209,7 @@ test('institution administrator reviews structure, creates accounts, manages acc
   await page.getByRole('button', { name: 'Continue to workspace' }).click();
   await expect(page).toHaveURL(/\/instructor$/);
   await expect(
-    page.getByRole('heading', { name: 'My courses & mapping' }),
+    page.getByRole('heading', { name: 'My courses & mapping', exact: true }),
   ).toBeVisible();
   await page
     .getByRole('button', { name: 'Sign out', exact: true })
