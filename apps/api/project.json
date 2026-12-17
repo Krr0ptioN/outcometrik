@@ -44,12 +44,6 @@
       "options": { "cwd": "apps/api" },
       "dependsOn": ["sync"]
     },
-    "benchmark": {
-      "command": "uv run pytest -m benchmark --benchmark-only --benchmark-columns=min,mean,median,stddev,iqr,ops",
-      "options": { "cwd": "apps/api" },
-      "dependsOn": ["sync"],
-      "cache": false
-    },
     "build": {
       "command": "docker build -f apps/api/Dockerfile -t outcometrik-api:local .",
       "options": { "cwd": "." },

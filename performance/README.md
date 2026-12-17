@@ -13,7 +13,7 @@ statistics and plan parsing) without database overhead:
 
 ```bash
 # Run all Python micro-benchmarks
-pnpm nx run api:benchmark
+pnpm nx run observe-perf:benchmark
 
 # Save a named baseline (stored in performance/results/.benchmarks/)
 ./performance/scripts/run-python-benchmarks.sh --save baseline
@@ -50,6 +50,7 @@ to `perf_measure` to enforce them in local runs or CI.
 
 ## Directory Layout
 
+- `apps/observe-perf/` (`observe-perf`): standalone performance observation & benchmarking Nx app depending on `apps/api` and `libs/generics/perf` (`observe_perf.seed`, `observe_perf.measure`, `observe_perf.test_benchmarks`).
 - `libs/generics/perf/` (`outcometrik-perf`): shared Python library for stats, Postgres JSON `EXPLAIN`,
   table/index/TOAST storage, `pg_stat_statements`, threshold evaluation, baseline diffing, and Markdown rendering.
 - `performance/thresholds/targets.json`: provisional latency (`p95_ms`) and query-count (`max_queries`) budgets.

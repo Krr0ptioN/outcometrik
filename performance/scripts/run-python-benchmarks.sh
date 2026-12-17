@@ -40,7 +40,7 @@ ARGS=(
   -c apps/api/pyproject.toml
   --rootdir=apps/api
   -o addopts=""
-  apps/api/academic/test_benchmarks.py
+  apps/observe-perf/observe_perf/test_benchmarks.py
   -m benchmark
   --benchmark-only
   --benchmark-storage="$STORAGE"
@@ -61,5 +61,5 @@ if [ -n "$COMPARE_NAME" ]; then
   ARGS+=(--benchmark-compare="$COMPARE_PATTERN" --benchmark-compare-fail="mean:${FAIL_PCT}%")
 fi
 
-PYTHONPATH="$(pwd)/apps/api${PYTHONPATH:+:$PYTHONPATH}" \
+PYTHONPATH="$(pwd)/apps/observe-perf:$(pwd)/apps/api${PYTHONPATH:+:$PYTHONPATH}" \
   uv run --project apps/api pytest "${ARGS[@]}"

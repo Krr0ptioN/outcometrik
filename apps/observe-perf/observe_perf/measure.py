@@ -4,12 +4,17 @@ Order matters: published-state reads first, then scoring (which mutates grades a
 publications stale), then CSV import, then concurrency. Row counts/sizes are taken before and after.
 """
 
+from observe_perf.bootstrap import setup_django
+
+setup_django()
+
 import csv
 import io
 import json
 import os
 import platform
 import subprocess
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -18,26 +23,6 @@ from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 from unittest import mock
-
-from access.models import AuditEvent, RoleAssignment, Scope
-from django.conf import settings
-from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand, CommandError
-from django.db import connection, connections
-from django.test.utils import CaptureQueriesContext
-from outcometrik_perf import (
-    SEED_VERSION,
-    collect_pg_settings,
-    collect_pg_stat_statements,
-    collect_table_stats,
-    compare_runs,
-    evaluate_targets,
-    load_targets,
-    parse_explain_json,
-    render_markdown,
-    reset_pg_stat_statements,
-    summarize,
-)
 
 from academic import scoping, selectors
 from academic.models import (
@@ -67,6 +52,25 @@ from academic.services.analytics import CohortAnalyticsService
 from academic.services.calculations import CalculationService
 from academic.services.grade_import import MAX_CSV_ROWS, GradeImportService, compute_csv_checksum
 from academic.services.publications import PublicationService
+from access.models import AuditEvent, RoleAssignment, Scope
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand, CommandError
+from django.db import connection, connections
+from django.test.utils import CaptureQueriesContext
+from outcometrik_perf import (
+    SEED_VERSION,
+    collect_pg_settings,
+    collect_pg_stat_statements,
+    collect_table_stats,
+    compare_runs,
+    evaluate_targets,
+    load_targets,
+    parse_explain_json,
+    render_markdown,
+    reset_pg_stat_statements,
+    summarize,
+)
 
 User = get_user_model()
 STATS_MODELS = [
@@ -292,7 +296,9 @@ class Command(BaseCommand):
             program = Program.objects.get(department__institution=inst, code="CSE")
             coord = User.objects.get(username="perf.coordinator")
         except Exception as exc:
-            raise CommandError("Run `seed_perf_cse321 --publish` on this database first.") from exc
+            raise CommandError(
+                "Run `python -m observe_perf.seed --publish` on this database first."
+            ) from exc
         offerings = list(
             CourseOffering.objects.filter(program=program, course__code="CSE321", section="01")
             .select_related("term", "course")
@@ -920,3 +926,12 @@ class Command(BaseCommand):
             "concurrency": opts["concurrency"],
             "pg_settings": pg,
         }
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = sys.argv[1:] if argv is None else argv
+    Command().run_from_argv(["observe-perf-measure", "measure", *args])
+
+
+if __name__ == "__main__":
+    main()

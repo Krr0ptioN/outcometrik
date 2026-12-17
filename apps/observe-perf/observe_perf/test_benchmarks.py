@@ -1,11 +1,10 @@
 """Python routine micro-benchmarks using pytest-benchmark.
 
-Excluded from the default `pytest` run via `-m 'not benchmark'`.
 Run explicitly via:
-    pnpm nx run api:benchmark
+    pnpm nx run observe-perf:benchmark
 Or save / compare baselines:
-    cd apps/api && uv run pytest -m benchmark --benchmark-only --benchmark-save=baseline
-    cd apps/api && uv run pytest -m benchmark --benchmark-only --benchmark-compare=baseline --benchmark-compare-fail=mean:20%
+    ./performance/scripts/run-python-benchmarks.sh --save baseline
+    ./performance/scripts/run-python-benchmarks.sh --compare baseline --fail-pct 20
 """
 
 from __future__ import annotations
@@ -13,10 +12,9 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
+from academic.services.grade_import import compute_csv_checksum, escape_csv_formula
 from calc.kernel import EntryState, ScoreEntry, exempt_entry, grade_entry, weighted_mean
 from outcometrik_perf import parse_explain_json, summarize
-
-from academic.services.grade_import import compute_csv_checksum, escape_csv_formula
 
 
 @pytest.mark.benchmark(group="scoring-kernel")

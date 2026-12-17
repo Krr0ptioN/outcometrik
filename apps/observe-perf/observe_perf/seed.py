@@ -10,6 +10,10 @@ Determinism: all benchmark-relevant row ids come from a seeded RNG, so the same 
 yield the same rows (ids and values). Use a dedicated, empty database: rows are never deleted.
 """
 
+from observe_perf.bootstrap import setup_django
+
+setup_django()
+
 import datetime as dt
 import json
 import random
@@ -19,15 +23,6 @@ from decimal import Decimal
 from pathlib import Path
 
 import django
-from access.models import InstitutionMembership, RoleAssignment
-from django.conf import settings
-from django.contrib.auth import get_user_model
-from django.contrib.auth.hashers import make_password
-from django.core.management.base import BaseCommand, CommandError
-from django.db import connection, transaction
-from django.utils import timezone
-from outcometrik_perf import SEED_VERSION
-
 from academic import policy
 from academic.models import (
     AcademicTerm,
@@ -53,6 +48,14 @@ from academic.models import (
     Syllabus,
     SyllabusAssessment,
 )
+from access.models import InstitutionMembership, RoleAssignment
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import make_password
+from django.core.management.base import BaseCommand, CommandError
+from django.db import connection, transaction
+from django.utils import timezone
+from outcometrik_perf import SEED_VERSION
 
 User = get_user_model()
 KINDS = [k for k, _ in SyllabusAssessment.Kind.choices]
@@ -485,3 +488,12 @@ class Command(BaseCommand):
             )
             for (table,) in cur.fetchall():
                 cur.execute(f'ANALYZE "{table}"')
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = sys.argv[1:] if argv is None else argv
+    Command().run_from_argv(["observe-perf-seed", "seed", *args])
+
+
+if __name__ == "__main__":
+    main()
