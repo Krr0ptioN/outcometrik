@@ -1,6 +1,6 @@
 'use client';
 import { useState, type ReactNode } from 'react';
-import { FileUpIcon, KeyRoundIcon, PlusIcon } from 'lucide-react';
+import { FileUpIcon, KeyRoundIcon, PlusIcon, UsersIcon } from 'lucide-react';
 import {
   Button,
   Empty,
@@ -13,7 +13,7 @@ import {
   NativeSelectOption,
 } from '@outcometrik/ui';
 import type { Dashboard } from './api';
-import { AccessForm, Modal } from './forms';
+import { Modal } from './forms';
 
 export interface OfferingRef {
   id: string;
@@ -23,12 +23,14 @@ export interface QuickActionHandlers {
   onGrant: () => void;
   onImportRoster?: () => void;
   createOfferingHref: string;
+  usersHref?: string;
 }
 
 export function QuickActionBar({
   onGrant,
   onImportRoster,
   createOfferingHref,
+  usersHref = '/admin/users',
 }: QuickActionHandlers) {
   return (
     <nav
@@ -51,59 +53,13 @@ export function QuickActionBar({
           Create offering
         </a>
       </Button>
+      <Button asChild variant="ghost">
+        <a href={usersHref}>
+          <UsersIcon data-icon="inline-start" />
+          Manage users
+        </a>
+      </Button>
     </nav>
-  );
-}
-
-export function GrantCapabilityDialog({
-  data,
-  onSaved,
-  onClose,
-}: {
-  data: Dashboard;
-  onSaved: () => void;
-  onClose: () => void;
-}) {
-  const [personId, setPersonId] = useState(data.users[0]?.id);
-  const person = data.users.find((user) => user.id === personId);
-  return (
-    <Modal title="Grant direct capability" onClose={onClose}>
-      {person ? (
-        <div className="flex flex-col gap-6">
-          <Field>
-            <FieldLabel htmlFor="grant-person">Person</FieldLabel>
-            <NativeSelect
-              id="grant-person"
-              value={person.id}
-              onChange={(e) => setPersonId(Number(e.target.value))}
-            >
-              {data.users.map((user) => (
-                <NativeSelectOption key={user.id} value={user.id}>
-                  {user.username}
-                  {user.email && ` · ${user.email}`}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-          <AccessForm
-            key={person.id}
-            data={data}
-            person={person}
-            initialKind="capability"
-            onSaved={onSaved}
-          />
-        </div>
-      ) : (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>No people to grant access to</EmptyTitle>
-            <EmptyDescription>
-              Create an account in People & access first.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      )}
-    </Modal>
   );
 }
 

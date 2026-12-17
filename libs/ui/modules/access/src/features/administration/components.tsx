@@ -15,10 +15,6 @@ import {
   AlertDescription,
   AlertTitle,
   Button,
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
   Field,
   FieldLabel,
   NativeSelect,
@@ -38,15 +34,16 @@ import {
   SidebarTrigger,
   Skeleton,
 } from '@outcometrik/ui';
-import { SessionMenu, useSession } from '../session/components';
+import { SessionMenu } from '../session/components';
+import { AdminSession } from './admin-session';
 import { errorMessage, type Scope } from '../session/api';
 import { ApiError } from '@outcometrik/api';
 import { getDashboard } from './api';
 import { AuditFeed } from './audit-feed';
 import { Modal, AccountForm, AccessForm } from './forms';
 import { PeoplePanel, StructurePanel } from './panels';
+import { GrantCapabilityDialog } from './grant-dialog';
 import {
-  GrantCapabilityDialog,
   QuickActionBar,
   RosterImportDialog,
   type OfferingRef,
@@ -58,22 +55,6 @@ const tabs = [
   { id: 'people', title: 'People & access', icon: UsersIcon },
   { id: 'structure', title: 'Programs & offerings', icon: BookOpenIcon },
 ] satisfies { id: Tab; title: string; icon: typeof UsersIcon }[];
-function Gate({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <main className="mx-auto flex min-h-svh max-w-lg items-center p-6">
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>
-            <h1>{title}</h1>
-          </EmptyTitle>
-          <EmptyDescription>
-            <div>{children}</div>
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    </main>
-  );
-}
 export interface AdminDashboardProps {
   /** Supplied by the app so this module need not depend on the academic module. */
   renderRosterImport?: (offering: OfferingRef) => ReactNode;
@@ -83,55 +64,16 @@ export function AdminDashboard({
   renderRosterImport,
   createOfferingHref = '/admin/academic',
 }: AdminDashboardProps) {
-  const session = useSession();
-  if (session.isPending)
-    return (
-      <main className="mx-auto flex max-w-6xl flex-col gap-6 p-8" role="status">
-        <span className="sr-only">Loading your institution…</span>
-        <Skeleton className="h-12 w-72" />
-        <Skeleton className="h-48 w-full" />
-        <Skeleton className="h-80 w-full" />
-      </main>
-    );
-  if (session.isError)
-    return (
-      <Gate title="Unable to load your session">
-        <p role="alert">{errorMessage(session.error)}</p>
-        <Button className="mt-4" onClick={() => void session.refetch()}>
-          Try again
-        </Button>
-      </Gate>
-    );
-  if (!session.data.user)
-    return (
-      <Gate title="Sign in to continue.">
-        <p>Your institution workspace requires an administrator account.</p>
-        <Button asChild className="mt-4">
-          <a href="/login">Go to sign in →</a>
-        </Button>
-      </Gate>
-    );
-  const institutions = session.data.scopes.filter(
-    (scope) => scope.kind === 'institution',
-  );
-  if (!institutions.length)
-    return (
-      <Gate title="Administrator access required">
-        <p>Your account does not have institution administration access.</p>
-        <div className="mt-4 flex flex-col items-center gap-4">
-          <Button asChild variant="outline">
-            <a href="/">Return to your workspace</a>
-          </Button>
-          <SessionMenu />
-        </div>
-      </Gate>
-    );
   return (
-    <InstitutionWorkspace
-      institutions={institutions}
-      renderRosterImport={renderRosterImport}
-      createOfferingHref={createOfferingHref}
-    />
+    <AdminSession>
+      {(institutions) => (
+        <InstitutionWorkspace
+          institutions={institutions}
+          renderRosterImport={renderRosterImport}
+          createOfferingHref={createOfferingHref}
+        />
+      )}
+    </AdminSession>
   );
 }
 function InstitutionWorkspace({

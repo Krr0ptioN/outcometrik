@@ -44,9 +44,15 @@ class DashboardInput(serializers.Serializer):
     page = serializers.IntegerField(required=False, default=1, min_value=1)
 
 
+class DashboardQuery(DashboardInput):
+    role = serializers.SlugRelatedField(
+        slug_field="slug", queryset=Role.objects.all(), required=False, allow_null=True
+    )
+
+
 class DashboardView(APIView):
     def get(self, request):
-        serializer = DashboardInput(data=request.query_params)
+        serializer = DashboardQuery(data=request.query_params)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         scopes = selected_scopes(request.user, data["scope"])
@@ -77,6 +83,8 @@ class DashboardView(APIView):
                 | Q(first_name__icontains=search)
                 | Q(last_name__icontains=search)
             )
+        if data.get("role"):
+            users = users.filter(pk__in=roles.filter(role=data["role"]).values("user_id"))
         total = users.count()
         page_users = list(
             users.order_by("username", "pk")[(data["page"] - 1) * 20 : data["page"] * 20]

@@ -213,11 +213,13 @@ export function AccessForm({
   person,
   initialKind = 'role',
   onSaved,
+  onCancel,
 }: {
   data: Dashboard;
   person: Person;
   initialKind?: 'role' | 'capability';
   onSaved: () => void;
+  onCancel?: () => void;
 }) {
   const [scopeId, setScopeId] = useState(
     data.scopes.find((s) => s.kind === 'offering')?.id ?? data.scope_id,
@@ -436,9 +438,16 @@ export function AccessForm({
           {(add.isError || revoke.isError) && (
             <FormError error={add.error ?? revoke.error} />
           )}
-          <Button type="submit" disabled={pending || !selected || !canAssign}>
-            {pending ? 'Updating access…' : 'Assign access →'}
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {onCancel && (
+              <Button type="button" variant="outline" onClick={onCancel}>
+                Cancel
+              </Button>
+            )}
+            <Button type="submit" disabled={pending || !selected || !canAssign}>
+              {pending ? 'Updating access…' : 'Assign access →'}
+            </Button>
+          </div>
         </FieldGroup>
       </form>
     </div>
