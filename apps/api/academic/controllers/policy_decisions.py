@@ -12,10 +12,13 @@ from ..services import PolicyDecisionConflict, PolicyDecisionService, academic_s
 from .base import AcademicPagination
 
 
-# Scope comes from the `program` field of the POST body or the `?program=` query param.
+# Scope comes from `?program=` on reads and the `program` body field on writes.
 def _program_scope(view, request, **kwargs):
-    """Scope is the `program` id from the query string or body; anything else denies."""
-    raw = request.query_params.get("program") or request.data.get("program")
+    """Scope is the `program` id from query params (reads) or body (writes); anything else denies."""
+    if request.method in ("GET", "HEAD", "OPTIONS"):
+        raw = request.query_params.get("program")
+    else:
+        raw = request.data.get("program") if hasattr(request.data, "get") else None
     try:
         return str(uuid.UUID(str(raw)))
     except (ValueError, TypeError, AttributeError):

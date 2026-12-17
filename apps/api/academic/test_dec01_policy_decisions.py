@@ -1,3 +1,5 @@
+import uuid
+
 import pytest
 from access.models import AuditEvent, Role, RoleAssignment, Scope
 from django.contrib.auth import get_user_model
@@ -83,6 +85,7 @@ def dec_world(db):
         "other_coord": other_coord,
         "student": student,
         "outsider": outsider,
+        "inst": inst,
         "program": program,
         "other_program": other_program,
     }
@@ -338,15 +341,121 @@ def test_database_backs_up_revision_uniqueness_and_status_rules(dec_world):
         "question_key": policy.QUESTION_ROUNDING,
         "decided_by": dec_world["coord"],
     }
-    PolicyDecision.objects.create(revision=1, status="deferred", **base)
+    rev1 = PolicyDecision.objects.create(revision=1, status="deferred", **base)
 
     with pytest.raises(IntegrityError), transaction.atomic():
         PolicyDecision.objects.create(revision=1, status="deferred", **base)
 
     with pytest.raises(IntegrityError), transaction.atomic():
         PolicyDecision.objects.create(
-            revision=2, status="approved", selected_option="", effective_version="", **base
+            revision=2,
+            status="approved",
+            selected_option="",
+            effective_version="",
+            supersedes=rev1,
+            **base,
         )
+
+    with pytest.raises(IntegrityError), transaction.atomic():
+        PolicyDecision.objects.create(revision=2, status="deferred", supersedes=None, **base)
+
+
+def test_post_ignores_query_param_scope_to_prevent_cross_program_oracle(dec_world):
+    coord_client = _client(dec_world["coord"])
+    url_with_query = f"{URL}?program={dec_world['program'].pk}"
+
+    for target_id in (str(dec_world["other_program"].pk), str(uuid.uuid4())):
+        payload = {**_payload(dec_world["program"]), "program": target_id}
+        resp = coord_client.post(url_with_query, payload, format="json")
+        assert resp.status_code == 403, resp.content
+
+
+def test_non_program_scope_uuid_is_rejected_for_admin_reads(dec_world):
+    admin_client = _client(dec_world["admin"])
+    inst_id = str(dec_world["inst"].pk)
+    assert admin_client.get(QUESTIONS_URL, {"program": inst_id}).status_code == 400
+    assert admin_client.get(URL, {"program": inst_id}).status_code == 400
+
+
+def test_invalid_input_returns_400_before_revision_conflict_check(dec_world):
+    program = dec_world["program"]
+    client = _client(dec_world["coord"])
+    assert client.post(URL, _payload(program), format="json").status_code == 201
+
+    resp = client.post(
+        URL,
+        _payload(program, expected_revision=0, selected_option="made_up_option"),
+        format="json",
+    )
+    assert resp.status_code == 400, resp.content
+
+    with pytest.raises(ValidationError):
+        PolicyDecisionService().decide(
+            actor=dec_world["coord"],
+            program=program,
+            question_key=policy.QUESTION_ROUNDING,
+            status="deferred",
+            expected_revision=1,
+            linked_tests=["   "],
+        )
+
+
+@pytest.mark.parametrize(
+    "bad_node_id",
+    [
+        "../academic/test_calc03_publications.py::test_publication_immutability_enforced",
+        "/etc/passwd.py::test_x",
+        "academic/../../test_x.py::test_x",
+    ],
+)
+def test_path_traversal_in_linked_tests_is_rejected(dec_world, bad_node_id):
+    resp = _client(dec_world["coord"]).post(
+        URL, _payload(dec_world["program"], linked_tests=[bad_node_id]), format="json"
+    )
+    assert resp.status_code == 400, resp.content
+
+
+def test_model_clean_rejects_deferred_with_linked_tests(dec_world):
+    decision = PolicyDecision(
+        program=dec_world["program"],
+        question_key=policy.QUESTION_ROUNDING,
+        revision=1,
+        status="deferred",
+        linked_tests=[LINKED_TEST],
+        decided_by=dec_world["coord"],
+    )
+    with pytest.raises(ValidationError):
+        decision.full_clean()
+
+
+class TestClassNodeIdSupport:
+    def test_method_resolves(self):
+        assert True
+
+
+def test_check_policy_tests_supports_class_node_ids_and_ignores_superseded_revisions(dec_world):
+    service = PolicyDecisionService()
+    common = {
+        "actor": dec_world["coord"],
+        "program": dec_world["program"],
+        "question_key": policy.QUESTION_ROUNDING,
+        "status": "approved",
+        "effective_version": "calc-policy-v1",
+        "selected_option": ROUNDING_OPTION,
+    }
+    service.decide(
+        expected_revision=0,
+        linked_tests=["academic/test_calc03_publications.py::test_does_not_exist"],
+        **common,
+    )
+    service.decide(
+        expected_revision=1,
+        linked_tests=[
+            "academic/test_dec01_policy_decisions.py::TestClassNodeIdSupport::test_method_resolves"
+        ],
+        **common,
+    )
+    call_command("check_policy_tests")
 
 
 def test_deferred_question_can_later_be_approved(dec_world):

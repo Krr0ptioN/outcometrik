@@ -12,7 +12,7 @@ from typing import Any
 
 from access.models import AuditEvent, Scope
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
+from django.db import connection, transaction
 from wireup import injectable
 
 from .. import policy
@@ -45,6 +45,8 @@ class PolicyDecisionService:
         except (ValueError, TypeError, AttributeError):
             raise ValidationError({"program": "A valid program id is required."}) from None
         require(effective_actor, policy.POLICY_DECISION_CAPABILITY, program_id)
+        if not Program.objects.filter(pk=program_id).exists():
+            raise ValidationError({"program": "Program not found."})
         return effective_actor
 
     def list_for_program(self, *, program_id: Any, actor: Any = None, question_key: str = ""):
@@ -52,16 +54,20 @@ class PolicyDecisionService:
         qs = PolicyDecision.objects.filter(program_id=program_id)
         if question_key:
             qs = qs.filter(question_key=question_key)
-        return qs.select_related("decided_by").order_by("question_key", "-revision")
+        return qs.order_by("question_key", "-revision")
 
     def questions(self, *, program_id: Any, actor: Any = None) -> list[dict[str, Any]]:
         """One row per PRD §12 question. Unresolved ones are explicit: state='proposed'."""
         self._authorize(actor, program_id)
-        latest: dict[str, PolicyDecision] = {}
-        for decision in PolicyDecision.objects.filter(program_id=program_id).order_by(
+        qs = PolicyDecision.objects.filter(program_id=program_id).order_by(
             "question_key", "-revision"
-        ):
-            latest.setdefault(decision.question_key, decision)
+        )
+        if connection.vendor == "postgresql":
+            latest = {decision.question_key: decision for decision in qs.distinct("question_key")}
+        else:
+            latest = {}
+            for decision in qs:
+                latest.setdefault(decision.question_key, decision)
 
         rows = []
         for question in PolicyDecision.Question:
@@ -106,10 +112,14 @@ class PolicyDecisionService:
         selected_option = (selected_option or "").strip()
         effective_version = (effective_version or "").strip()
         rationale = (rationale or "").strip()
+        if linked_tests is not None and not isinstance(linked_tests, list):
+            raise ValidationError({"linked_tests": "Linked tests must be a list of test node ids."})
         tests: list[str] = []
         for raw in linked_tests or []:
-            cleaned = (raw or "").strip()
-            if cleaned and cleaned not in tests:
+            if not isinstance(raw, str) or not raw.strip():
+                raise ValidationError({"linked_tests": "Linked tests must be non-blank strings."})
+            cleaned = raw.strip()
+            if cleaned not in tests:
                 tests.append(cleaned)
 
         if status == PolicyDecision.Status.DEFERRED:
@@ -125,14 +135,19 @@ class PolicyDecisionService:
 
         if status == PolicyDecision.Status.APPROVED:
             errors = {}
+            if not policy.is_valid_policy_option(question_key, selected_option):
+                errors["selected_option"] = "Not an allowed option for this question."
             if not effective_version:
                 errors["effective_version"] = "An approved decision needs an effective version."
-            malformed = [t for t in tests if not policy.LINKED_TEST_PATTERN.fullmatch(t)]
-            if malformed:
-                errors["linked_tests"] = (
-                    "Use pytest node ids like 'academic/test_x.py::test_name'. "
-                    f"Invalid: {malformed}"
-                )
+            if not tests:
+                errors["linked_tests"] = "An approved decision must link at least one test."
+            else:
+                malformed = [t for t in tests if not policy.LINKED_TEST_PATTERN.fullmatch(t)]
+                if malformed:
+                    errors["linked_tests"] = (
+                        "Use relative pytest node ids like 'academic/test_x.py::test_name'. "
+                        f"Invalid: {malformed}"
+                    )
             if errors:
                 raise ValidationError(errors)
 

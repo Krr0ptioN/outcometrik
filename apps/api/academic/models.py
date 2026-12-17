@@ -1151,6 +1151,11 @@ class PolicyDecision(TimestampedModel):
                 | models.Q(status="deferred", selected_option="", effective_version=""),
                 name="policy_decision_status_matches_fields",
             ),
+            models.CheckConstraint(
+                condition=models.Q(revision=1, supersedes__isnull=True)
+                | models.Q(revision__gt=1, supersedes__isnull=False),
+                name="policy_decision_supersedes_matches_revision",
+            ),
         ]
 
     def clean(self) -> None:
@@ -1166,6 +1171,32 @@ class PolicyDecision(TimestampedModel):
                 )
             if not all(isinstance(t, str) and t.strip() for t in self.linked_tests):
                 raise ValidationError({"linked_tests": "Linked tests must be non-blank strings."})
+        elif self.status == self.Status.DEFERRED:
+            errors = {}
+            if self.selected_option:
+                errors["selected_option"] = "A deferred decision must not select an option."
+            if self.effective_version:
+                errors["effective_version"] = "A deferred decision has no effective version."
+            if self.linked_tests:
+                errors["linked_tests"] = "A deferred decision must not link tests."
+            if errors:
+                raise ValidationError(errors)
+
+        if self.revision == 1 and self.supersedes_id is not None:
+            raise ValidationError({"supersedes": "Revision 1 cannot supersede another decision."})
+        if self.revision is not None and self.revision > 1:
+            if self.supersedes is None:
+                raise ValidationError(
+                    {"supersedes": "Revisions above 1 must supersede the previous revision."}
+                )
+            if (
+                self.supersedes.program_id != self.program_id
+                or self.supersedes.question_key != self.question_key
+                or self.supersedes.revision != self.revision - 1
+            ):
+                raise ValidationError(
+                    {"supersedes": "Supersedes must reference the immediately preceding revision."}
+                )
 
     def save(self, *args, **kwargs):
         if not self._state.adding:

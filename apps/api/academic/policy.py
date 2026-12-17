@@ -40,8 +40,12 @@ QUESTION_ROUNDING = "rounding_convention"
 QUESTION_EXCUSAL_WITHDRAWAL = "excusal_withdrawal"
 POLICY_DECISION_CAPABILITY = "policy.decide"
 
-# pytest node id, e.g. "academic/test_calc03_publications.py::test_publication_immutability_enforced"
-LINKED_TEST_PATTERN = re.compile(r"[\w./-]+\.py::[A-Za-z_]\w*(?:\[[^\]\s]+\])?")
+# Relative pytest node id (no leading '/' or '..'), e.g.:
+# "academic/test_calc03_publications.py::test_publication_immutability_enforced"
+# or "academic/test_foo.py::TestClass::test_method[param]"
+LINKED_TEST_PATTERN = re.compile(
+    r"(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.py::[A-Za-z_]\w*(?:::[A-Za-z_]\w*)?(?:\[[^\]\s]+\])?"
+)
 
 # question -> allowed options. The first option is the PRD §12 default proposal.
 POLICY_QUESTION_OPTIONS: dict[str, tuple[str, ...]] = {

@@ -104,6 +104,14 @@ class Migration(migrations.Migration):
                         ),
                         name="policy_decision_status_matches_fields",
                     ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            models.Q(("revision", 1), ("supersedes__isnull", True)),
+                            models.Q(("revision__gt", 1), ("supersedes__isnull", False)),
+                            _connector="OR",
+                        ),
+                        name="policy_decision_supersedes_matches_revision",
+                    ),
                 ],
             },
         ),
