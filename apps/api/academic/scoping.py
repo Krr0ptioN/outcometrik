@@ -64,7 +64,9 @@ ENROLLMENT_STAFF_CAPABILITIES = (
 
 
 def scope_offerings(user, qs):
-    staff_scopes = _scope_ids_for_capabilities(user, OFFERING_READ_CAPABILITIES, Scope.Kind.OFFERING)
+    staff_scopes = _scope_ids_for_capabilities(
+        user, OFFERING_READ_CAPABILITIES, Scope.Kind.OFFERING
+    )
     student_scopes = set(_student_offering_ids(user))
     allowed = staff_scopes | student_scopes
     if not allowed:
@@ -173,7 +175,9 @@ def scope_calculation_runs(user, qs):
     if user is None or not getattr(user, "is_authenticated", False):
         return qs.none()
 
-    all_caps = tuple(dict.fromkeys(CALCULATION_PROGRAM_CAPABILITIES + CALCULATION_OFFERING_CAPABILITIES))
+    all_caps = tuple(
+        dict.fromkeys(CALCULATION_PROGRAM_CAPABILITIES + CALCULATION_OFFERING_CAPABILITIES)
+    )
     inherited_by_cap, exact_by_cap = authorization.scope_ids_by_capability(user, all_caps)
 
     prog_inherited = set().union(*(inherited_by_cap[c] for c in CALCULATION_PROGRAM_CAPABILITIES))
@@ -232,7 +236,9 @@ def _staff_publication_scope_ids(user) -> tuple[set, set]:
     if user is None or not getattr(user, "is_authenticated", False):
         return set(), set()
 
-    all_caps = tuple(dict.fromkeys(PUBLICATION_PROGRAM_CAPABILITIES + PUBLICATION_OFFERING_CAPABILITIES))
+    all_caps = tuple(
+        dict.fromkeys(PUBLICATION_PROGRAM_CAPABILITIES + PUBLICATION_OFFERING_CAPABILITIES)
+    )
     inherited_by_cap, exact_by_cap = authorization.scope_ids_by_capability(user, all_caps)
 
     prog_inherited = set().union(*(inherited_by_cap[c] for c in PUBLICATION_PROGRAM_CAPABILITIES))

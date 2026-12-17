@@ -139,7 +139,9 @@ class CohortAnalyticsService:
             clauses |= Q(offering_id__in=offering_ids)
         qs = (
             Publication.objects.filter(clauses)
-            .select_related("program", "offering", "offering__course", "term", "run", "published_by")
+            .select_related(
+                "program", "offering", "offering__course", "term", "run", "published_by"
+            )
             .defer("run__manifest")
         )
         if filters:
@@ -556,14 +558,10 @@ class CohortAnalyticsService:
         stale_map = self.publication_service.batch_is_stale(publications=ordered)
 
         offering_run_ids = [
-            pub.run_id
-            for pub in ordered
-            if pub.run.scope_kind == CalculationRun.ScopeKind.OFFERING
+            pub.run_id for pub in ordered if pub.run.scope_kind == CalculationRun.ScopeKind.OFFERING
         ]
         program_run_ids = [
-            pub.run_id
-            for pub in ordered
-            if pub.run.scope_kind == CalculationRun.ScopeKind.PROGRAM
+            pub.run_id for pub in ordered if pub.run.scope_kind == CalculationRun.ScopeKind.PROGRAM
         ]
         score_filter = Q()
         if offering_run_ids:

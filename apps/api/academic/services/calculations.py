@@ -93,6 +93,7 @@ def _publication_hash_cache_set(key, value):
         while len(_PUBLICATION_HASH_CACHE) > _PUBLICATION_HASH_CACHE_MAX:
             _PUBLICATION_HASH_CACHE.popitem(last=False)
 
+
 def _quantize_score(value: Decimal | None) -> Decimal | None:
     if value is None:
         return None
@@ -880,7 +881,14 @@ class CalculationService:
             SyllabusAssessment.objects.filter(syllabus_id__in=syllabus_ids)
             .order_by("order", "id")
             .values_list(
-                "syllabus_id", "id", "code", "kind", "order", "is_required", "is_active", "max_points"
+                "syllabus_id",
+                "id",
+                "code",
+                "kind",
+                "order",
+                "is_required",
+                "is_active",
+                "max_points",
             )
         ):
             sas_by_syl[row[0]].append(row[1:])
@@ -918,7 +926,12 @@ class CalculationService:
             LOPOMapping.objects.filter(syllabus_id__in=syllabus_ids)
             .order_by("learning_outcome_id", "program_outcome_id", "id")
             .values_list(
-                "syllabus_id", "id", "learning_outcome_id", "program_outcome_id", "weight", "is_active"
+                "syllabus_id",
+                "id",
+                "learning_outcome_id",
+                "program_outcome_id",
+                "weight",
+                "is_active",
             )
         ):
             lo_po_by_syl[syl_id].append(
@@ -1205,7 +1218,10 @@ class CalculationService:
                 active_set = active_set_by_program.get(syl.offering.program_id)
                 if active_set is None:
                     continue
-                if syl.status == Syllabus.Status.APPROVED and syl.po_set_version == active_set.version:
+                if (
+                    syl.status == Syllabus.Status.APPROVED
+                    and syl.po_set_version == active_set.version
+                ):
                     approved_syl_by_offering[syl.offering_id] = syl
                     if syl.offering.program_id in eligible_offerings_by_program:
                         eligible_offerings_by_program[syl.offering.program_id].add(syl.offering_id)

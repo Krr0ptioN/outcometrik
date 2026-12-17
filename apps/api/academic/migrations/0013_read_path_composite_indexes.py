@@ -5,7 +5,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("academic", "0012_uuidv7_primary_keys"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),

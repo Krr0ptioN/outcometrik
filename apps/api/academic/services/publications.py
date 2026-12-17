@@ -67,7 +67,9 @@ class PublicationService:
         effective_actor = actor if actor is not None else self.actor
         return (
             scoping.scope_publications(effective_actor, queryset)
-            .select_related("program", "offering", "offering__course", "term", "run", "published_by")
+            .select_related(
+                "program", "offering", "offering__course", "term", "run", "published_by"
+            )
             .defer("run__manifest")
         )
 
@@ -107,8 +109,7 @@ class PublicationService:
             else:
                 current_hash, current_po_set_version = computed
                 result[pub.pk] = (
-                    current_hash != pub.input_hash
-                    or current_po_set_version != pub.po_set_version
+                    current_hash != pub.input_hash or current_po_set_version != pub.po_set_version
                 )
         return result
 
