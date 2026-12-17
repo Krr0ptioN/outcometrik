@@ -11,7 +11,7 @@
       "dependsOn": ["^sync"]
     },
     "test": {
-      "command": "PYTHONPATH=.:../../apps/api uv run --project ../../apps/api pytest -c ../../apps/api/pyproject.toml --rootdir=../../apps/api -o addopts='' ../../libs/generics/perf/outcometrik_perf/test_perf.py",
+      "command": "PYTHONPATH=.:../../apps/api uv run --project ../../apps/api pytest -c ../../apps/api/pyproject.toml --rootdir=../../apps/api -o addopts='' observe_perf/test_runner.py ../../libs/generics/perf/outcometrik_perf/test_perf.py",
       "options": { "cwd": "apps/observe-perf" },
       "dependsOn": ["^sync"]
     },
