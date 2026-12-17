@@ -1,4 +1,4 @@
-"""Deterministic CSE321-scale benchmark seed (PERF-01).
+"""Deterministic CSE321-scale benchmark dataset seeder.
 
 Synthetic by design: one program, one institution (code PERF), one cohort of students taking
 every offering of every term. CSE321 section 01 is offered each term, plus extra courses per term.
@@ -62,7 +62,7 @@ LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1", "")
 
 
 class Command(BaseCommand):
-    help = "Seed a deterministic CSE321-scale dataset for PERF-01 measurements."
+    help = "Seed a deterministic CSE321-scale benchmark dataset."
 
     def add_arguments(self, parser):
         parser.add_argument("--students", type=int, default=150, help="Students per cohort")

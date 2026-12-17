@@ -1,4 +1,4 @@
-"""PERF-01 measurement harness. Run after `seed_perf_cse321 --publish` on a dedicated database.
+"""PostgreSQL query-plan, storage, and service-level benchmark harness. Run after `seed_perf_cse321 --publish` on a dedicated database.
 
 Order matters: published-state reads first, then scoring (which mutates grades and makes the
 publications stale), then CSV import, then concurrency. Row counts/sizes are taken before and after.
@@ -159,7 +159,7 @@ class PgSampler(threading.Thread):
 
 
 class Command(BaseCommand):
-    help = "Measure query plans, latency, storage, scoring and import throughput (PERF-01)."
+    help = "Measure query plans, latency, storage, scoring, and import throughput."
 
     def add_arguments(self, parser):
         repo_root = settings.BASE_DIR.parent.parent
@@ -196,7 +196,7 @@ class Command(BaseCommand):
     # ----------------------------------------------------------------- main
     def handle(self, *args, **opts):
         if connection.vendor != "postgresql":
-            raise CommandError("PERF-01 measurements require PostgreSQL.")
+            raise CommandError("PostgreSQL benchmark measurements require a PostgreSQL database.")
         from reports.services import ReportExportService
 
         out_dir = Path(opts["output_dir"])
