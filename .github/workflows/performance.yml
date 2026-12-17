@@ -236,7 +236,12 @@ jobs:
           FAIL_ON_REGRESSION: ${{ needs.gate.outputs.fail_on_regression }}
           FAIL_ON_TARGET_MISS: ${{ needs.gate.outputs.fail_on_target_miss }}
         run: |
-          ARGS=(--machine-note "GitHub Actions ubuntu-24.04 / PG 16")
+          ARGS=(
+            --machine-note "GitHub Actions ubuntu-24.04 / PG 16"
+            --iterations 10
+            --warmup 2
+            --scoring-iterations 3
+          )
 
           if [ -f performance/results/baseline/db-benchmark-results.json ]; then
             ARGS+=(--baseline performance/results/baseline/db-benchmark-results.json)
@@ -293,6 +298,7 @@ jobs:
       - name: Run k6 smoke scenario against isolated Gunicorn + PG 16 stack
         env:
           K6_SUMMARY_PATH: performance/results/k6-smoke-summary.json
+          PERF_ENFORCE_LATENCY_TARGETS: ${{ needs.gate.outputs.fail_on_target_miss }}
         run: ./performance/scripts/run-k6-load.sh --scenario smoke --seed
 
       - name: Tear down load-test containers

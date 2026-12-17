@@ -245,16 +245,22 @@ def _evaluate_db_suite(
         "|---|---:|---:|---:|---:|---:|---|",
     ]
 
-    for row in latency_rows:
+    for idx, row in enumerate(latency_rows):
         name = str(row.get("name", "unknown"))
+        conc = int(row.get("concurrency", 1) or 1)
+        display_name = f"{name} (c={conc})" if conc > 1 else name
         budget = targets.get(name) or {}
-        v = verdicts_by_name.get(name)
-        c = comp_by_name.get(name)
+        v = (
+            verdicts_raw[idx]
+            if len(verdicts_raw) == len(latency_rows) and isinstance(verdicts_raw[idx], dict)
+            else verdicts_by_name.get(name)
+        )
+        c = comp_by_name.get(name) if conc <= 1 else None
 
         if "error" in row:
             errors += 1
             lines.append(
-                f"| `{name}` | - | - | {_fmt_ms(budget.get('p95_ms'))} | - | - | {_badge('ERROR')} |"
+                f"| `{display_name}` | - | - | {_fmt_ms(budget.get('p95_ms'))} | - | - | {_badge('ERROR')} |"
             )
             continue
 
@@ -302,7 +308,7 @@ def _evaluate_db_suite(
             row_status = verdict_status
 
         lines.append(
-            f"| `{name}` | {_fmt_ms(p50)} | {_fmt_ms(p95)} | {_fmt_ms(target_p95)} | "
+            f"| `{display_name}` | {_fmt_ms(p50)} | {_fmt_ms(p95)} | {_fmt_ms(target_p95)} | "
             f"{_fmt_delta(delta_pct)} | {queries_str} | {_badge(row_status)} |"
         )
 
@@ -341,7 +347,9 @@ def _evaluate_db_suite(
 
 def _evaluate_k6_suite(
     k6_data: dict[str, Any] | None,
+    targets: dict[str, dict[str, Any]],
     *,
+    fail_on_target_miss: bool = False,
     job_status: str | None = None,
 ) -> tuple[SuiteSummary, list[str]]:
     """Build Markdown lines and summary for k6 handleSummary JSON."""
@@ -400,14 +408,13 @@ def _evaluate_k6_suite(
 
     total_thresholds = 0
     failed_thresholds = 0
+    advisory_misses = 0
 
     for metric_name in sorted(metrics.keys()):
         metric = metrics[metric_name]
         if not isinstance(metric, dict):
             continue
         thresholds = metric.get("thresholds")
-        if not isinstance(thresholds, dict) or not thresholds:
-            continue
         values = metric.get("values") or {}
         metric_type = metric.get("type", "")
         if metric_type == "rate":
@@ -424,27 +431,56 @@ def _evaluate_k6_suite(
             )
             col2 = f"{_fmt_ms(values.get('p(95)'))} ms" if "p(95)" in values else "-"
 
-        for expr, result in thresholds.items():
-            total_thresholds += 1
-            ok = bool(result.get("ok")) if isinstance(result, dict) else bool(result)
-            if not ok:
-                failed_thresholds += 1
-            lines.append(
-                f"| `{metric_name}` | {col1} | {col2} | `{expr}` | {_badge('PASS' if ok else 'FAIL')} |"
-            )
+        if isinstance(thresholds, dict) and thresholds:
+            for expr, result in thresholds.items():
+                total_thresholds += 1
+                ok = bool(result.get("ok")) if isinstance(result, dict) else bool(result)
+                if not ok:
+                    failed_thresholds += 1
+                lines.append(
+                    f"| `{metric_name}` | {col1} | {col2} | `{expr}` | {_badge('PASS' if ok else 'FAIL')} |"
+                )
+        elif metric_name.startswith("sdk_") and metric_name.endswith("_ms"):
+            target_key = metric_name.removeprefix("sdk_").removesuffix("_ms")
+            target_p95 = (targets.get(target_key) or {}).get("p95_ms")
+            p95_val = values.get("p(95)")
+            if target_p95 is not None and p95_val is not None:
+                expr = f"p(95)<{target_p95:g} (advisory)"
+                within = float(p95_val) <= float(target_p95)
+                if not within:
+                    advisory_misses += 1
+                    row_status = "FAIL" if fail_on_target_miss else "MISS"
+                else:
+                    row_status = "PASS"
+                lines.append(
+                    f"| `{metric_name}` | {col1} | {col2} | `{expr}` | {_badge(row_status)} |"
+                )
 
-    if total_thresholds == 0:
+    if total_thresholds == 0 and advisory_misses == 0:
         lines.append("| _No thresholds configured_ | - | - | - | ➖ |")
 
-    if failed_thresholds > 0 or dropped_count > 0 or job_status == "failure":
+    if (
+        failed_thresholds > 0
+        or dropped_count > 0
+        or (fail_on_target_miss and advisory_misses > 0)
+        or job_status == "failure"
+    ):
         reasons = []
         if failed_thresholds > 0:
             reasons.append(f"{failed_thresholds}/{total_thresholds} thresholds failed")
+        if fail_on_target_miss and advisory_misses > 0:
+            reasons.append(f"{advisory_misses} latency target miss(es)")
         if dropped_count > 0:
             reasons.append(f"{dropped_count} dropped iterations")
         if not reasons:
             reasons.append("job failed")
         suite = SuiteSummary("k6 Smoke Load Test", "FAIL", ", ".join(reasons))
+    elif advisory_misses > 0:
+        suite = SuiteSummary(
+            "k6 Smoke Load Test",
+            "WARN",
+            f"{total_thresholds}/{total_thresholds} thresholds passed, {advisory_misses} latency target miss(es) (advisory)",
+        )
     else:
         suite = SuiteSummary(
             "k6 Smoke Load Test",
@@ -492,7 +528,12 @@ def aggregate_performance_summary(
         fail_on_target_miss=fail_on_target_miss,
         job_status=db_status,
     )
-    k6_suite, k6_lines = _evaluate_k6_suite(k6_data, job_status=k6_status)
+    k6_suite, k6_lines = _evaluate_k6_suite(
+        k6_data,
+        targets_clean,
+        fail_on_target_miss=fail_on_target_miss,
+        job_status=k6_status,
+    )
 
     suites = [py_suite, db_suite, k6_suite]
     has_baseline = py_has_baseline or db_has_baseline
