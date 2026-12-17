@@ -122,11 +122,14 @@ export default function Home() {
         <Card id="workspace" aria-labelledby="workspace-title">
           <CardHeader>
             <p className="text-xs font-semibold text-primary">Your workspace</p>
-            <CardTitle id="workspace-title" className="text-xl">
+            <h2
+              id="workspace-title"
+              className="text-xl leading-snug font-semibold tracking-tight text-card-foreground"
+            >
               {session.data?.user
                 ? `Welcome, ${session.data.user.first_name || session.data.user.username}.`
                 : 'Choose a dashboard to get started.'}
-            </CardTitle>
+            </h2>
             <CardDescription>
               {session.data?.user
                 ? 'Select an assigned role workspace below.'
