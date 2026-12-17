@@ -152,7 +152,7 @@ pnpm --filter @outcometrik/k6-load build
 
 mkdir -p performance/results
 TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-SUMMARY_REL="performance/results/k6-${SCENARIO}-${TIMESTAMP}.json"
+SUMMARY_REL="${K6_SUMMARY_PATH:-performance/results/k6-${SCENARIO}-${TIMESTAMP}.json}"
 BUNDLE_REL="performance/k6/dist/${SCENARIO}.js"
 
 K6_ARGS=(run)
@@ -177,9 +177,9 @@ fi
 K6_ARGS+=("${BUNDLE_REL}")
 
 echo "Running k6 scenario '${SCENARIO}' against ${BASE_URL}..."
+EXIT_CODE=0
 if command -v k6 >/dev/null 2>&1; then
-  env "${K6_ENV[@]}" k6 "${K6_ARGS[@]}"
-  EXIT_CODE=$?
+  env "${K6_ENV[@]}" k6 "${K6_ARGS[@]}" || EXIT_CODE=$?
 else
   echo "Local 'k6' binary not found; falling back to grafana/k6 container..."
   DOCKER_ENV_FLAGS=()
@@ -187,11 +187,11 @@ else
     DOCKER_ENV_FLAGS+=(-e "$kv")
   done
   docker run --rm --network host \
+    -u "$(id -u):$(id -g)" \
     -v "$REPO_ROOT:/work" \
     -w /work \
     "${DOCKER_ENV_FLAGS[@]}" \
-    grafana/k6:0.55.0 "${K6_ARGS[@]}"
-  EXIT_CODE=$?
+    grafana/k6:0.55.0 "${K6_ARGS[@]}" || EXIT_CODE=$?
 fi
 
 echo "Summary JSON written to ${SUMMARY_REL}"
