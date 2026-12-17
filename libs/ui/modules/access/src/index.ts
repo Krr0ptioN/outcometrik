@@ -40,6 +40,7 @@ export {
   AdminActivity,
 } from './features/administration/components';
 export { CoordinatorDashboard } from './features/coordinator/components';
+export { UsersAccessAdmin } from './features/administration/users-page';
 export { RoleField, type RoleFieldProps } from './features/forms';
 export {
   InstitutionsStoreProvider,

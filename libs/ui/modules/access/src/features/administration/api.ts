@@ -119,12 +119,15 @@ export async function getDashboard(
   search: string,
   page: number,
   signal?: AbortSignal,
+  role = '',
 ) {
+  const params = new URLSearchParams({ scope, search, page: String(page) });
+  if (role) params.set('role', role);
   return parseDashboard(
-    await request(
-      `/api/access/dashboard/?${new URLSearchParams({ scope, search, page: String(page) })}`,
-      { signal, cache: 'no-store' },
-    ),
+    await request(`/api/access/dashboard/?${params}`, {
+      signal,
+      cache: 'no-store',
+    }),
   );
 }
 interface AccountInput {

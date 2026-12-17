@@ -21,9 +21,14 @@ export function formatProvenance(iso: string, timeZone?: string) {
   return `${part.month} ${part.day}, ${part.year} · ${part.hour}:${part.minute}`;
 }
 
-export function auditRange(page: number, pageSize: number, total: number) {
-  if (total === 0) return '0 events';
+export function auditRange(
+  page: number,
+  pageSize: number,
+  total: number,
+  noun = 'events',
+) {
+  if (total === 0) return `0 ${noun}`;
   const first = (page - 1) * pageSize + 1;
   const last = Math.min(page * pageSize, total);
-  return `Showing ${first}–${last} of ${total} events`;
+  return `Showing ${first}–${last} of ${total} ${noun}`;
 }
