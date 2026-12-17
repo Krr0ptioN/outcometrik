@@ -35,7 +35,7 @@
       "cache": false
     },
     "lint": {
-      "command": "uv run ruff check . ../../libs/modules/access && uv run ruff format --check . ../../libs/modules/access",
+      "command": "uv run ruff check . ../../libs/modules/access ../../libs/modules/calc ../../libs/generics/perf && uv run ruff format --check . ../../libs/modules/access ../../libs/modules/calc ../../libs/generics/perf",
       "options": { "cwd": "apps/api" },
       "dependsOn": ["sync"]
     },
@@ -43,6 +43,12 @@
       "command": "uv run pytest",
       "options": { "cwd": "apps/api" },
       "dependsOn": ["sync"]
+    },
+    "benchmark": {
+      "command": "uv run pytest -m benchmark --benchmark-only --benchmark-columns=min,mean,median,stddev,iqr,ops",
+      "options": { "cwd": "apps/api" },
+      "dependsOn": ["sync"],
+      "cache": false
     },
     "build": {
       "command": "docker build -f apps/api/Dockerfile -t outcometrik-api:local .",
