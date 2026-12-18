@@ -1,8 +1,8 @@
 {
   // Full Fallow configuration starter. Remove or change values as needed.
-  // The remote schema tracks Fallow's current configuration reference.
-  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
-  // "minimumVersion": "MAJOR.MINOR.PATCH",
+  // Keep editor validation aligned with the minimum supported CLI version.
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/v3.58.0/schema.json",
+  "minimumVersion": "3.58.0",
   // "extends": "./path/to/shared-fallow-config.json",
 
   // Files, entry points, resolution, and production scope.
@@ -11,15 +11,10 @@
   "entry": [],
   "ignorePatterns": [
     "apps/api/**",
-    "infra/**",
     "performance/**",
-    "tools/**",
-    "**/.next/**",
-    "**/storybook-static/**",
-    "**/dist/**",
-    "**/coverage/**"
+    "docs/design/**",
+    "**/.next/**"
   ],
-  "ignoreWorkspaces": [],
   "supportEntry": [],
   "resolve": {},
   "production": false,
@@ -48,7 +43,6 @@
   "usedClassMembers": [],
   "unusedComponentProps": {},
   "effect": {},
-  "testOnlyExports": {},
   "lowSignalTests": {},
   "sharedStateAllowlist": [],
   "fix": {},
@@ -69,12 +63,16 @@
     "complexity-crap": "warn",
     "complexity-file-lines": "warn",
 
-    // Keep broken imports, dependency declarations, cycles, and architecture
-    // boundaries as CI failures because they undermine the module contracts.
+    // Keep broken imports, dependency declarations, and runtime cycles as CI
+    // failures. The architecture baseline is currently clean, so boundary
+    // violations are also enforced as errors.
     "unresolved-imports": "error",
     "unlisted-dependencies": "error",
     "circular-dependencies": "error",
-    "boundary-violation": "error"
+    "re-export-cycle": "error",
+    "package-cycle": "error",
+    "boundary-violation": "error",
+    "policy-violation": "off"
   },
   "overrides": [],
   "showCascade": false,
@@ -129,37 +127,45 @@
       {
         "name": "ui-core",
         "root": "libs/ui/core",
-        "patterns": ["src/**"],
-        "publicFiles": ["src/index.ts", "src/primitives/index.ts", "src/hooks/index.ts", "src/utils/index.ts"]
+        "patterns": ["**"],
+        "publicFiles": [
+          "src/index.ts",
+          "src/primitives/index.ts",
+          "src/hooks/index.ts",
+          "src/hooks/*.ts",
+          "src/utils/index.ts",
+          "src/utils/cn.ts",
+          "src/styles/*"
+        ]
       },
       {
         "name": "api-client",
         "root": "libs/ui/api",
-        "patterns": ["src/**"],
+        "patterns": ["**"],
         "publicFiles": ["src/index.ts"]
       },
       {
         "name": "system-module",
         "root": "libs/ui/modules/system",
-        "patterns": ["src/**"],
+        "patterns": ["**"],
         "publicFiles": ["src/index.ts"]
       },
       {
         "name": "access-module",
         "root": "libs/ui/modules/access",
-        "patterns": ["src/**"],
+        "patterns": ["**"],
         "publicFiles": ["src/index.ts"]
       },
       {
         "name": "academic-module",
         "root": "libs/ui/modules/academic",
-        "patterns": ["src/**"],
+        "patterns": ["**"],
         "publicFiles": ["src/index.ts"]
       },
       {
         "name": "reports-module",
         "root": "libs/ui/modules/reports",
-        "patterns": ["src/**"],
+        "patterns": ["**"],
         "publicFiles": ["src/index.ts"]
       }
     ],
@@ -174,7 +180,11 @@
         "from": "web",
         "allow": ["api-client", "ui-core", "system-module", "access-module", "academic-module", "reports-module"]
       }
-    ]
+    ],
+    "coverage": {
+      "requireAllFiles": true,
+      "allowUnmatched": []
+    }
   },
   "bannedDependencies": [],
 
