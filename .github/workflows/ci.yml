@@ -47,7 +47,7 @@ jobs:
           fetch-depth: 1
       - uses: ./.github/actions/setup-workspace
       - uses: ./.github/actions/setup-db
-      - run: pnpm nx run-many -t test --parallel=3
+      - run: pnpm nx run-many -t test --parallel=3 -- --coverage
       - name: Report Backend Tests
         uses: ./.github/actions/report-tests
         if: success() || failure()
@@ -63,6 +63,19 @@ jobs:
           upload-artifact: 'true'
           artifact-name: junit-test-reports
           artifact-path: '**/reports/junit*.xml'
+  coverage:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: ./.github/actions/setup-workspace
+      - run: pnpm nx run-many -t test --parallel=3 -- --coverage
+      - uses: codecov/codecov-action@v5
+        with:
+          files: apps/web/coverage/lcov.info,libs/ui/modules/*/coverage/lcov.info
+          fail_ci_if_error: true
   build:
     runs-on: ubuntu-24.04
     steps:
