@@ -1,9 +1,10 @@
+from catalog.services import DepartmentService
 from rest_framework import mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 
 from ..decorators import controller, get, patch, post, put, scoped_permission
 from ..serializers import DepartmentSerializer
-from ..services import DepartmentService, academic_service_provider
+from ..services import academic_service_provider
 from .base import AcademicPagination
 
 

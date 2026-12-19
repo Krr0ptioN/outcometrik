@@ -1,7 +1,7 @@
 [project]
 name = "outcometrik-catalog"
 version = "0.1.0"
-description = "Academic catalog bounded context contracts"
+description = "Academic catalog bounded context services and contracts"
 requires-python = ">=3.13"
 dependencies = ["Django>=5.2,<6", "outcometrik-access"]
 

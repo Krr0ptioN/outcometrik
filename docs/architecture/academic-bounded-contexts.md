@@ -41,6 +41,9 @@ imports through `academic.models` remain as temporary compatibility exports. Pol
 is split between gradebook eligibility and curriculum contribution/decision rules, with
 `academic.policy` re-exporting both.
 
-Services, serializers, controllers, and domain tests have not yet moved. API routes and
-wire contracts remain composed by `apps/api/academic`; moving these implementation layers
-and switching consumers to the context APIs are the remaining migration slices.
+Catalog structure and program services plus catalog-owned visibility queries now live in
+`libs/modules/catalog`; catalog API controllers and Wireup registration consume the module
+services directly. The API controller tests now import those services from `catalog.services`.
+Catalog offering/workspace services, all curriculum, gradebook, and scoring services, serializers,
+controllers, and context test moves remain unfinished. Routes and wire contracts remain composed
+by `apps/api/academic`.

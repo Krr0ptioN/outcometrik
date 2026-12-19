@@ -1,5 +1,6 @@
 import pytest
 from access.policy import AuthorizationService
+from catalog.services import InstitutionService
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.test import RequestFactory
@@ -10,7 +11,7 @@ from wireup.ioc.container.async_container import async_container_force_sync_scop
 
 from academic.filters import AcademicExceptionFilter, academic_exception_handler
 from academic.interceptors import AppLogger, intercept_logging
-from academic.services import InstitutionService, WireupServiceProvider, academic_service_provider
+from academic.services import WireupServiceProvider, academic_service_provider
 from config.config_service import ApiConfig
 
 

@@ -61,8 +61,12 @@ the only configured database and all operations retain standard transaction sema
 
 ## Current rollout state
 
-This issue is a cross-context migration, not a single mechanical file move. The current
-repository still registers `academic` as one Django app and keeps its models, controllers,
-services, migrations, and tests under `apps/api/academic`. The existing `libs/modules/access`
-and `libs/modules/calc` libraries establish package and Nx conventions. Implementation
-must complete the numbered context handoffs before this issue can be considered done.
+This issue is a cross-context migration, not a single mechanical file move. The API still
+registers `academic` as the HTTP composition app and retains serializers, controllers,
+migrations, and most domain services and tests there. Catalog structure and program services
+and their visibility rules now live in `libs/modules/catalog`, and their API controllers consume
+the module's services. Curriculum, gradebook, and scoring service layers, remaining catalog
+services, serializers, context controllers, and context test moves still need their handoffs.
+The existing `libs/modules/access` and `libs/modules/calc` libraries establish package and Nx
+conventions. Implementation must complete the numbered context handoffs before this issue can be
+considered done.

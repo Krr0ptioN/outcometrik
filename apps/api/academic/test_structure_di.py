@@ -1,6 +1,12 @@
 import pytest
 from access.models import Role, RoleAssignment, Scope
 from access.policy import AuthorizationService
+from catalog.services import (
+    AcademicTermService,
+    CourseService,
+    DepartmentService,
+    InstitutionService,
+)
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from wireup.integration.django import get_app_container
@@ -11,12 +17,6 @@ from academic.controllers.departments import DepartmentController
 from academic.controllers.institutions import InstitutionController
 from academic.controllers.terms import AcademicTermController
 from academic.models import AcademicTerm, Course, Department, Institution
-from academic.services.structure import (
-    AcademicTermService,
-    CourseService,
-    DepartmentService,
-    InstitutionService,
-)
 
 
 @pytest.fixture
