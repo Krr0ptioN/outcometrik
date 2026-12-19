@@ -1,4 +1,4 @@
-name: Frontend Analysis
+name: Static Analysis
 
 on:
   pull_request:
