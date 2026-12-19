@@ -4,6 +4,6 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
-    coverage: { reporter: ['text', 'lcov'] },
+    coverage: { reporter: ['text', 'html', 'lcov'] },
   },
 });
