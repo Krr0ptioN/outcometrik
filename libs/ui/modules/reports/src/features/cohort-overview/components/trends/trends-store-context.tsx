@@ -13,7 +13,7 @@ export interface TrendsStoreState {
   setSelectedPoCode: (code: string) => void;
 }
 
-export function createTrendsStore(): StoreApi<TrendsStoreState> {
+function createTrendsStore(): StoreApi<TrendsStoreState> {
   return createStore<TrendsStoreState>((set) => ({
     customTrendPubIds: null,
     selectedTrendPoCode: '',

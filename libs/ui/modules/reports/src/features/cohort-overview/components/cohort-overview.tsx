@@ -24,8 +24,6 @@ import type {
 import { CohortFilterBar } from './cohort-filter-bar';
 import {
   BUCKET_META,
-  formatExclusionParts,
-  totalExclusionsCount,
 } from './cohort-formatters';
 import { CohortHeroStrip } from './cohort-hero-strip';
 import { CohortOverviewProvider } from './cohort-overview-context';
@@ -33,7 +31,6 @@ import { CohortSummaryTable } from './cohort-summary-table';
 import { CohortTrendsPanel } from './cohort-trends-panel';
 import { PoAttainmentBarChart } from './po-attainment-chart';
 
-export { BUCKET_META, formatExclusionParts, totalExclusionsCount };
 
 const CohortQuery = createQueryState({ formatError: cohortErrorMessage });
 const isNotFoundApiError = (error: unknown) =>

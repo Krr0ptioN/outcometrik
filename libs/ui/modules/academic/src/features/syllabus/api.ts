@@ -108,7 +108,7 @@ function isAssessment(v: unknown): v is Assessment {
   );
 }
 
-export function isCoursePOContribution(v: unknown): v is CoursePOContribution {
+function isCoursePOContribution(v: unknown): v is CoursePOContribution {
   return (
     record(v) &&
     typeof v.id === 'string' &&

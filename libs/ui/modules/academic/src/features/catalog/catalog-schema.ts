@@ -82,7 +82,7 @@ export const CATALOG_SELECT_VALUES: Record<
   ),
 };
 
-export function textValue(row: CatalogRow, ...keys: string[]) {
+function textValue(row: CatalogRow, ...keys: string[]) {
   return keys
     .map((key) => row[key])
     .filter((value) => value !== undefined && value !== '')

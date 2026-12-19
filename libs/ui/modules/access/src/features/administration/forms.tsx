@@ -31,7 +31,7 @@ import {
   type Person,
 } from './api';
 
-export function FormError({ error }: { error: unknown }) {
+function FormError({ error }: { error: unknown }) {
   return (
     <Alert variant="destructive">
       <AlertTitle>Unable to save changes</AlertTitle>
