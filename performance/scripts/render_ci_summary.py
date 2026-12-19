@@ -90,6 +90,158 @@ def _fmt_pct(rate: float | None) -> str:
     return f"{rate * 100.0:.2f}%"
 
 
+def _fmt_bytes(value: float) -> str:
+    return f"{int(value):,} bytes"
+
+
+def _collect_improvements(
+    *,
+    python_data: dict[str, Any] | None,
+    python_baseline: dict[str, Any] | None,
+    db_data: dict[str, Any] | None,
+    k6_data: dict[str, Any] | None,
+    k6_baseline: dict[str, Any] | None,
+    nextjs_data: dict[str, Any] | None,
+) -> tuple[list[str], bool]:
+    """Summarize measurable wins against matching baseline metrics."""
+    improvements: list[tuple[str, float, str]] = []
+    has_baseline = False
+
+    python_baselines = {
+        str(entry.get("name") or entry.get("fullname") or ""): (
+            entry.get("stats") or {}
+        ).get("mean")
+        for entry in (python_baseline or {}).get("benchmarks", [])
+        if isinstance(entry, dict)
+    }
+    for entry in (python_data or {}).get("benchmarks", []):
+        if not isinstance(entry, dict):
+            continue
+        name = str(entry.get("name") or entry.get("fullname") or "")
+        before = python_baselines.get(name)
+        after = (entry.get("stats") or {}).get("mean")
+        if (
+            not isinstance(before, (int, float))
+            or not isinstance(after, (int, float))
+            or before <= 0
+        ):
+            continue
+        has_baseline = True
+        if after < before:
+            saved_pct = (before - after) / before * 100.0
+            improvements.append(
+                (
+                    "Python",
+                    saved_pct,
+                    f"`{name}` mean improved {_fmt_ms((before - after) * 1000.0)} ms ({saved_pct:.1f}%; {_fmt_ms(before * 1000.0)} → {_fmt_ms(after * 1000.0)} ms).",
+                )
+            )
+
+    raw_db_comparison = (db_data or {}).get("comparison")
+    db_comparison = raw_db_comparison if isinstance(raw_db_comparison, dict) else {}
+    db_rows = db_comparison.get("comparisons") or []
+    for row in db_rows:
+        if not isinstance(row, dict):
+            continue
+        before = row.get("baseline_p95_ms")
+        after = row.get("current_p95_ms")
+        name = str(row.get("name") or "unknown")
+        if (
+            not isinstance(before, (int, float))
+            or not isinstance(after, (int, float))
+            or before <= 0
+        ):
+            continue
+        has_baseline = True
+        if after < before:
+            saved_pct = (before - after) / before * 100.0
+            improvements.append(
+                (
+                    "Database",
+                    saved_pct,
+                    f"`{name}` p95 improved {_fmt_ms(before - after)} ms ({saved_pct:.1f}%; {_fmt_ms(before)} → {_fmt_ms(after)} ms).",
+                )
+            )
+
+    current_metrics = (k6_data or {}).get("metrics") or {}
+    baseline_metrics = (k6_baseline or {}).get("metrics") or {}
+    if not isinstance(current_metrics, dict):
+        current_metrics = {}
+    if not isinstance(baseline_metrics, dict):
+        baseline_metrics = {}
+    for name, current in current_metrics.items():
+        previous = baseline_metrics.get(name)
+        current_values = current.get("values") if isinstance(current, dict) else None
+        previous_values = previous.get("values") if isinstance(previous, dict) else None
+        before = (previous_values or {}).get("p(95)")
+        after = (current_values or {}).get("p(95)")
+        if (
+            not isinstance(before, (int, float))
+            or not isinstance(after, (int, float))
+            or before <= 0
+        ):
+            continue
+        has_baseline = True
+        if after < before:
+            saved_pct = (before - after) / before * 100.0
+            improvements.append(
+                (
+                    "k6",
+                    saved_pct,
+                    f"`{name}` p95 improved {_fmt_ms(before - after)} ms ({saved_pct:.1f}%; {_fmt_ms(before)} → {_fmt_ms(after)} ms).",
+                )
+            )
+
+    nextjs_comparison = (nextjs_data or {}).get("comparison")
+    if isinstance(nextjs_comparison, dict):
+        before = nextjs_comparison.get("baseline_bytes_matched_routes")
+        after = nextjs_comparison.get("current_bytes_matched_routes")
+        has_baseline = has_baseline or (
+            isinstance(before, (int, float))
+            and before > 0
+            and isinstance(after, (int, float))
+        )
+        delta = nextjs_comparison.get("delta_bytes")
+        delta_pct = nextjs_comparison.get("delta_percent")
+        if (
+            isinstance(delta, (int, float))
+            and delta < 0
+            and isinstance(delta_pct, (int, float))
+        ):
+            route_deltas = nextjs_comparison.get("route_deltas", [])
+            if not isinstance(route_deltas, list):
+                route_deltas = []
+            route_wins = sorted(
+                (
+                    route
+                    for route in route_deltas
+                    if isinstance(route, dict) and route.get("delta_bytes", 0) < 0
+                ),
+                key=lambda route: route["delta_bytes"],
+            )[:3]
+            routes = (
+                "; largest route wins: "
+                + ", ".join(
+                    f"`{route['route']}` {_fmt_bytes(abs(route['delta_bytes']))}"
+                    for route in route_wins
+                )
+                if route_wins
+                else ""
+            )
+            improvements.append(
+                (
+                    "Next.js",
+                    abs(delta_pct),
+                    f"Route-attributed client JavaScript decreased {_fmt_bytes(abs(delta))} ({abs(delta_pct):.2f}%) across {nextjs_comparison.get('matched_routes', 0)} matched routes{routes}.",
+                )
+            )
+
+    improvements.sort(key=lambda item: item[1], reverse=True)
+    return [
+        f"- **{suite}:** {detail}" for suite, _, detail in improvements[:10]
+    ], has_baseline
+
+
 def _evaluate_python_suite(
     current: dict[str, Any] | None,
     baseline: dict[str, Any] | None,
@@ -107,12 +259,16 @@ def _evaluate_python_suite(
             )
         if job_status == "failure":
             return (
-                SuiteSummary("Python Micro-Benchmarks", "FAIL", "Job failed before writing JSON"),
+                SuiteSummary(
+                    "Python Micro-Benchmarks", "FAIL", "Job failed before writing JSON"
+                ),
                 ["_Python micro-benchmarks job failed before producing JSON output._"],
                 False,
             )
         return (
-            SuiteSummary("Python Micro-Benchmarks", "MISSING", "No benchmark JSON found"),
+            SuiteSummary(
+                "Python Micro-Benchmarks", "MISSING", "No benchmark JSON found"
+            ),
             ["_No Python micro-benchmark results found._"],
             False,
         )
@@ -144,7 +300,9 @@ def _evaluate_python_suite(
         name = str(entry.get("name") or entry.get("fullname") or "unknown")
         stats = entry.get("stats") or {}
         mean_ms = (
-            float(stats["mean"]) * 1000.0 if isinstance(stats.get("mean"), (int, float)) else None
+            float(stats["mean"]) * 1000.0
+            if isinstance(stats.get("mean"), (int, float))
+            else None
         )
         median_ms = (
             float(stats["median"]) * 1000.0
@@ -208,12 +366,16 @@ def _evaluate_db_suite(
             )
         if job_status == "failure":
             return (
-                SuiteSummary("DB Query Plans & Budgets", "FAIL", "Job failed before writing JSON"),
+                SuiteSummary(
+                    "DB Query Plans & Budgets", "FAIL", "Job failed before writing JSON"
+                ),
                 ["_DB query-plan benchmark job failed before producing JSON output._"],
                 False,
             )
         return (
-            SuiteSummary("DB Query Plans & Budgets", "MISSING", "No DB benchmark JSON found"),
+            SuiteSummary(
+                "DB Query Plans & Budgets", "MISSING", "No DB benchmark JSON found"
+            ),
             ["_No DB query-plan results found._"],
             False,
         )
@@ -224,9 +386,15 @@ def _evaluate_db_suite(
         str(v["name"]): v for v in verdicts_raw if isinstance(v, dict) and "name" in v
     }
 
-    comparison = db_data.get("comparison") if isinstance(db_data.get("comparison"), dict) else None
+    comparison = (
+        db_data.get("comparison")
+        if isinstance(db_data.get("comparison"), dict)
+        else None
+    )
     comp_entries = (comparison or {}).get("comparisons") or []
-    comp_by_name = {str(c["name"]): c for c in comp_entries if isinstance(c, dict) and "name" in c}
+    comp_by_name = {
+        str(c["name"]): c for c in comp_entries if isinstance(c, dict) and "name" in c
+    }
     has_baseline = bool(comp_by_name)
 
     if not latency_rows:
@@ -252,7 +420,8 @@ def _evaluate_db_suite(
         budget = targets.get(name) or {}
         v = (
             verdicts_raw[idx]
-            if len(verdicts_raw) == len(latency_rows) and isinstance(verdicts_raw[idx], dict)
+            if len(verdicts_raw) == len(latency_rows)
+            and isinstance(verdicts_raw[idx], dict)
             else verdicts_by_name.get(name)
         )
         c = comp_by_name.get(name) if conc <= 1 else None
@@ -283,10 +452,14 @@ def _evaluate_db_suite(
         verdict_status = (v or {}).get("status")
         if verdict_status is None:
             p95_exceeded = (
-                target_p95 is not None and p95 is not None and float(p95) > float(target_p95)
+                target_p95 is not None
+                and p95 is not None
+                and float(p95) > float(target_p95)
             )
             queries_exceeded = (
-                max_queries is not None and queries is not None and int(queries) > int(max_queries)
+                max_queries is not None
+                and queries is not None
+                and int(queries) > int(max_queries)
             )
             if p95_exceeded or queries_exceeded:
                 verdict_status = "MISS"
@@ -434,7 +607,9 @@ def _evaluate_k6_suite(
         if isinstance(thresholds, dict) and thresholds:
             for expr, result in thresholds.items():
                 total_thresholds += 1
-                ok = bool(result.get("ok")) if isinstance(result, dict) else bool(result)
+                ok = (
+                    bool(result.get("ok")) if isinstance(result, dict) else bool(result)
+                )
                 if not ok:
                     failed_thresholds += 1
                 lines.append(
@@ -497,6 +672,8 @@ def aggregate_performance_summary(
     python_baseline_json: Path | None = None,
     db_json: Path | None = None,
     k6_json: Path | None = None,
+    k6_baseline_json: Path | None = None,
+    nextjs_json: Path | None = None,
     targets_file: Path | None = None,
     max_regression_pct: float = DEFAULT_MAX_REGRESSION_PCT,
     fail_on_target_miss: bool = False,
@@ -515,6 +692,8 @@ def aggregate_performance_summary(
     py_base = _load_json(python_baseline_json)
     db_data = _load_json(db_json)
     k6_data = _load_json(k6_json)
+    k6_baseline_data = _load_json(k6_baseline_json)
+    nextjs_data = _load_json(nextjs_json)
 
     py_suite, py_lines, py_has_baseline = _evaluate_python_suite(
         py_data,
@@ -536,7 +715,15 @@ def aggregate_performance_summary(
     )
 
     suites = [py_suite, db_suite, k6_suite]
-    has_baseline = py_has_baseline or db_has_baseline
+    improvement_lines, improvement_has_baseline = _collect_improvements(
+        python_data=py_data,
+        python_baseline=py_base,
+        db_data=db_data,
+        k6_data=k6_data,
+        k6_baseline=k6_baseline_data,
+        nextjs_data=nextjs_data,
+    )
+    has_baseline = py_has_baseline or db_has_baseline or improvement_has_baseline
     has_failures = any(s.status == "FAIL" for s in suites)
     has_warnings = any(s.status == "WARN" for s in suites)
     has_missing = any(s.status in {"MISSING", "SKIPPED"} for s in suites)
@@ -551,7 +738,9 @@ def aggregate_performance_summary(
         overall_status = "PASS"
 
     short_sha = commit_sha[:7] if commit_sha else "local"
-    baseline_label = "compared against `main`" if has_baseline else "no `main` baseline available"
+    baseline_label = (
+        "compared against `main`" if has_baseline else "no `main` baseline available"
+    )
 
     out: list[str] = [
         marker,
@@ -564,6 +753,18 @@ def aggregate_performance_summary(
     ]
     for suite in suites:
         out.append(f"| {suite.name} | {_badge(suite.status)} | {suite.details} |")
+
+    out.extend(["", "### Improvements vs Available Baselines", ""])
+    if improvement_lines:
+        out.extend(improvement_lines)
+    elif has_baseline:
+        out.append(
+            "_No measured metrics improved against the available baselines in this run._"
+        )
+    else:
+        out.append(
+            "_No matching baselines were available for improvement comparisons._"
+        )
 
     out.extend(["", "### 1. Python Micro-Benchmarks", "", *py_lines])
     out.extend(["", "### 2. DB Query Plans & Budgets", "", *db_lines])
@@ -587,12 +788,16 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--python-baseline-json", type=Path, default=None)
     parser.add_argument("--db-json", type=Path, default=None)
     parser.add_argument("--k6-json", type=Path, default=None)
+    parser.add_argument("--k6-baseline-json", type=Path, default=None)
+    parser.add_argument("--nextjs-json", type=Path, default=None)
     parser.add_argument(
         "--targets-file",
         type=Path,
         default=Path("performance/thresholds/targets.json"),
     )
-    parser.add_argument("--max-regression-pct", type=float, default=DEFAULT_MAX_REGRESSION_PCT)
+    parser.add_argument(
+        "--max-regression-pct", type=float, default=DEFAULT_MAX_REGRESSION_PCT
+    )
     parser.add_argument("--fail-on-target-miss", action="store_true")
     parser.add_argument("--commit-sha", default=os.environ.get("GITHUB_SHA", ""))
     parser.add_argument("--trigger", default=os.environ.get("GITHUB_EVENT_NAME", ""))
@@ -623,6 +828,8 @@ def main(argv: list[str] | None = None) -> int:
         python_baseline_json=args.python_baseline_json,
         db_json=args.db_json,
         k6_json=args.k6_json,
+        k6_baseline_json=args.k6_baseline_json,
+        nextjs_json=args.nextjs_json,
         targets_file=args.targets_file,
         max_regression_pct=args.max_regression_pct,
         fail_on_target_miss=args.fail_on_target_miss,
