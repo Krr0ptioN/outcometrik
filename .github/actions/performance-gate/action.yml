@@ -32,7 +32,7 @@ runs:
   steps:
     - name: Evaluate event, PR paths, and workflow flags
       id: evaluate
-      uses: actions/github-script@v7
+      uses: actions/github-script@v8
       with:
         script: |
           const eventName = context.eventName;
@@ -105,7 +105,7 @@ runs:
     - name: Locate latest main baseline artifacts
       id: baselines
       if: steps.evaluate.outputs.should_run == 'true'
-      uses: actions/github-script@v7
+      uses: actions/github-script@v8
       with:
         script: |
           core.setOutput('baseline_run_id', '');

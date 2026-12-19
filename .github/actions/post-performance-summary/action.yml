@@ -10,7 +10,7 @@ runs:
   using: composite
   steps:
     - name: Create or update performance summary comment
-      uses: actions/github-script@v7
+      uses: actions/github-script@v8
       with:
         github-token: ${{ inputs.github_token }}
         script: |

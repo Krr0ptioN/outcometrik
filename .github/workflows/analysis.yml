@@ -45,7 +45,7 @@ jobs:
       matrix:
         language: [python, javascript-typescript]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           # paths-filter resolves changed files from the local git history on push events.
           fetch-depth: 0
@@ -72,7 +72,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           # Fallow needs the comparison ref locally to compute the merge base.
           fetch-depth: 0
