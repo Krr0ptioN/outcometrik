@@ -32,11 +32,14 @@ on:
 permissions:
   contents: read
   pull-requests: read
-  security-events: write
 
 jobs:
   codeql:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+      security-events: write
     strategy:
       fail-fast: false
       matrix:
@@ -66,6 +69,8 @@ jobs:
           category: /language:${{ matrix.language }}
   fallow:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,7 +84,7 @@ jobs:
           FALLOW_BASE_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
           if [[ "$FALLOW_BASE_REF" == "0000000000000000000000000000000000000000" ]]; then
-            npx --yes fallow@latest
+            npx --yes fallow@3.59.0
           else
-            npx --yes fallow@latest --changed-since "$FALLOW_BASE_REF"
+            npx --yes fallow@3.59.0 --changed-since "$FALLOW_BASE_REF"
           fi

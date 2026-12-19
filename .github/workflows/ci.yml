@@ -67,13 +67,37 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
       - uses: ./.github/actions/setup-workspace
-      - run: pnpm nx run-many -t test --projects=web,ui-api,ui-core,ui-access,ui-academic,ui-reports,ui-system --parallel=3 -- --coverage
+      - run: pnpm nx run-many -t test --projects=web,ui-api,ui-core,ui-access,ui-academic,ui-reports,ui-system --parallel=3 --skip-nx-cache -- --coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-lcov
+          path: |
+            apps/web/coverage/lcov.info
+            libs/ui/api/coverage/lcov.info
+            libs/ui/core/coverage/lcov.info
+            libs/ui/modules/*/coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 1
+  codecov:
+    needs: coverage
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage-lcov
+          path: .
       - uses: codecov/codecov-action@v5
         with:
           files: apps/web/coverage/lcov.info,libs/ui/api/coverage/lcov.info,libs/ui/core/coverage/lcov.info,libs/ui/modules/*/coverage/lcov.info
