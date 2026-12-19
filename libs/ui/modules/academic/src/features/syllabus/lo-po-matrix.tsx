@@ -20,7 +20,7 @@ import type {
   LivePODiagnostic,
 } from './syllabus-validation';
 
-export interface LoPoMatrixSectionProps {
+interface LoPoMatrixSectionProps {
   version: Syllabus;
   programOutcomes: ReadonlyArray<{ id: string; code: string }>;
   editable: boolean;

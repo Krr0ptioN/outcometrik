@@ -1,7 +1,7 @@
 import { ApiError } from '@outcometrik/api';
 import type { Assessment, Outcome, Syllabus } from './api';
 
-export interface MatrixCellError {
+interface MatrixCellError {
   matrix: 'alo' | 'lopo';
   cellKey: string;
   rowCode: string;
@@ -10,19 +10,19 @@ export interface MatrixCellError {
   message: string;
 }
 
-export interface ALoCellValidationResult {
+interface ALoCellValidationResult {
   valid: boolean;
   numericValue: number;
   error: string | null;
 }
 
-export interface LoPoCellValidationResult {
+interface LoPoCellValidationResult {
   valid: boolean;
   numericValue: number;
   error: string | null;
 }
 
-export interface ALoMatrixValidation {
+interface ALoMatrixValidation {
   valid: boolean;
   errors: MatrixCellError[];
   errorByCell: Record<string, MatrixCellError>;
@@ -33,7 +33,7 @@ export interface ALoMatrixValidation {
   }>;
 }
 
-export interface LoPoMatrixValidation {
+interface LoPoMatrixValidation {
   valid: boolean;
   errors: MatrixCellError[];
   errorByCell: Record<string, MatrixCellError>;
@@ -60,14 +60,14 @@ export interface LivePODiagnostic {
   totalLoWeight: number;
 }
 
-export interface TraceabilityAssessmentShare {
+interface TraceabilityAssessmentShare {
   assessmentId: string;
   assessmentCode: string;
   weight: number;
   shareLabel: string;
 }
 
-export interface TraceabilityPOLink {
+interface TraceabilityPOLink {
   poId: string;
   poCode: string;
   weight: number;
@@ -75,7 +75,7 @@ export interface TraceabilityPOLink {
   poShareLabel: string;
 }
 
-export interface TraceabilityPathRow {
+interface TraceabilityPathRow {
   loId: string;
   loCode: string;
   loStatus: 'MAPPED' | 'UNMAPPED';

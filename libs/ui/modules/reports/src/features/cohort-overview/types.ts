@@ -42,7 +42,7 @@ export interface CohortOutcomeMetric {
   exclusions: CohortExclusions;
 }
 
-export interface CohortAnalyticsFilters {
+interface CohortAnalyticsFilters {
   course_id: string | null;
   term_id: string | null;
 }

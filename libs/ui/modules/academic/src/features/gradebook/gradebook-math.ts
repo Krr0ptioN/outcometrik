@@ -19,7 +19,7 @@ export type GradeDraft = {
   reason: string;
 };
 
-export type CellValidationResult = {
+type CellValidationResult = {
   valid: boolean;
   error: string | null;
 };

@@ -2,7 +2,7 @@ import type { CatalogResource, CatalogRow } from './api';
 
 export type CatalogData = Record<CatalogResource, CatalogRow[]>;
 
-export interface CatalogResourceDefinition {
+interface CatalogResourceDefinition {
   id: CatalogResource;
   label: string;
   description: string;

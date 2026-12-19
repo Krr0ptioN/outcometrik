@@ -11,7 +11,7 @@ import { useTrendsSelection } from './trends/use-trends-selection';
 
 const CohortQuery = createQueryState({ formatError: cohortErrorMessage });
 
-export interface CohortTrendsPanelProps {
+interface CohortTrendsPanelProps {
   panelId: string;
   tabId: string;
 }

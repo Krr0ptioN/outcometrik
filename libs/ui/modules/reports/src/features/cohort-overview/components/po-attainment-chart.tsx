@@ -24,7 +24,7 @@ import {
 } from './po-attainment-chart-shapes';
 
 
-export interface PoAttainmentBarChartProps {
+interface PoAttainmentBarChartProps {
   outcomes: CohortOutcomeMetric[];
 }
 

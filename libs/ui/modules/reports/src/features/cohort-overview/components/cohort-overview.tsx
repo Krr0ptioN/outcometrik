@@ -52,7 +52,7 @@ export interface CohortFilterValues {
   courseId: string;
 }
 
-export interface CohortOverviewDefaults {
+interface CohortOverviewDefaults {
   /** Initial program selection (uncontrolled mode). */
   defaultProgramId?: string;
   /** Initial publication selection (uncontrolled mode). */
