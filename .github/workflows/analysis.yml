@@ -76,7 +76,7 @@ jobs:
         with:
           # Fallow needs the comparison ref locally to compute the merge base.
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Run Fallow on changed files

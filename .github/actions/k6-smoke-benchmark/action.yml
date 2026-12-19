@@ -40,7 +40,7 @@ runs:
 
     - name: Upload k6 smoke summary
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: perf-k6-${{ github.run_id }}
         path: performance/results/k6-smoke-summary.json

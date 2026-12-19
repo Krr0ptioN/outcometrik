@@ -21,7 +21,7 @@ runs:
 
     - name: Download main Next.js bundle baseline
       if: inputs.baseline_run_id != ''
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v7
       continue-on-error: true
       with:
         name: perf-nextjs-baseline
@@ -47,7 +47,7 @@ runs:
 
     - name: Upload Next.js bundle results
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: perf-nextjs-${{ github.run_id }}
         path: |
@@ -59,7 +59,7 @@ runs:
 
     - name: Publish main Next.js bundle baseline
       if: inputs.is_main_baseline_run == 'true' && success()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: perf-nextjs-baseline
         path: performance/results/nextjs-bundle.jsonl.gz
