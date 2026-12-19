@@ -11,15 +11,19 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  EmailField,
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel,
+  FirstNameField,
   Input,
+  LastNameField,
   MultiSelectCombobox,
   NativeSelect,
   NativeSelectOption,
   Separator,
+  TextField,
 } from '@outcometrik/ui';
 import { errorMessage } from '../session/api';
 import {
@@ -100,46 +104,23 @@ export function AccountForm({
     <form onSubmit={submit}>
       <FieldGroup>
         <FieldGroup className="grid gap-4 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="first-name">First name</FieldLabel>
-            <Input
-              id="first-name"
-              name="first_name"
-              autoComplete="off"
-              maxLength={150}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="last-name">Last name</FieldLabel>
-            <Input
-              id="last-name"
-              name="last_name"
-              autoComplete="off"
-              maxLength={150}
-            />
-          </Field>
+          <FirstNameField id="first-name" autoComplete="off" />
+          <LastNameField id="last-name" autoComplete="off" />
         </FieldGroup>
-        <Field>
-          <FieldLabel htmlFor="account-email">Institution email</FieldLabel>
-          <Input
-            id="account-email"
-            type="email"
-            name="email"
-            autoComplete="off"
-            required
-            maxLength={254}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="account-username">Username</FieldLabel>
-          <Input
-            id="account-username"
-            name="username"
-            autoComplete="off"
-            required
-            maxLength={150}
-          />
-        </Field>
+        <EmailField
+          id="account-email"
+          label="Institution email"
+          autoComplete="off"
+          required
+        />
+        <TextField
+          id="account-username"
+          label="Username"
+          name="username"
+          autoComplete="off"
+          required
+          maxLength={150}
+        />
         <Field>
           <FieldLabel htmlFor="account-password">Initial password</FieldLabel>
           <Input

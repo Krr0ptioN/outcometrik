@@ -6,6 +6,7 @@ import {
   AlertDescription,
   BrandCrest,
   Button,
+  EmailField,
   Field,
   FieldError,
   FieldGroup,
@@ -80,33 +81,28 @@ export function SignIn({
 
           <form onSubmit={flow.handleSubmit} noValidate>
             <FieldGroup className="gap-4">
-              <Field data-invalid={usernameInvalid || undefined}>
-                <FieldLabel htmlFor="login-username">
-                  Institutional email
-                </FieldLabel>
-                <Input
-                  ref={flow.usernameInputRef}
-                  id="login-username"
-                  name="username"
-                  type="email"
-                  autoComplete="username"
-                  placeholder="name.surname@acibadem.edu.tr"
-                  maxLength={150}
-                  value={flow.username}
-                  onChange={(e) => flow.updateUsername(e.target.value)}
-                  aria-invalid={usernameInvalid || undefined}
-                  aria-describedby={
-                    flow.fieldErrors.username
-                      ? 'login-username-error'
-                      : undefined
-                  }
-                />
+              <EmailField
+                id="login-username"
+                label="Institutional email"
+                name="username"
+                autoComplete="username"
+                placeholder="name.surname@acibadem.edu.tr"
+                maxLength={150}
+                value={flow.username}
+                onChange={(e) => flow.updateUsername(e.target.value)}
+                aria-invalid={usernameInvalid || undefined}
+                aria-describedby={
+                  flow.fieldErrors.username ? 'login-username-error' : undefined
+                }
+                fieldProps={{ 'data-invalid': usernameInvalid || undefined }}
+                ref={flow.usernameInputRef}
+              >
                 {flow.fieldErrors.username && (
                   <FieldError id="login-username-error">
                     {flow.fieldErrors.username}
                   </FieldError>
                 )}
-              </Field>
+              </EmailField>
 
               <Field data-invalid={passwordInvalid || undefined}>
                 <FieldLabel htmlFor="login-password">Password</FieldLabel>

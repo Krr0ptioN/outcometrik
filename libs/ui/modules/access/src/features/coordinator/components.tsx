@@ -8,12 +8,15 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  EmailField,
   Field,
   FieldGroup,
   FieldLabel,
-  Input,
+  FirstNameField,
+  LastNameField,
   NativeSelect,
   NativeSelectOption,
+  TextField,
 } from '@outcometrik/ui';
 import { SessionMenu, useSession } from '../session/components';
 
@@ -160,22 +163,17 @@ export function CoordinatorDashboard({
             }}
           >
             <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="coord-name">Username</FieldLabel>
-                <Input id="coord-name" name="username" required />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="coord-email">Email</FieldLabel>
-                <Input id="coord-email" name="email" type="email" required />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="coord-first">First name</FieldLabel>
-                <Input id="coord-first" name="first_name" />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="coord-last">Last name</FieldLabel>
-                <Input id="coord-last" name="last_name" />
-              </Field>
+              <TextField
+                id="coord-name"
+                label="Username"
+                name="username"
+                autoComplete="off"
+                required
+                maxLength={150}
+              />
+              <EmailField id="coord-email" label="Email" required />
+              <FirstNameField id="coord-first" />
+              <LastNameField id="coord-last" />
               <Field>
                 <FieldLabel htmlFor="coord-offering">Offering</FieldLabel>
                 <NativeSelect
