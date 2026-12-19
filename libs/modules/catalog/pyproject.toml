@@ -3,7 +3,7 @@ name = "outcometrik-catalog"
 version = "0.1.0"
 description = "Academic catalog bounded context contracts"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = ["Django>=5.2,<6", "outcometrik-access"]
 
 [build-system]
 requires = ["hatchling>=1.27"]
@@ -15,3 +15,9 @@ packages = ["catalog"]
 [tool.ruff]
 line-length = 100
 target-version = "py313"
+
+[tool.ruff.lint]
+ignore = ["RUF012"]
+
+[tool.uv.sources]
+outcometrik-access = { path = "../access", editable = true }

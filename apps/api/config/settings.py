@@ -44,6 +44,10 @@ INSTALLED_APPS = [
     "wireup.integration.django",
     "health",
     "access",
+    "catalog.apps.CatalogConfig",
+    "curriculum.apps.CurriculumConfig",
+    "gradebook.apps.GradebookConfig",
+    "scoring.apps.ScoringConfig",
     "academic",
     "reports",
 ]

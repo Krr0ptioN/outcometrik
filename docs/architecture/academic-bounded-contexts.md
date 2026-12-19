@@ -1,8 +1,7 @@
 # Academic Django bounded contexts
 
-The academic API is being split into Django libraries under `libs/modules/`. The first
-migration slice establishes the package boundaries and dependency direction while the
-existing `academic` app remains the compatibility and composition boundary.
+The academic API is being split into Django libraries under `libs/modules/`. The `academic`
+app remains the HTTP composition boundary and temporary compatibility import surface.
 
 ## Ownership and dependencies
 
@@ -18,9 +17,10 @@ from each provider. HTTP routes, permissions, and wire serializers remain compos
 `apps/api/academic` while migrations are in progress.
 
 The context packages exchange immutable snapshots and selector protocols rather than
-importing another context's Django models. The API app will host transitional ORM adapters
-until model state is handed off. GoF patterns are not required here: Python protocols
-provide the small consumer-owned interfaces without adding runtime indirection.
+importing another context's Django models in their public contracts. Model foreign keys
+point to the owning context app, while services and controllers still live under the API
+compatibility boundary. GoF patterns are not required here: Python protocols provide the
+small consumer-owned interfaces without adding runtime indirection.
 
 ## Database and compatibility invariants
 
@@ -34,6 +34,13 @@ provide the small consumer-owned interfaces without adding runtime indirection.
 
 ## Migration status
 
-This slice adds Nx/Python package scaffolding and public cross-context read contracts.
-It does not yet move Django models, services, serializers, controllers, or tests. Each
-context's model transfer and corresponding state-only migrations remain subsequent work.
+The catalog, curriculum, gradebook, and scoring models now live in their owning Django
+libraries. Their migration handoffs use `SeparateDatabaseAndState` with no database
+operations, and each concrete model pins its original `academic_*` table name. Public
+imports through `academic.models` remain as temporary compatibility exports. Policy logic
+is split between gradebook eligibility and curriculum contribution/decision rules, with
+`academic.policy` re-exporting both.
+
+Services, serializers, controllers, and domain tests have not yet moved. API routes and
+wire contracts remain composed by `apps/api/academic`; moving these implementation layers
+and switching consumers to the context APIs are the remaining migration slices.

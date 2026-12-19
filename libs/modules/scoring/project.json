@@ -3,6 +3,11 @@
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/modules/scoring/scoring",
   "projectType": "library",
-  "implicitDependencies": ["api-catalog", "api-curriculum", "api-gradebook"],
+  "implicitDependencies": [
+    "api-access",
+    "api-catalog",
+    "api-curriculum",
+    "api-gradebook"
+  ],
   "targets": {}
 }

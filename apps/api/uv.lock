@@ -697,28 +697,50 @@ source = { editable = "../../libs/modules/calc" }
 name = "outcometrik-catalog"
 version = "0.1.0"
 source = { editable = "../../libs/modules/catalog" }
+dependencies = [
+    { name = "django" },
+    { name = "outcometrik-access" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "django", specifier = ">=5.2,<6" },
+    { name = "outcometrik-access" },
+]
 
 [[package]]
 name = "outcometrik-curriculum"
 version = "0.1.0"
 source = { editable = "../../libs/modules/curriculum" }
 dependencies = [
+    { name = "django" },
+    { name = "outcometrik-access" },
     { name = "outcometrik-catalog" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "outcometrik-catalog" }]
+requires-dist = [
+    { name = "django", specifier = ">=5.2,<6" },
+    { name = "outcometrik-access" },
+    { name = "outcometrik-catalog" },
+]
 
 [[package]]
 name = "outcometrik-gradebook"
 version = "0.1.0"
 source = { editable = "../../libs/modules/gradebook" }
 dependencies = [
+    { name = "django" },
+    { name = "outcometrik-access" },
     { name = "outcometrik-catalog" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "outcometrik-catalog" }]
+requires-dist = [
+    { name = "django", specifier = ">=5.2,<6" },
+    { name = "outcometrik-access" },
+    { name = "outcometrik-catalog" },
+]
 
 [[package]]
 name = "outcometrik-perf"
@@ -740,6 +762,8 @@ name = "outcometrik-scoring"
 version = "0.1.0"
 source = { editable = "../../libs/modules/scoring" }
 dependencies = [
+    { name = "django" },
+    { name = "outcometrik-access" },
     { name = "outcometrik-catalog" },
     { name = "outcometrik-curriculum" },
     { name = "outcometrik-gradebook" },
@@ -747,6 +771,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "django", specifier = ">=5.2,<6" },
+    { name = "outcometrik-access" },
     { name = "outcometrik-catalog" },
     { name = "outcometrik-curriculum" },
     { name = "outcometrik-gradebook" },

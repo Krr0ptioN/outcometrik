@@ -3,6 +3,6 @@
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/modules/gradebook/gradebook",
   "projectType": "library",
-  "implicitDependencies": ["api-catalog"],
+  "implicitDependencies": ["api-access", "api-catalog"],
   "targets": {}
 }
