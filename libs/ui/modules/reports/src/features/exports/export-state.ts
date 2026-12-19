@@ -8,7 +8,7 @@ export interface ExportTarget {
   /** Required for cohort exports. */
   programId?: string | null;
 }
-type ExportAvailability = 'no-publication' | 'needs-program' | 'ready';
+export type ExportAvailability = 'no-publication' | 'needs-program' | 'ready';
 
 export function isExportFormat(value: unknown): value is ExportFormat {
   return value === 'csv' || value === 'pdf';

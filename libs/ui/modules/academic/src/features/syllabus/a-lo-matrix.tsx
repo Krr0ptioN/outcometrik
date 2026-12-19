@@ -20,7 +20,7 @@ import {
   type LiveMappingDiagnostics,
 } from './syllabus-validation';
 
-interface ALoMatrixSectionProps {
+export interface ALoMatrixSectionProps {
   version: Syllabus;
   editable: boolean;
   aLoDraft: Record<string, string>;

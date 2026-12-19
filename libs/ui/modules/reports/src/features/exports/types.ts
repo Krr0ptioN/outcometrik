@@ -6,12 +6,12 @@ interface ExportRequestBase {
   format: ExportFormat;
 }
 /** The signed-in student's own data; the server derives the student from the session. */
-interface StudentExportRequest extends ExportRequestBase {
+export interface StudentExportRequest extends ExportRequestBase {
   scope: 'student';
   programId?: undefined;
 }
 /** A program-level report; the server decides whether the user may export it. */
-interface CohortExportRequest extends ExportRequestBase {
+export interface CohortExportRequest extends ExportRequestBase {
   scope: 'cohort';
   programId: string;
 }

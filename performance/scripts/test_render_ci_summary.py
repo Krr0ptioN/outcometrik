@@ -63,9 +63,7 @@ def _sample_db_json(
                 "queries": 12,
                 "max_queries": 20,
                 "status": verdict_status,
-                "reason": "within budget"
-                if verdict_status == "PASS"
-                else "p95 exceeded",
+                "reason": "within budget" if verdict_status == "PASS" else "p95 exceeded",
             }
         ],
     }
@@ -173,9 +171,7 @@ def test_highlights_improvements_across_available_baselines(tmp_path: Path) -> N
 
     report = aggregate_performance_summary(
         python_json=_write_json(tmp_path / "python-current.json", python_current),
-        python_baseline_json=_write_json(
-            tmp_path / "python-baseline.json", python_baseline
-        ),
+        python_baseline_json=_write_json(tmp_path / "python-baseline.json", python_baseline),
         db_json=_write_json(tmp_path / "db-current.json", db_current),
         k6_json=_write_json(tmp_path / "k6-current.json", _sample_k6_json()),
         k6_baseline_json=_write_json(tmp_path / "k6-baseline.json", k6_baseline),
@@ -187,8 +183,7 @@ def test_highlights_improvements_across_available_baselines(tmp_path: Path) -> N
     assert "**Database:** `gradebook_full` p95 improved" in report.markdown
     assert "**k6:** `http_req_duration` p95 improved" in report.markdown
     assert (
-        "**Next.js:** Route-attributed client JavaScript decreased 100,000 bytes"
-        in report.markdown
+        "**Next.js:** Route-attributed client JavaScript decreased 100,000 bytes" in report.markdown
     )
     assert "`/student/reports` 80,000 bytes" in report.markdown
 
@@ -217,9 +212,7 @@ def test_regression_and_threshold_failures(tmp_path: Path) -> None:
     py_curr = _write_json(tmp_path / "py-curr.json", _sample_python_json(0.003))  # +50%
     db_curr = _write_json(
         tmp_path / "db.json",
-        _sample_db_json(
-            p95=950.0, verdict_status="MISS", regressed=True, delta_pct=45.0
-        ),
+        _sample_db_json(p95=950.0, verdict_status="MISS", regressed=True, delta_pct=45.0),
     )
     k6_curr = _write_json(
         tmp_path / "k6.json",

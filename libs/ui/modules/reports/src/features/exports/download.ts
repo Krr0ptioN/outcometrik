@@ -1,6 +1,6 @@
 import type { ExportFile } from './types';
 
-interface DownloadLink {
+export interface DownloadLink {
   href: string;
   download: string;
   click(): void;

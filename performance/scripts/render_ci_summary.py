@@ -108,9 +108,9 @@ def _collect_improvements(
     has_baseline = False
 
     python_baselines = {
-        str(entry.get("name") or entry.get("fullname") or ""): (
-            entry.get("stats") or {}
-        ).get("mean")
+        str(entry.get("name") or entry.get("fullname") or ""): (entry.get("stats") or {}).get(
+            "mean"
+        )
         for entry in (python_baseline or {}).get("benchmarks", [])
         if isinstance(entry, dict)
     }
@@ -197,17 +197,11 @@ def _collect_improvements(
         before = nextjs_comparison.get("baseline_bytes_matched_routes")
         after = nextjs_comparison.get("current_bytes_matched_routes")
         has_baseline = has_baseline or (
-            isinstance(before, (int, float))
-            and before > 0
-            and isinstance(after, (int, float))
+            isinstance(before, (int, float)) and before > 0 and isinstance(after, (int, float))
         )
         delta = nextjs_comparison.get("delta_bytes")
         delta_pct = nextjs_comparison.get("delta_percent")
-        if (
-            isinstance(delta, (int, float))
-            and delta < 0
-            and isinstance(delta_pct, (int, float))
-        ):
+        if isinstance(delta, (int, float)) and delta < 0 and isinstance(delta_pct, (int, float)):
             route_deltas = nextjs_comparison.get("route_deltas", [])
             if not isinstance(route_deltas, list):
                 route_deltas = []
@@ -237,9 +231,7 @@ def _collect_improvements(
             )
 
     improvements.sort(key=lambda item: item[1], reverse=True)
-    return [
-        f"- **{suite}:** {detail}" for suite, _, detail in improvements[:10]
-    ], has_baseline
+    return [f"- **{suite}:** {detail}" for suite, _, detail in improvements[:10]], has_baseline
 
 
 def _evaluate_python_suite(
@@ -259,16 +251,12 @@ def _evaluate_python_suite(
             )
         if job_status == "failure":
             return (
-                SuiteSummary(
-                    "Python Micro-Benchmarks", "FAIL", "Job failed before writing JSON"
-                ),
+                SuiteSummary("Python Micro-Benchmarks", "FAIL", "Job failed before writing JSON"),
                 ["_Python micro-benchmarks job failed before producing JSON output._"],
                 False,
             )
         return (
-            SuiteSummary(
-                "Python Micro-Benchmarks", "MISSING", "No benchmark JSON found"
-            ),
+            SuiteSummary("Python Micro-Benchmarks", "MISSING", "No benchmark JSON found"),
             ["_No Python micro-benchmark results found._"],
             False,
         )
@@ -300,9 +288,7 @@ def _evaluate_python_suite(
         name = str(entry.get("name") or entry.get("fullname") or "unknown")
         stats = entry.get("stats") or {}
         mean_ms = (
-            float(stats["mean"]) * 1000.0
-            if isinstance(stats.get("mean"), (int, float))
-            else None
+            float(stats["mean"]) * 1000.0 if isinstance(stats.get("mean"), (int, float)) else None
         )
         median_ms = (
             float(stats["median"]) * 1000.0
@@ -366,16 +352,12 @@ def _evaluate_db_suite(
             )
         if job_status == "failure":
             return (
-                SuiteSummary(
-                    "DB Query Plans & Budgets", "FAIL", "Job failed before writing JSON"
-                ),
+                SuiteSummary("DB Query Plans & Budgets", "FAIL", "Job failed before writing JSON"),
                 ["_DB query-plan benchmark job failed before producing JSON output._"],
                 False,
             )
         return (
-            SuiteSummary(
-                "DB Query Plans & Budgets", "MISSING", "No DB benchmark JSON found"
-            ),
+            SuiteSummary("DB Query Plans & Budgets", "MISSING", "No DB benchmark JSON found"),
             ["_No DB query-plan results found._"],
             False,
         )
@@ -386,15 +368,9 @@ def _evaluate_db_suite(
         str(v["name"]): v for v in verdicts_raw if isinstance(v, dict) and "name" in v
     }
 
-    comparison = (
-        db_data.get("comparison")
-        if isinstance(db_data.get("comparison"), dict)
-        else None
-    )
+    comparison = db_data.get("comparison") if isinstance(db_data.get("comparison"), dict) else None
     comp_entries = (comparison or {}).get("comparisons") or []
-    comp_by_name = {
-        str(c["name"]): c for c in comp_entries if isinstance(c, dict) and "name" in c
-    }
+    comp_by_name = {str(c["name"]): c for c in comp_entries if isinstance(c, dict) and "name" in c}
     has_baseline = bool(comp_by_name)
 
     if not latency_rows:
@@ -420,8 +396,7 @@ def _evaluate_db_suite(
         budget = targets.get(name) or {}
         v = (
             verdicts_raw[idx]
-            if len(verdicts_raw) == len(latency_rows)
-            and isinstance(verdicts_raw[idx], dict)
+            if len(verdicts_raw) == len(latency_rows) and isinstance(verdicts_raw[idx], dict)
             else verdicts_by_name.get(name)
         )
         c = comp_by_name.get(name) if conc <= 1 else None
@@ -452,14 +427,10 @@ def _evaluate_db_suite(
         verdict_status = (v or {}).get("status")
         if verdict_status is None:
             p95_exceeded = (
-                target_p95 is not None
-                and p95 is not None
-                and float(p95) > float(target_p95)
+                target_p95 is not None and p95 is not None and float(p95) > float(target_p95)
             )
             queries_exceeded = (
-                max_queries is not None
-                and queries is not None
-                and int(queries) > int(max_queries)
+                max_queries is not None and queries is not None and int(queries) > int(max_queries)
             )
             if p95_exceeded or queries_exceeded:
                 verdict_status = "MISS"
@@ -607,9 +578,7 @@ def _evaluate_k6_suite(
         if isinstance(thresholds, dict) and thresholds:
             for expr, result in thresholds.items():
                 total_thresholds += 1
-                ok = (
-                    bool(result.get("ok")) if isinstance(result, dict) else bool(result)
-                )
+                ok = bool(result.get("ok")) if isinstance(result, dict) else bool(result)
                 if not ok:
                     failed_thresholds += 1
                 lines.append(
@@ -738,9 +707,7 @@ def aggregate_performance_summary(
         overall_status = "PASS"
 
     short_sha = commit_sha[:7] if commit_sha else "local"
-    baseline_label = (
-        "compared against `main`" if has_baseline else "no `main` baseline available"
-    )
+    baseline_label = "compared against `main`" if has_baseline else "no `main` baseline available"
 
     out: list[str] = [
         marker,
@@ -758,13 +725,9 @@ def aggregate_performance_summary(
     if improvement_lines:
         out.extend(improvement_lines)
     elif has_baseline:
-        out.append(
-            "_No measured metrics improved against the available baselines in this run._"
-        )
+        out.append("_No measured metrics improved against the available baselines in this run._")
     else:
-        out.append(
-            "_No matching baselines were available for improvement comparisons._"
-        )
+        out.append("_No matching baselines were available for improvement comparisons._")
 
     out.extend(["", "### 1. Python Micro-Benchmarks", "", *py_lines])
     out.extend(["", "### 2. DB Query Plans & Budgets", "", *db_lines])
@@ -795,9 +758,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=Path,
         default=Path("performance/thresholds/targets.json"),
     )
-    parser.add_argument(
-        "--max-regression-pct", type=float, default=DEFAULT_MAX_REGRESSION_PCT
-    )
+    parser.add_argument("--max-regression-pct", type=float, default=DEFAULT_MAX_REGRESSION_PCT)
     parser.add_argument("--fail-on-target-miss", action="store_true")
     parser.add_argument("--commit-sha", default=os.environ.get("GITHUB_SHA", ""))
     parser.add_argument("--trigger", default=os.environ.get("GITHUB_EVENT_NAME", ""))
