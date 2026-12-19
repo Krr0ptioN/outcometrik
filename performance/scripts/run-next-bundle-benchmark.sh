@@ -7,6 +7,11 @@ RESULTS_DIR="${NEXT_BUNDLE_RESULTS_DIR:-$ROOT_DIR/performance/results}"
 BASELINE="${NEXT_BUNDLE_BASELINE:-}"
 MAX_INCREASE="${NEXT_BUNDLE_MAX_INCREASE_PERCENT:-}"
 
+if [[ ! "$SNAPSHOT_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ || "$SNAPSHOT_NAME" == *..* ]]; then
+  echo "Invalid snapshot name: use only letters, digits, '.', '_' or '-' and do not include '..'." >&2
+  exit 1
+fi
+
 mkdir -p "$RESULTS_DIR"
 EXPORT_PATH="$RESULTS_DIR/nextjs-bundle-${SNAPSHOT_NAME}.jsonl.gz"
 REPORT_JSON="$RESULTS_DIR/nextjs-bundle-${SNAPSHOT_NAME}.json"

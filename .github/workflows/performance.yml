@@ -132,6 +132,10 @@ jobs:
       actions: read
       pull-requests: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
       - name: Publish performance summary and artifacts
         uses: ./.github/actions/performance-summary
         with:
