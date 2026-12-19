@@ -44,7 +44,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          # paths-filter resolves changed files from the local git history on push events.
+          fetch-depth: 0
       - uses: dorny/paths-filter@v3
         id: changes
         with:
