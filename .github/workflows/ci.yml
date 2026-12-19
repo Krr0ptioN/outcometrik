@@ -77,6 +77,7 @@ jobs:
       - uses: codecov/codecov-action@v5
         with:
           files: apps/web/coverage/lcov.info,libs/ui/api/coverage/lcov.info,libs/ui/core/coverage/lcov.info,libs/ui/modules/*/coverage/lcov.info
+          slug: Krr0ptioN/outcometrik
           fail_ci_if_error: true
           use_oidc: true
   build:

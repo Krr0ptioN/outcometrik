@@ -79,7 +79,7 @@ jobs:
           FALLOW_BASE_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
           if [[ "$FALLOW_BASE_REF" == "0000000000000000000000000000000000000000" ]]; then
-            npx --yes fallow@latest --ignore performance,infra,tools
+            npx --yes fallow@latest
           else
-            npx --yes fallow@latest --ignore performance,infra,tools --changed-since "$FALLOW_BASE_REF"
+            npx --yes fallow@latest --changed-since "$FALLOW_BASE_REF"
           fi

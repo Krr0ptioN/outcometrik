@@ -12,6 +12,8 @@
   "ignorePatterns": [
     "apps/api/**",
     "performance/**",
+    "infra/**",
+    "tools/**",
     "docs/design/**",
     "**/.next/**"
   ],
