@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { Field, FieldLabel } from './field';
 import { Input } from './input';
+import { cn } from '../utils/cn';
 
 type InputFieldProps = Omit<ComponentProps<typeof Input>, 'id'> & {
   children?: ReactNode;
@@ -33,9 +34,10 @@ function TextField({ id, label, ...props }: TextFieldProps) {
 
 export type EmailFieldProps = Omit<
   InputFieldProps,
-  'autoComplete' | 'maxLength' | 'name' | 'type'
+  'autoComplete' | 'label' | 'maxLength' | 'name' | 'type'
 > & {
   autoComplete?: ComponentProps<'input'>['autoComplete'];
+  label?: ReactNode;
   maxLength?: number;
   name?: string;
 };
@@ -43,9 +45,10 @@ export type EmailFieldProps = Omit<
 function EmailField({
   autoComplete = 'email',
   id,
-  label,
+  label = 'Email',
   maxLength = 254,
   name = 'email',
+  required = true,
   ...props
 }: EmailFieldProps) {
   return (
@@ -56,7 +59,103 @@ function EmailField({
       label={label}
       maxLength={maxLength}
       name={name}
+      required={required}
       type="email"
+    />
+  );
+}
+
+export type UsernameFieldProps = Omit<
+  TextFieldProps,
+  'autoComplete' | 'label' | 'maxLength' | 'name' | 'required'
+> & {
+  autoComplete?: ComponentProps<'input'>['autoComplete'];
+  label?: ReactNode;
+  maxLength?: number;
+  name?: string;
+  required?: boolean;
+};
+
+function UsernameField({
+  autoComplete = 'username',
+  label = 'Username',
+  maxLength = 150,
+  name = 'username',
+  required = true,
+  ...props
+}: UsernameFieldProps) {
+  return (
+    <TextField
+      {...props}
+      autoComplete={autoComplete}
+      label={label}
+      maxLength={maxLength}
+      name={name}
+      required={required}
+    />
+  );
+}
+
+export type PasswordFieldProps = Omit<InputFieldProps, 'label' | 'type'> & {
+  inputAdornment?: ReactNode;
+  label?: ReactNode;
+  type?: 'password' | 'text';
+};
+
+function PasswordField({
+  children,
+  className,
+  fieldProps,
+  id,
+  inputAdornment,
+  label = 'Password',
+  autoComplete = 'current-password',
+  name = 'password',
+  required = true,
+  type = 'password',
+  ...inputProps
+}: PasswordFieldProps) {
+  return (
+    <Field {...fieldProps}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <div className="relative">
+        <Input
+          {...inputProps}
+          autoComplete={autoComplete}
+          id={id}
+          name={name}
+          required={required}
+          type={type}
+          className={cn(inputAdornment && 'pr-10', className)}
+        />
+        {inputAdornment}
+      </div>
+      {children}
+    </Field>
+  );
+}
+
+export type NewPasswordFieldProps = Omit<
+  PasswordFieldProps,
+  'autoComplete' | 'maxLength' | 'minLength'
+> & {
+  autoComplete?: ComponentProps<'input'>['autoComplete'];
+  maxLength?: number;
+  minLength?: number;
+};
+
+function NewPasswordField({
+  autoComplete = 'new-password',
+  maxLength = 128,
+  minLength = 8,
+  ...props
+}: NewPasswordFieldProps) {
+  return (
+    <PasswordField
+      {...props}
+      autoComplete={autoComplete}
+      maxLength={maxLength}
+      minLength={minLength}
     />
   );
 }
@@ -111,4 +210,12 @@ function LastNameField({
   );
 }
 
-export { EmailField, FirstNameField, LastNameField, TextField };
+export {
+  EmailField,
+  FirstNameField,
+  LastNameField,
+  NewPasswordField,
+  PasswordField,
+  TextField,
+  UsernameField,
+};

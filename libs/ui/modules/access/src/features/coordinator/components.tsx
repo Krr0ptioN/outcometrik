@@ -16,8 +16,9 @@ import {
   LastNameField,
   NativeSelect,
   NativeSelectOption,
-  TextField,
+  UsernameField,
 } from '@outcometrik/ui';
+import { RoleField } from '../forms';
 import { SessionMenu, useSession } from '../session/components';
 
 type Scope = {
@@ -38,6 +39,10 @@ type Data = {
     is_active: boolean;
   }[];
 };
+const COORDINATOR_ROLES = [
+  { slug: 'student', name: 'Student' },
+  { slug: 'instructor', name: 'Instructor' },
+];
 async function load(): Promise<Data> {
   return request('/api/access/coordinator/');
 }
@@ -48,9 +53,15 @@ export function CoordinatorDashboard({
 } = {}) {
   const session = useSession();
   const allowed = Boolean(
-    session.data?.roles.some((assignment) => assignment.role === 'program-coordinator'),
+    session.data?.roles.some(
+      (assignment) => assignment.role === 'program-coordinator',
+    ),
   );
-  const query = useQuery({ queryKey: ['coordinator'], queryFn: load, enabled: allowed });
+  const query = useQuery({
+    queryKey: ['coordinator'],
+    queryFn: load,
+    enabled: allowed,
+  });
   const client = useQueryClient();
   const [offer, setOffer] = useState('');
   const [role, setRole] = useState('student');
@@ -163,15 +174,8 @@ export function CoordinatorDashboard({
             }}
           >
             <FieldGroup>
-              <TextField
-                id="coord-name"
-                label="Username"
-                name="username"
-                autoComplete="off"
-                required
-                maxLength={150}
-              />
-              <EmailField id="coord-email" label="Email" required />
+              <UsernameField id="coord-name" />
+              <EmailField id="coord-email" />
               <FirstNameField id="coord-first" />
               <LastNameField id="coord-last" />
               <Field>
@@ -188,21 +192,12 @@ export function CoordinatorDashboard({
                   ))}
                 </NativeSelect>
               </Field>
-              <Field>
-                <FieldLabel htmlFor="coord-role">Role</FieldLabel>
-                <NativeSelect
-                  id="coord-role"
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                >
-                  <NativeSelectOption value="student">
-                    Student
-                  </NativeSelectOption>
-                  <NativeSelectOption value="instructor">
-                    Instructor
-                  </NativeSelectOption>
-                </NativeSelect>
-              </Field>
+              <RoleField
+                id="coord-role"
+                roles={COORDINATOR_ROLES}
+                value={role}
+                onValueChange={setRole}
+              />
               {create.isError && (
                 <p role="alert">
                   Could not create account. Check for a duplicate username.
