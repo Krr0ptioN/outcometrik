@@ -203,11 +203,14 @@ def markdown(report: dict[str, Any], max_increase: float | None) -> str:
     if comparison is None:
         lines.append("No baseline export was available; this run records the first baseline.")
     else:
+        delta_summary = f"{comparison['delta_bytes']:+,} bytes"
+        if comparison["delta_percent"] is not None:
+            delta_summary += f"; {comparison['delta_percent']:+.2f}%"
         lines.extend(
             [
                 f"- Baseline: `{comparison['baseline_snapshot']}`.",
                 f"- Matched routes: {comparison['matched_routes']}; added: {len(comparison['added_routes'])}; removed: {len(comparison['removed_routes'])}.",
-                f"- Matched route-attributed JS: {comparison['baseline_bytes_matched_routes']:,} → {comparison['current_bytes_matched_routes']:,} bytes ({comparison['delta_bytes']:+,}; {comparison['delta_percent']:+.2f}%).",
+                f"- Matched route-attributed JS: {comparison['baseline_bytes_matched_routes']:,} → {comparison['current_bytes_matched_routes']:,} bytes ({delta_summary}).",
             ]
         )
         if comparison["added_routes"]:
