@@ -65,6 +65,9 @@ jobs:
   coverage:
     needs: test
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -75,6 +78,7 @@ jobs:
         with:
           files: apps/web/coverage/lcov.info,libs/ui/api/coverage/lcov.info,libs/ui/core/coverage/lcov.info,libs/ui/modules/*/coverage/lcov.info
           fail_ci_if_error: true
+          use_oidc: true
   build:
     runs-on: ubuntu-24.04
     steps:
