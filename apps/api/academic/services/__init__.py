@@ -20,11 +20,16 @@ from gradebook.services import (
     RosterImportConflict,
     RosterImportService,
 )
+from scoring.services import (
+    CALC_POLICY_VERSION,
+    ENGINE_VERSION,
+    CalculationService,
+    CohortAnalyticsService,
+    PublicationConflict,
+    PublicationService,
+)
 
-from .analytics import CohortAnalyticsService
-from .calculations import CALC_POLICY_VERSION, ENGINE_VERSION, CalculationService
 from .provider import WireupServiceProvider, academic_service_provider
-from .publications import PublicationConflict, PublicationService
 from .workspaces import WorkspaceService
 
 __all__ = [

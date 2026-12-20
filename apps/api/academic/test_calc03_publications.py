@@ -528,7 +528,7 @@ def test_stale_detection_across_grade_mapping_roster_and_eligibility_changes(pub
     # Failed recalculation leaves existing publication readable.
     with (
         patch(
-            "academic.services.calculations._compute_from_manifest",
+            "scoring.services.calculations._compute_from_manifest",
             side_effect=RuntimeError("boom"),
         ),
         pytest.raises(RuntimeError, match="boom"),

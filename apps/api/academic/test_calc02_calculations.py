@@ -903,7 +903,7 @@ def test_failed_run_persists_zero_scores(calc_world):
 
     with (
         patch(
-            "academic.services.calculations._compute_from_manifest",
+            "scoring.services.calculations._compute_from_manifest",
             side_effect=RuntimeError("simulated kernel failure"),
         ),
         pytest.raises(RuntimeError, match="simulated kernel failure"),

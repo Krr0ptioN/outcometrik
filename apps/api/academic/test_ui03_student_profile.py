@@ -12,6 +12,7 @@ from access.models import Role, RoleAssignment, Scope
 from catalog.services import InstructorAssignmentService
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
+from scoring.services.student_profile import build_student_po_profile
 
 from academic.models import (
     AcademicTerm,
@@ -38,7 +39,6 @@ from academic.services import (
     PublicationService,
     SyllabusService,
 )
-from academic.services.student_profile import build_student_po_profile
 
 
 def test_student_profile_coverage_is_quantized_before_float_conversion():

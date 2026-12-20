@@ -25,6 +25,8 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, connection, transaction
 from rest_framework.test import APIClient
+from scoring.services.calculations import CalculationService
+from scoring.services.publications import PublicationService
 
 from academic.models import (
     AcademicTerm,
@@ -43,10 +45,8 @@ from academic.models import (
     Publication,
     SyllabusAssessment,
 )
-from academic.services.calculations import CalculationService
 from academic.services.grades import GradeBatchService, GradeService, GradeVersionConflict
 from academic.services.outcomes import ProgramOutcomeSetService
-from academic.services.publications import PublicationService
 from academic.services.syllabi import SyllabusService
 from config.telemetry import JsonTraceFormatter
 
