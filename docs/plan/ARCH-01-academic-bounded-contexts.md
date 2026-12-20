@@ -70,3 +70,27 @@ services, serializers, context controllers, and context test moves still need th
 The existing `libs/modules/access` and `libs/modules/calc` libraries establish package and Nx
 conventions. Implementation must complete the numbered context handoffs before this issue can be
 considered done.
+
+## Remaining execution plan (2026-12-20)
+
+The live tree confirms that only catalog structure/program services and catalog visibility
+queries have moved. The remaining implementation is grouped by ownership, with compatibility
+imports kept until call sites and tests move:
+
+1. **Catalog:** move offering, instructor assignment, workspace, and revision services;
+   export catalog selectors/services and update registrations and catalog-focused tests.
+2. **Curriculum:** move outcomes, syllabi, assessments, policy decisions, and their
+   validators. Keep catalog interactions on catalog's public API.
+3. **Gradebook:** move enrollment, grades, grade validation, grade import, and roster import;
+   depend on catalog contracts and access only.
+4. **Scoring:** move calculation, publication, cohort analytics, and student profile logic;
+   use public contracts from provider contexts.
+5. **HTTP and tests:** move context-owned serializers/controllers and tests where doing so
+   preserves API composition and routes; leave cross-context workflow composition in
+   `apps/api/academic`. Remove shims only after import searches and tests.
+6. **Closeout:** run backend and architecture checks, Docker and lockfile validation, review
+   the full diff, commit the safe completed scope, and open a PR only if the issue is complete
+   and GitHub status is verifiable.
+
+At each context boundary, verify import direction, unchanged route/permission/wire contracts,
+stable `academic_*` table mappings, and state-only migration operations before proceeding.

@@ -70,7 +70,7 @@ WIREUP = WireupSettings(
         "access.policy",
         "catalog.services.structure",
         "catalog.services.programs",
-        "academic.services.offerings",
+        "catalog.services.offerings",
         "academic.services.enrollments",
         "academic.services.outcomes",
         "academic.services.grades",

@@ -705,7 +705,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=5.2,<6" },
-    { name = "outcometrik-access" },
+    { name = "outcometrik-access", editable = "../../libs/modules/access" },
 ]
 
 [[package]]
@@ -721,8 +721,8 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=5.2,<6" },
-    { name = "outcometrik-access" },
-    { name = "outcometrik-catalog" },
+    { name = "outcometrik-access", editable = "../../libs/modules/access" },
+    { name = "outcometrik-catalog", editable = "../../libs/modules/catalog" },
 ]
 
 [[package]]
@@ -738,8 +738,8 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=5.2,<6" },
-    { name = "outcometrik-access" },
-    { name = "outcometrik-catalog" },
+    { name = "outcometrik-access", editable = "../../libs/modules/access" },
+    { name = "outcometrik-catalog", editable = "../../libs/modules/catalog" },
 ]
 
 [[package]]
@@ -772,10 +772,10 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=5.2,<6" },
-    { name = "outcometrik-access" },
-    { name = "outcometrik-catalog" },
-    { name = "outcometrik-curriculum" },
-    { name = "outcometrik-gradebook" },
+    { name = "outcometrik-access", editable = "../../libs/modules/access" },
+    { name = "outcometrik-catalog", editable = "../../libs/modules/catalog" },
+    { name = "outcometrik-curriculum", editable = "../../libs/modules/curriculum" },
+    { name = "outcometrik-gradebook", editable = "../../libs/modules/gradebook" },
 ]
 
 [[package]]
