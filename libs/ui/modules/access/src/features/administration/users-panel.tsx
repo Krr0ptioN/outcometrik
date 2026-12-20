@@ -65,16 +65,22 @@ export function UsersPanel({
   onManage,
   onResetPassword,
 }: UsersPanelProps) {
+  const roleName = data.roles.find((item) => item.slug === roleFilter)?.name;
+  const heading = roleName ? `${roleName}s` : 'Users';
   return (
     <Card aria-labelledby="users-title" aria-busy={busy}>
       <CardHeader className="gap-4 sm:flex sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-2">
           <CardTitle>
             <h2 id="users-title">
-              Users <Badge variant="secondary">{data.total}</Badge>
+              {heading} <Badge variant="secondary">{data.total}</Badge>
             </h2>
           </CardTitle>
-          <CardDescription>Search people and manage their scoped access.</CardDescription>
+          <CardDescription>
+            {roleName
+              ? `Search ${roleName.toLowerCase()} accounts and manage their scoped access.`
+              : 'Search people and manage their scoped access.'}
+          </CardDescription>
         </div>
         <div className="flex flex-wrap gap-3">
           <Field className="sm:max-w-64">
@@ -150,13 +156,17 @@ export function UsersPanel({
                     <div className="flex items-center gap-3">
                       <Avatar>
                         <AvatarFallback>
-                          {(user.first_name || user.username).slice(0, 1).toUpperCase()}
+                          {(user.first_name || user.username)
+                            .slice(0, 1)
+                            .toUpperCase()}
                           {user.last_name.slice(0, 1).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex flex-col gap-1">
                         <span className="font-medium">
-                          {[user.first_name, user.last_name].filter(Boolean).join(' ') || user.username}
+                          {[user.first_name, user.last_name]
+                            .filter(Boolean)
+                            .join(' ') || user.username}
                         </span>
                         <span className="text-xs text-muted-foreground">
                           {user.email || user.username}
@@ -167,22 +177,34 @@ export function UsersPanel({
                   <TableCell>
                     <div className="flex flex-col gap-2">
                       {user.roles.map((assignment) => (
-                        <div key={assignment.id} className="flex flex-wrap items-center gap-2">
+                        <div
+                          key={assignment.id}
+                          className="flex flex-wrap items-center gap-2"
+                        >
                           <Badge variant="secondary">
-                            {data.roles.find((role) => role.slug === assignment.role_id)?.name ?? assignment.role_id}
+                            {data.roles.find(
+                              (role) => role.slug === assignment.role_id,
+                            )?.name ?? assignment.role_id}
                           </Badge>
                           <span className="text-xs text-muted-foreground">
-                            {data.scopes.find((scope) => scope.id === assignment.scope_id)?.label}
+                            {
+                              data.scopes.find(
+                                (scope) => scope.id === assignment.scope_id,
+                              )?.label
+                            }
                           </span>
                         </div>
                       ))}
                       {user.grants.length > 0 && (
                         <span className="text-xs text-muted-foreground">
-                          {user.grants.length} direct {user.grants.length === 1 ? 'grant' : 'grants'}
+                          {user.grants.length} direct{' '}
+                          {user.grants.length === 1 ? 'grant' : 'grants'}
                         </span>
                       )}
                       {user.roles.length === 0 && user.grants.length === 0 && (
-                        <span className="text-xs text-muted-foreground">No access assigned</span>
+                        <span className="text-xs text-muted-foreground">
+                          No access assigned
+                        </span>
                       )}
                     </div>
                   </TableCell>

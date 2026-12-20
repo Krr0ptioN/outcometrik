@@ -31,21 +31,37 @@ type Dialog =
   | { kind: 'manage' | 'reset'; id: number }
   | null;
 
-export function UsersAccessAdmin() {
+export function UsersAccessAdmin({
+  initialRole = '',
+}: {
+  initialRole?: string;
+}) {
   return (
     <AdminSession>
-      {(institutions) => <UsersWorkspace institutions={institutions} />}
+      {(institutions) => (
+        <UsersWorkspace
+          key={initialRole}
+          institutions={institutions}
+          initialRole={initialRole}
+        />
+      )}
     </AdminSession>
   );
 }
 
-function UsersWorkspace({ institutions }: { institutions: Scope[] }) {
+function UsersWorkspace({
+  institutions,
+  initialRole,
+}: {
+  institutions: Scope[];
+  initialRole: string;
+}) {
   const client = useQueryClient();
   const [institutionId, setInstitutionId] = useState(institutions[0].id);
   const institution =
     institutions.find((scope) => scope.id === institutionId) ?? institutions[0];
   const [search, setSearch] = useState('');
-  const [role, setRole] = useState('');
+  const [role, setRole] = useState(initialRole);
   const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [notice, setNotice] = useState('');

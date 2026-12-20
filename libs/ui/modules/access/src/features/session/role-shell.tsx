@@ -17,6 +17,8 @@ import {
   FileTextIcon,
   LayersIcon,
   LayoutDashboardIcon,
+  KeyRoundIcon,
+  ShieldCheckIcon,
   UsersIcon,
 } from 'lucide-react';
 
@@ -123,22 +125,55 @@ export function buildDefaultRoleNav(
             icon: <BookOpenIcon />,
             active: currentPath === '/admin/academic/courses',
           },
-          {
-            id: 'academic-instructors',
-            label: 'Instructor assignments',
-            href: '/admin/academic/instructor-assignments',
-            icon: <AwardIcon />,
-            active: currentPath === '/admin/academic/instructor-assignments',
-          },
         ],
       },
       {
         id: 'access',
         section: 'Operations',
-        label: 'Users & access',
+        label: 'People & access',
         href: '/admin/users',
         icon: <UsersIcon />,
         active: currentPath.startsWith('/admin/users'),
+        children: [
+          {
+            id: 'admin-students',
+            label: 'Students',
+            href: '/admin/users/students',
+            icon: <GraduationCapIcon />,
+            active: currentPath === '/admin/users/students',
+          },
+          {
+            id: 'admin-instructors',
+            label: 'Instructors',
+            href: '/admin/users/instructors',
+            icon: <AwardIcon />,
+            active: currentPath === '/admin/users/instructors',
+            children: [
+              {
+                id: 'admin-instructor-assignments',
+                label: 'Teaching assignments',
+                href: '/admin/academic/instructor-assignments',
+                icon: <BookMarkedIcon />,
+                active:
+                  currentPath === '/admin/academic/instructor-assignments',
+              },
+            ],
+          },
+          {
+            id: 'admin-coordinators',
+            label: 'Coordinators',
+            href: '/admin/users/coordinators',
+            icon: <ClipboardCheckIcon />,
+            active: currentPath === '/admin/users/coordinators',
+          },
+          {
+            id: 'admin-access-management',
+            label: 'Access management',
+            href: '/admin/access',
+            icon: <KeyRoundIcon />,
+            active: currentPath === '/admin/access',
+          },
+        ],
       },
       {
         id: 'offerings',
@@ -170,6 +205,14 @@ export function buildDefaultRoleNav(
             active: currentPath === '/admin/academic/enrollments',
           },
         ],
+      },
+      {
+        id: 'audit',
+        section: 'Security',
+        label: 'Audit log',
+        href: '/admin/audit',
+        icon: <ShieldCheckIcon />,
+        active: currentPath.startsWith('/admin/audit'),
       },
     ];
   }

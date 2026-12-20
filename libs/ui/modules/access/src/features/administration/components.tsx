@@ -9,6 +9,7 @@ import type { Dashboard } from './api';
 import { AccessForm, AccountForm, Modal } from './forms';
 import { GrantCapabilityDialog } from './grant-dialog';
 import { AuditFeed } from './audit-feed';
+import { AdminOverviewSections } from './overview-sections';
 import {
   QuickActionBar,
   RosterImportDialog,
@@ -49,7 +50,9 @@ export function AdminOverview({ renderRosterImport }: AdminOverviewProps) {
       actions={() => (
         <QuickActionBar
           onGrant={() => setDialog('grant')}
-          onImportRoster={renderRosterImport ? () => setDialog('import') : undefined}
+          onImportRoster={
+            renderRosterImport ? () => setDialog('import') : undefined
+          }
           createOfferingHref="/admin/academic?record=offerings"
         />
       )}
@@ -57,6 +60,7 @@ export function AdminOverview({ renderRosterImport }: AdminOverviewProps) {
       {(data) => (
         <>
           <SavedNotice message={notice} />
+          <AdminOverviewSections data={data} />
           <AuditFeed institution={institution} />
           {dialog === 'grant' && (
             <GrantCapabilityDialog
@@ -181,6 +185,19 @@ export function AdminOfferings() {
       description="Academic records define programs and offerings; their access scopes appear here automatically."
     >
       {(data) => <StructurePanel data={data} />}
+    </InstitutionWorkspace>
+  );
+}
+
+/** `/admin/audit` — searchable and filterable institution security history. */
+export function AdminAuditLog() {
+  const institution = useSelectedInstitution();
+  return (
+    <InstitutionWorkspace
+      title="Audit log"
+      description="Review account, access, publication, and other sensitive changes."
+    >
+      {() => <AuditFeed institution={institution} />}
     </InstitutionWorkspace>
   );
 }

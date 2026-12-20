@@ -37,6 +37,7 @@ export {
   AdminOverview,
   AdminPeopleAccess,
   AdminOfferings,
+  AdminAuditLog,
   type AdminOverviewProps,
 } from './features/administration/components';
 export type { OfferingRef } from './features/administration/quick-actions';

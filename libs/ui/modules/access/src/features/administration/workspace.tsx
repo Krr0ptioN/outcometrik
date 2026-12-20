@@ -14,10 +14,7 @@ import {
   createQueryState,
 } from '@outcometrik/ui';
 import { errorMessage } from '../session/api';
-import {
-  useInstitutionsStore,
-  useSelectedInstitution,
-} from '../institutions';
+import { useInstitutionsStore, useSelectedInstitution } from '../institutions';
 import { useInstitutionDashboard } from '../stats';
 import type { Dashboard } from './api';
 
@@ -48,18 +45,18 @@ export function InstitutionWorkspace({
   return (
     <section
       aria-labelledby="admin-page-title"
-      className="flex w-full flex-col gap-6"
+      className="flex w-full flex-col gap-4"
     >
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <p className="text-sm text-muted-foreground">{institution.label}</p>
+          <p className="text-xs text-muted-foreground">{institution.label}</p>
           <h1
             id="admin-page-title"
-            className="text-2xl font-semibold tracking-tight text-balance"
+            className="text-lg font-semibold tracking-tight text-balance"
           >
             {title}
           </h1>
-          <p className="text-sm text-muted-foreground text-pretty">
+          <p className="text-xs text-muted-foreground text-pretty">
             {description}
           </p>
         </div>
