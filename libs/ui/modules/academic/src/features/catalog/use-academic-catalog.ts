@@ -3,16 +3,15 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '@outcometrik/access';
-import { getCatalogRows, type CatalogResource } from './api';
+import { getCatalogRows } from './api';
 import type { CatalogData } from './catalog-schema';
 
 /**
  * Resolves institution administrator scope and loads scoped catalog collections.
  */
-export function useAcademicCatalog(initialResource: CatalogResource = 'departments') {
+export function useAcademicCatalog() {
   const session = useSession();
   const [institutionId, setInstitutionId] = useState('');
-  const [resource, setResource] = useState<CatalogResource>(initialResource);
   const [notice, setNotice] = useState('');
 
   const institutions =
@@ -82,8 +81,6 @@ export function useAcademicCatalog(initialResource: CatalogResource = 'departmen
     selectedInstitution,
     setInstitutionId,
     isAdministrator,
-    resource,
-    setResource,
     notice,
     setNotice,
     catalog,

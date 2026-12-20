@@ -1,16 +1,11 @@
 'use client';
 
-import { errorMessage, SessionMenu } from '@outcometrik/access';
+import { errorMessage } from '@outcometrik/access';
 import {
   Alert,
   AlertDescription,
   AlertTitle,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -19,13 +14,11 @@ import {
   FieldLabel,
   NativeSelect,
   NativeSelectOption,
-  Separator,
   Skeleton,
 } from '@outcometrik/ui';
 import { AcademicQuery } from '../academic-query';
 import type { CatalogResource } from './api';
-import { CatalogProgressCard } from './catalog-progress-card';
-import { CatalogRecordForm } from './catalog-record-form';
+import { CatalogResourceGallery } from './catalog-resource-gallery';
 import { CATALOG_RESOURCES, type CatalogData } from './catalog-schema';
 import { useAcademicCatalog } from './use-academic-catalog';
 
@@ -43,12 +36,10 @@ export function AcademicCatalogDashboard({
     selectedInstitution,
     setInstitutionId,
     isAdministrator,
-    resource,
-    setResource,
     notice,
     setNotice,
     catalog,
-  } = useAcademicCatalog(initialResource);
+  } = useAcademicCatalog();
 
   if (session.isPending) {
     return (
@@ -104,7 +95,6 @@ export function AcademicCatalogDashboard({
           <p className="text-sm text-muted-foreground">Institution setup</p>
           <h1 className="text-3xl font-semibold">Academic structure</h1>
         </div>
-        <SessionMenu />
       </header>
       <Button asChild variant="outline" className="self-start">
         <a href="/admin">Back to institution dashboard</a>
@@ -158,50 +148,16 @@ export function AcademicCatalogDashboard({
         </AcademicQuery.Error>
         <AcademicQuery.Ready<CatalogData>>
           {(data) => (
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Create academic record</CardTitle>
-                  <CardDescription>
-                    Build the catalog in order. A program course must be
-                    approved before you can create its offering.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <Field>
-                    <FieldLabel htmlFor="catalog-resource">
-                      Record type
-                    </FieldLabel>
-                    <NativeSelect
-                      id="catalog-resource"
-                      value={resource}
-                      onChange={(event) =>
-                        setResource(event.target.value as CatalogResource)
-                      }
-                    >
-                      {CATALOG_RESOURCES.map((item) => (
-                        <NativeSelectOption key={item.id} value={item.id}>
-                          {item.label}
-                        </NativeSelectOption>
-                      ))}
-                    </NativeSelect>
-                  </Field>
-                  <Separator />
-                  <CatalogRecordForm
-                    key={`${selectedInstitution.id}-${resource}`}
-                    resource={resource}
-                    institutionId={selectedInstitution.id}
-                    data={data}
-                    onSaved={() =>
-                      setNotice(
-                        `${CATALOG_RESOURCES.find((item) => item.id === resource)?.label} saved. Related records refreshed.`,
-                      )
-                    }
-                  />
-                </CardContent>
-              </Card>
-              <CatalogProgressCard data={data} />
-            </div>
+            <CatalogResourceGallery
+              data={data}
+              institutionId={selectedInstitution.id}
+              initialResource={initialResource}
+              onSaved={(resource) =>
+                setNotice(
+                  `${CATALOG_RESOURCES.find((item) => item.id === resource)?.label} saved. Related records refreshed.`,
+                )
+              }
+            />
           )}
         </AcademicQuery.Ready>
       </AcademicQuery>
