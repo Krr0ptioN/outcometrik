@@ -20,7 +20,11 @@ import { AcademicQuery } from '../academic-query';
 import type { CatalogResource } from './api';
 import { CatalogResourceGallery } from './catalog-resource-gallery';
 import { CatalogResourceTable } from './catalog-resource-table';
-import { CATALOG_RESOURCES, type CatalogData } from './catalog-schema';
+import {
+  CATALOG_RESOURCES,
+  isCatalogResource,
+  type CatalogData,
+} from './catalog-schema';
 import { useAcademicCatalog } from './use-academic-catalog';
 
 /**
@@ -31,7 +35,7 @@ export function AcademicCatalogDashboard({
   resourcePage,
 }: {
   initialResource?: CatalogResource;
-  resourcePage?: CatalogResource;
+  resourcePage?: string;
 }) {
   const {
     session,
@@ -43,8 +47,10 @@ export function AcademicCatalogDashboard({
     setNotice,
     catalog,
   } = useAcademicCatalog();
+  const validResourcePage =
+    resourcePage && isCatalogResource(resourcePage) ? resourcePage : undefined;
   const pageDefinition = CATALOG_RESOURCES.find(
-    (item) => item.id === resourcePage,
+    (item) => item.id === validResourcePage,
   );
 
   if (session.isPending) {
@@ -93,13 +99,27 @@ export function AcademicCatalogDashboard({
       </main>
     );
   }
+  if (resourcePage && !validResourcePage) {
+    return (
+      <main className="mx-auto max-w-3xl p-8">
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>Catalog entity not found</EmptyTitle>
+            <EmptyDescription>
+              <a href="/admin/academic">Return to the academic catalog</a>
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto flex min-h-svh max-w-6xl flex-col gap-6 p-8">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-sm text-muted-foreground">Institution setup</p>
-          <h1 className="text-3xl font-semibold">
+          <h1 className="text-xl font-semibold tracking-tight">
             {pageDefinition
               ? `${pageDefinition.label} records`
               : 'Academic structure'}
@@ -107,8 +127,8 @@ export function AcademicCatalogDashboard({
         </div>
       </header>
       <Button asChild variant="outline" className="self-start">
-        <a href={resourcePage ? '/admin/academic' : '/admin'}>
-          {resourcePage
+        <a href={validResourcePage ? '/admin/academic' : '/admin'}>
+          {validResourcePage
             ? 'Back to academic catalog'
             : 'Back to institution dashboard'}
         </a>
@@ -162,9 +182,9 @@ export function AcademicCatalogDashboard({
         </AcademicQuery.Error>
         <AcademicQuery.Ready<CatalogData>>
           {(data) =>
-            resourcePage ? (
+            validResourcePage ? (
               <CatalogResourceTable
-                resource={resourcePage}
+                resource={validResourcePage}
                 data={data}
                 institutionId={selectedInstitution.id}
                 onSaved={(resource) =>

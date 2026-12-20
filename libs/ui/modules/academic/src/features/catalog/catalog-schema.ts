@@ -58,28 +58,28 @@ export const CATALOG_RESOURCES: CatalogResourceDefinition[] = [
 
 export const CATALOG_RESOURCE_COLUMNS: Record<
   CatalogResource,
-  { key: string; label: string }[]
+  { key: string; label: string; numeric?: boolean; monospace?: boolean }[]
 > = {
   departments: [
-    { key: 'code', label: 'Code' },
+    { key: 'code', label: 'Code', monospace: true },
     { key: 'name', label: 'Department' },
   ],
   programs: [
-    { key: 'code', label: 'Code' },
+    { key: 'code', label: 'Code', monospace: true },
     { key: 'title', label: 'Program' },
     { key: 'status', label: 'Status' },
   ],
   terms: [
-    { key: 'year', label: 'Year' },
+    { key: 'year', label: 'Year', numeric: true },
     { key: 'season', label: 'Season' },
     { key: 'starts_at', label: 'Starts' },
     { key: 'ends_at', label: 'Ends' },
   ],
   courses: [
-    { key: 'code', label: 'Course code' },
+    { key: 'code', label: 'Course code', monospace: true },
     { key: 'title', label: 'Course' },
-    { key: 'credits', label: 'Credits' },
-    { key: 'ects', label: 'ECTS' },
+    { key: 'credits', label: 'Credits', numeric: true },
+    { key: 'ects', label: 'ECTS', numeric: true },
     { key: 'active', label: 'Active' },
   ],
   'program-courses': [
@@ -97,22 +97,22 @@ export const CATALOG_RESOURCE_COLUMNS: Record<
     { key: 'status', label: 'Status' },
   ],
   'program-memberships': [
-    { key: 'student_number', label: 'Student number' },
-    { key: 'user', label: 'Account ID' },
+    { key: 'student_number', label: 'Student number', monospace: true },
+    { key: 'user', label: 'Account ID', monospace: true },
     { key: 'program', label: 'Program' },
     { key: 'admitted_term', label: 'Admitted term' },
     { key: 'status', label: 'Status' },
   ],
   'instructor-assignments': [
-    { key: 'user', label: 'Account ID' },
+    { key: 'user', label: 'Account ID', monospace: true },
     { key: 'offering', label: 'Offering' },
     { key: 'assignment_role', label: 'Assignment' },
   ],
   enrollments: [
-    { key: 'student', label: 'Account ID' },
+    { key: 'student', label: 'Account ID', monospace: true },
     { key: 'offering', label: 'Offering' },
     { key: 'status', label: 'Status' },
-    { key: 'attempt_number', label: 'Attempt' },
+    { key: 'attempt_number', label: 'Attempt', numeric: true },
   ],
 };
 

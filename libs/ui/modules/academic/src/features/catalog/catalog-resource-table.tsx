@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react';
 import {
-  Badge,
   Button,
   DataTable,
   DataTableBody,
@@ -30,6 +29,19 @@ import {
   recordLabel,
   type CatalogData,
 } from './catalog-schema';
+
+function statusTone(value: string) {
+  if (['active', 'approved', 'completed', 'enrolled'].includes(value)) {
+    return 'bg-[var(--status-success-fg)]';
+  }
+  if (['proposed', 'pending'].includes(value)) {
+    return 'bg-[var(--status-warn-fg)]';
+  }
+  if (['withdrawn', 'incomplete', 'inactive'].includes(value)) {
+    return 'bg-[var(--status-danger-fg)]';
+  }
+  return 'bg-muted-foreground';
+}
 
 function cellText(
   resource: CatalogResource,
@@ -103,7 +115,7 @@ export function CatalogResourceTable({
   return (
     <Dialog open={createOpen} onOpenChange={setCreateOpen}>
       <DataTable
-        density="comfortable"
+        density="compact"
         search={search}
         onSearchChange={setSearch}
         page={page}
@@ -113,7 +125,7 @@ export function CatalogResourceTable({
       >
         <DataTableToolbar>
           <div>
-            <h2 className="text-base font-semibold tracking-tight">
+            <h2 className="text-sm font-semibold tracking-tight">
               {definition?.label} records
             </h2>
             <p className="text-xs text-muted-foreground">
@@ -138,7 +150,9 @@ export function CatalogResourceTable({
             <DataTableHeader>
               <DataTableRow interactive={false}>
                 {columns.map((column) => (
-                  <DataTableHead key={column.key}>{column.label}</DataTableHead>
+                  <DataTableHead key={column.key} numeric={column.numeric}>
+                    {column.label}
+                  </DataTableHead>
                 ))}
               </DataTableRow>
             </DataTableHeader>
@@ -155,9 +169,24 @@ export function CatalogResourceTable({
                     {columns.map((column) => {
                       const value = cellText(resource, column.key, row, data);
                       return (
-                        <DataTableCell key={column.key}>
-                          {column.key === 'status' ? (
-                            <Badge variant="outline">{value}</Badge>
+                        <DataTableCell
+                          key={column.key}
+                          numeric={column.numeric}
+                          className={
+                            column.numeric || column.monospace
+                              ? 'font-mono text-xs tabular-nums'
+                              : undefined
+                          }
+                        >
+                          {column.key === 'status' ||
+                          column.key === 'active' ? (
+                            <span className="inline-flex items-center gap-2 text-xs">
+                              <span
+                                aria-hidden="true"
+                                className={`size-1.5 rounded-full ${statusTone(value.toLowerCase())}`}
+                              />
+                              {value}
+                            </span>
                           ) : (
                             value
                           )}
