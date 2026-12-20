@@ -7,9 +7,9 @@ from threading import Barrier, Event
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import close_old_connections, connection, transaction
+from gradebook.services import GradeBatchService, GradeService, GradeVersionConflict
 
 from academic.models import Grade, GradeBatch
-from academic.services.grades import GradeBatchService, GradeService, GradeVersionConflict
 from academic.tests import enter, release
 
 pytest_plugins = ("academic.tests",)

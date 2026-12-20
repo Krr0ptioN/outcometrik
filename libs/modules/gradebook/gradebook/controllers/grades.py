@@ -1,11 +1,19 @@
+from access.http import (
+    DefaultApiPagination,
+    controller,
+    get,
+    patch,
+    post,
+    scoped_permission,
+    validate_payload,
+)
+from catalog.models import CourseOffering
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from ..decorators import controller, get, patch, post, scoped_permission, validate_payload
-from ..models import CourseOffering
-from ..serializers import (
+from gradebook.serializers import (
     GradeBatchSerializer,
     GradeBulkSaveSerializer,
     GradeHistorySerializer,
@@ -15,14 +23,13 @@ from ..serializers import (
     GradeUpdateSerializer,
     GradeWriteSerializer,
 )
-from ..services import academic_service_provider
-from ..services.grade_import import GradeImportConflict, GradeImportService
-from ..services.grades import (
+from gradebook.services import (
     GradeBatchService,
+    GradeImportConflict,
+    GradeImportService,
     GradeService,
     GradeVersionConflict,
 )
-from .base import AcademicPagination
 
 
 @controller("grades", basename="grade")
@@ -35,7 +42,7 @@ class GradeController(
 
     serializer_class = GradeSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = AcademicPagination
+    pagination_class = DefaultApiPagination
     http_method_names = ["get", "post", "patch", "head", "options"]
 
     def __init__(
@@ -45,10 +52,8 @@ class GradeController(
         **kwargs,
     ):
         super().__init__(**kwargs)
-        self.service = service or academic_service_provider.provide(GradeService)
-        self.import_service = import_service or academic_service_provider.provide(
-            GradeImportService
-        )
+        self.service = service or GradeService()
+        self.import_service = import_service or GradeImportService()
 
     def get_queryset(self):
         filters = dict(self.request.query_params.items())
@@ -204,12 +209,12 @@ class GradeBatchController(
 
     serializer_class = GradeBatchSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = AcademicPagination
+    pagination_class = DefaultApiPagination
     http_method_names = ["get", "post", "head", "options"]
 
     def __init__(self, service: GradeBatchService | None = None, **kwargs):
         super().__init__(**kwargs)
-        self.service = service or academic_service_provider.provide(GradeBatchService)
+        self.service = service or GradeBatchService()
 
     def get_queryset(self):
         filters = dict(self.request.query_params.items())

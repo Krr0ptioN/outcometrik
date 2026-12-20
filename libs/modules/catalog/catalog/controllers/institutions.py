@@ -1,34 +1,32 @@
-from catalog.services import ProgramCourseService
+from access.http import DefaultApiPagination, controller, get, patch, post, put, scoped_permission
+from access.policy import AuthorizationService
 from rest_framework import mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 
-from ..decorators import controller, get, patch, post, put, scoped_permission
-from ..serializers import ProgramCourseSerializer
-from ..services import academic_service_provider
-from .base import AcademicPagination
+from catalog.serializers import InstitutionSerializer
+from catalog.services import InstitutionService
 
 
-@controller("program-courses", basename="program-course")
-class ProgramCourseController(
+@controller("institutions", basename="institution")
+class InstitutionController(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
     mixins.UpdateModelMixin,
     viewsets.GenericViewSet,
 ):
-    """Controller for program-course associations with explicit constructor injection and guard protection."""
+    """Controller for institutions with explicit constructor injection and guard protection."""
 
-    serializer_class = ProgramCourseSerializer
+    serializer_class = InstitutionSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = AcademicPagination
+    pagination_class = DefaultApiPagination
 
-    def __init__(self, service: ProgramCourseService | None = None, **kwargs):
+    def __init__(self, service: InstitutionService | None = None, **kwargs):
         super().__init__(**kwargs)
-        self.service = service or academic_service_provider.provide(ProgramCourseService)
+        self.service = service or InstitutionService(AuthorizationService())
 
     def get_queryset(self):
-        filters = dict(self.request.query_params.items())
-        return self.service.get_queryset(actor=self.request.user, **filters)
+        return self.service.get_queryset(actor=self.request.user)
 
     @get()
     def list(self, request, *args, **kwargs):
@@ -39,31 +37,16 @@ class ProgramCourseController(
         return super().retrieve(request, *args, **kwargs)
 
     @post(
-        permission_classes=[
-            IsAuthenticated,
-            scoped_permission("program.manage", scope_field="program"),
-        ]
+        permission_classes=[IsAuthenticated, scoped_permission("access.manage", scope_field="name")]
     )
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
 
-    @put(
-        "{id}",
-        permission_classes=[
-            IsAuthenticated,
-            scoped_permission("program.manage", scope_field="program"),
-        ],
-    )
+    @put("{id}", permission_classes=[IsAuthenticated, scoped_permission("access.manage")])
     def update(self, request, *args, **kwargs):
         return super().update(request, *args, **kwargs)
 
-    @patch(
-        "{id}",
-        permission_classes=[
-            IsAuthenticated,
-            scoped_permission("program.manage", scope_field="program"),
-        ],
-    )
+    @patch("{id}", permission_classes=[IsAuthenticated, scoped_permission("access.manage")])
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 

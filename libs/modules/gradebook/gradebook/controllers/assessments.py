@@ -1,10 +1,9 @@
+from access.http import DefaultApiPagination, controller, get
 from rest_framework import mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 
-from ..decorators import controller, get
-from ..serializers import AssessmentSerializer
-from ..services import AssessmentService, academic_service_provider
-from .base import AcademicPagination
+from gradebook.serializers import AssessmentSerializer
+from gradebook.services import AssessmentService
 
 
 @controller("assessments", basename="assessment")
@@ -17,12 +16,12 @@ class AssessmentController(
 
     serializer_class = AssessmentSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = AcademicPagination
+    pagination_class = DefaultApiPagination
     http_method_names = ["get", "head", "options"]
 
     def __init__(self, service: AssessmentService | None = None, **kwargs):
         super().__init__(**kwargs)
-        self.service = service or academic_service_provider.provide(AssessmentService)
+        self.service = service or AssessmentService()
 
     def get_queryset(self):
         filters = dict(self.request.query_params.items())

@@ -24,7 +24,7 @@ from academic.models import (
     ProgramCourse,
     ProgramMembership,
 )
-from academic.services.workspaces import WorkspaceService
+from academic.services import WorkspaceService
 
 
 def grant_role(user, scope_id, role_slug):

@@ -5,6 +5,7 @@ description = "Academic scoring bounded context contracts"
 requires-python = ">=3.13"
 dependencies = [
   "Django>=5.2,<6",
+  "djangorestframework>=3.16,<4",
   "outcometrik-access",
   "outcometrik-catalog",
   "outcometrik-curriculum",

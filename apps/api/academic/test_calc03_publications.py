@@ -5,12 +5,15 @@ from unittest.mock import patch
 import pytest
 from access.models import AuditEvent, Role, RoleAssignment, Scope
 from catalog.services import InstructorAssignmentService
+from curriculum.services import SyllabusService
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db.models import ProtectedError
+from gradebook.services import EnrollmentService, GradeBatchService, GradeService
 from rest_framework.test import APIClient
+from scoring.controllers.publications import PublicationController
+from scoring.services import CalculationService, PublicationService
 
-from academic.controllers.publications import PublicationController
 from academic.models import (
     AcademicTerm,
     Assessment,
@@ -29,15 +32,7 @@ from academic.models import (
     Publication,
     SyllabusAssessment,
 )
-from academic.services import (
-    CalculationService,
-    EnrollmentService,
-    GradeBatchService,
-    GradeService,
-    PublicationService,
-    SyllabusService,
-    academic_service_provider,
-)
+from academic.services import academic_service_provider
 
 
 def _client(user):

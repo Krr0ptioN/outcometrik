@@ -1,30 +1,29 @@
-from catalog.services import DepartmentService
+from access.http import DefaultApiPagination, controller, get, patch, post, put, scoped_permission
+from access.policy import AuthorizationService
 from rest_framework import mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 
-from ..decorators import controller, get, patch, post, put, scoped_permission
-from ..serializers import DepartmentSerializer
-from ..services import academic_service_provider
-from .base import AcademicPagination
+from catalog.serializers import AcademicTermSerializer
+from catalog.services import AcademicTermService
 
 
-@controller("departments", basename="department")
-class DepartmentController(
+@controller("terms", basename="term")
+class AcademicTermController(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
     mixins.UpdateModelMixin,
     viewsets.GenericViewSet,
 ):
-    """Controller for departments with explicit constructor injection and guard protection."""
+    """Controller for academic terms with explicit constructor injection and guard protection."""
 
-    serializer_class = DepartmentSerializer
+    serializer_class = AcademicTermSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = AcademicPagination
+    pagination_class = DefaultApiPagination
 
-    def __init__(self, service: DepartmentService | None = None, **kwargs):
+    def __init__(self, service: AcademicTermService | None = None, **kwargs):
         super().__init__(**kwargs)
-        self.service = service or academic_service_provider.provide(DepartmentService)
+        self.service = service or AcademicTermService(AuthorizationService())
 
     def get_queryset(self):
         return self.service.get_queryset(actor=self.request.user)

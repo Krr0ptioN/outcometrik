@@ -2,6 +2,8 @@ import uuid
 
 import pytest
 from access.models import AuditEvent, Role, RoleAssignment, Scope
+from curriculum.controllers.policy_decisions import PolicyDecisionController
+from curriculum.services import PolicyDecisionService
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import call_command
@@ -11,9 +13,8 @@ from django.db.models import ProtectedError
 from rest_framework.test import APIClient
 
 from academic import policy
-from academic.controllers.policy_decisions import PolicyDecisionController
 from academic.models import Department, Institution, PolicyDecision, Program
-from academic.services import PolicyDecisionService, academic_service_provider
+from academic.services import academic_service_provider
 
 URL = "/api/v1/policy-decisions/"
 QUESTIONS_URL = f"{URL}questions/"

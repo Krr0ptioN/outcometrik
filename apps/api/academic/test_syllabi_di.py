@@ -5,14 +5,16 @@ import pytest
 from access.models import Role, RoleAssignment, Scope
 from access.policy import AuthorizationService
 from catalog.services import InstructorAssignmentService
+from curriculum.controllers.syllabi import SyllabusController
+from curriculum.services import SyllabusService
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from gradebook.controllers.assessments import AssessmentController
+from gradebook.services import AssessmentService
 from rest_framework.test import APIClient
 from wireup.integration.django import get_app_container
 from wireup.ioc.container.async_container import async_container_force_sync_scope
 
-from academic.controllers.assessments import AssessmentController
-from academic.controllers.syllabi import SyllabusController
 from academic.models import (
     AcademicTerm,
     Assessment,
@@ -26,8 +28,6 @@ from academic.models import (
     Syllabus,
     SyllabusAssessment,
 )
-from academic.services.assessments import AssessmentService
-from academic.services.syllabi import SyllabusService
 
 
 @pytest.fixture

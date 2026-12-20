@@ -3,7 +3,7 @@
 from .outcome_validation import ProgramOutcomeSetValidator
 from .outcomes import ProgramOutcomeService, ProgramOutcomeSetService
 from .policy_decisions import PolicyDecisionConflict, PolicyDecisionService
-from .syllabi import SyllabusService
+from .syllabi import SyllabusService, official_syllabus_for
 from .syllabus_validation import SyllabusMappingVersionConflict, SyllabusValidator
 
 __all__ = [
@@ -15,4 +15,5 @@ __all__ = [
     "SyllabusMappingVersionConflict",
     "SyllabusService",
     "SyllabusValidator",
+    "official_syllabus_for",
 ]

@@ -11,6 +11,7 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import Client
+from scoring.services import CalculationService, CohortAnalyticsService
 
 from academic.models import (
     CalculationRun,
@@ -28,7 +29,6 @@ from academic.models import (
     Publication,
     Syllabus,
 )
-from academic.services import CalculationService, CohortAnalyticsService
 
 User = get_user_model()
 

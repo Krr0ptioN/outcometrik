@@ -1,34 +1,32 @@
-from catalog.services import ProgramMembershipService
+from access.http import DefaultApiPagination, controller, get, patch, post, put, scoped_permission
+from access.policy import AuthorizationService
 from rest_framework import mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 
-from ..decorators import controller, get, patch, post, put, scoped_permission
-from ..serializers import ProgramMembershipSerializer
-from ..services import academic_service_provider
-from .base import AcademicPagination
+from catalog.serializers import DepartmentSerializer
+from catalog.services import DepartmentService
 
 
-@controller("program-memberships", basename="program-membership")
-class ProgramMembershipController(
+@controller("departments", basename="department")
+class DepartmentController(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
     mixins.UpdateModelMixin,
     viewsets.GenericViewSet,
 ):
-    """Controller for program memberships with explicit constructor injection and guard protection."""
+    """Controller for departments with explicit constructor injection and guard protection."""
 
-    serializer_class = ProgramMembershipSerializer
+    serializer_class = DepartmentSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = AcademicPagination
+    pagination_class = DefaultApiPagination
 
-    def __init__(self, service: ProgramMembershipService | None = None, **kwargs):
+    def __init__(self, service: DepartmentService | None = None, **kwargs):
         super().__init__(**kwargs)
-        self.service = service or academic_service_provider.provide(ProgramMembershipService)
+        self.service = service or DepartmentService(AuthorizationService())
 
     def get_queryset(self):
-        filters = dict(self.request.query_params.items())
-        return self.service.get_queryset(actor=self.request.user, **filters)
+        return self.service.get_queryset(actor=self.request.user)
 
     @get()
     def list(self, request, *args, **kwargs):
@@ -41,7 +39,7 @@ class ProgramMembershipController(
     @post(
         permission_classes=[
             IsAuthenticated,
-            scoped_permission("program.manage", scope_field="program"),
+            scoped_permission("access.manage", scope_field="institution"),
         ]
     )
     def create(self, request, *args, **kwargs):
@@ -51,7 +49,7 @@ class ProgramMembershipController(
         "{id}",
         permission_classes=[
             IsAuthenticated,
-            scoped_permission("program.manage", scope_field="program"),
+            scoped_permission("access.manage", scope_field="institution"),
         ],
     )
     def update(self, request, *args, **kwargs):
@@ -61,7 +59,7 @@ class ProgramMembershipController(
         "{id}",
         permission_classes=[
             IsAuthenticated,
-            scoped_permission("program.manage", scope_field="program"),
+            scoped_permission("access.manage", scope_field="institution"),
         ],
     )
     def partial_update(self, request, *args, **kwargs):

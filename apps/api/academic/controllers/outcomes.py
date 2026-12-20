@@ -1,3 +1,9 @@
+from curriculum.serializers import (
+    ProgramOutcomeSerializer,
+    ProgramOutcomeSetActivateSerializer,
+    ProgramOutcomeSetSerializer,
+)
+from curriculum.services import ProgramOutcomeService, ProgramOutcomeSetService
 from rest_framework import mixins, status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -11,16 +17,7 @@ from ..decorators import (
     validate_payload,
 )
 from ..models import ProgramOutcomeSet
-from ..serializers import (
-    ProgramOutcomeSerializer,
-    ProgramOutcomeSetActivateSerializer,
-    ProgramOutcomeSetSerializer,
-)
-from ..services import (
-    ProgramOutcomeService,
-    ProgramOutcomeSetService,
-    academic_service_provider,
-)
+from ..services import academic_service_provider
 from .base import AcademicPagination
 
 

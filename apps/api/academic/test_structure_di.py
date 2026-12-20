@@ -1,6 +1,10 @@
 import pytest
 from access.models import Role, RoleAssignment, Scope
 from access.policy import AuthorizationService
+from catalog.controllers.courses import CourseController
+from catalog.controllers.departments import DepartmentController
+from catalog.controllers.institutions import InstitutionController
+from catalog.controllers.terms import AcademicTermController
 from catalog.services import (
     AcademicTermService,
     CourseService,
@@ -12,10 +16,6 @@ from django.core.exceptions import ValidationError
 from wireup.integration.django import get_app_container
 from wireup.ioc.container.async_container import async_container_force_sync_scope
 
-from academic.controllers.courses import CourseController
-from academic.controllers.departments import DepartmentController
-from academic.controllers.institutions import InstitutionController
-from academic.controllers.terms import AcademicTermController
 from academic.models import AcademicTerm, Course, Department, Institution
 
 

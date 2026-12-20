@@ -1,19 +1,26 @@
+from access.http import (
+    DefaultApiPagination,
+    controller,
+    get,
+    post,
+    scoped_permission,
+    validate_payload,
+)
+from curriculum.models import ProgramOutcome
 from django.conf import settings
 from django.db.models import Q
 from rest_framework import mixins, status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from ..decorators import controller, get, post, scoped_permission, validate_payload
-from ..models import ProgramOutcome, Publication
-from ..serializers import (
+from scoring.models import Publication
+from scoring.serializers import (
     OutcomeScoreSerializer,
     PublicationCreateSerializer,
     PublicationSerializer,
 )
-from ..services import PublicationConflict, PublicationService, academic_service_provider
-from ..services.student_profile import build_student_po_profile
-from .base import AcademicPagination
+from scoring.services import PublicationConflict, PublicationService
+from scoring.services.student_profile import build_student_po_profile
 
 
 @controller("publications", basename="publication")
@@ -26,12 +33,12 @@ class PublicationController(
 
     serializer_class = PublicationSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = AcademicPagination
+    pagination_class = DefaultApiPagination
     http_method_names = ["get", "post", "head", "options"]
 
     def __init__(self, service: PublicationService | None = None, **kwargs):
         super().__init__(**kwargs)
-        self.service = service or academic_service_provider.provide(PublicationService)
+        self.service = service or PublicationService()
 
     def get_queryset(self):
         filters = dict(self.request.query_params.items())

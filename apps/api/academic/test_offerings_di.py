@@ -1,14 +1,15 @@
 import pytest
 from access.models import Role, RoleAssignment, Scope
 from access.policy import AuthorizationService
+from catalog.controllers.instructor_assignments import InstructorAssignmentController
 from catalog.services import CourseOfferingService, InstructorAssignmentService
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from gradebook.controllers.enrollments import EnrollmentController
+from gradebook.services import EnrollmentService
 from wireup.integration.django import get_app_container
 from wireup.ioc.container.async_container import async_container_force_sync_scope
 
-from academic.controllers.enrollments import EnrollmentController
-from academic.controllers.instructor_assignments import InstructorAssignmentController
 from academic.controllers.offerings import CourseOfferingController
 from academic.models import (
     AcademicTerm,
@@ -22,7 +23,6 @@ from academic.models import (
     ProgramCourse,
     ProgramMembership,
 )
-from academic.services.enrollments import EnrollmentService
 
 
 @pytest.fixture

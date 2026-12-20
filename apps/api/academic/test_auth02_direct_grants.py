@@ -7,6 +7,7 @@ from access.services import assign, revoke
 from catalog.services import CourseOfferingService
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
+from gradebook.services import EnrollmentService, GradeBatchService, GradeService
 from rest_framework.test import APIClient
 from wireup.integration.django import get_app_container
 from wireup.ioc.container.async_container import async_container_force_sync_scope
@@ -24,8 +25,7 @@ from academic.models import (
     ProgramCourse,
     ProgramMembership,
 )
-from academic.services import EnrollmentService, WorkspaceService
-from academic.services.grades import GradeBatchService, GradeService
+from academic.services import WorkspaceService
 
 pytestmark = pytest.mark.django_db
 

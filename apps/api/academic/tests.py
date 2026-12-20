@@ -4,10 +4,17 @@ from decimal import Decimal
 import pytest
 from access.models import RoleAssignment
 from catalog.services import CourseOfferingService, InstructorAssignmentService
+from curriculum.services import ProgramOutcomeSetService, SyllabusService, official_syllabus_for
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db.models import ProtectedError
 from django.utils import timezone
+from gradebook.services import (
+    EnrollmentService,
+    GradeBatchService,
+    GradeService,
+    GradeVersionConflict,
+)
 from rest_framework.test import APIClient
 
 from academic import selectors
@@ -28,11 +35,6 @@ from academic.models import (
     ProgramOutcome,
     ProgramOutcomeSet,
 )
-from academic.services import (
-    EnrollmentService,
-    SyllabusService,
-)
-from academic.services.grades import GradeBatchService, GradeService, GradeVersionConflict
 
 pytestmark = pytest.mark.django_db
 User = get_user_model()
@@ -822,8 +824,6 @@ def test_only_one_draft_and_one_official_version(world):
 
 
 def test_po_sets_authorization_approval_and_official_selection(world):
-    from academic.services.syllabi import official_syllabus_for
-
     offering = make_offering(world)
     teacher = make_teacher(world, offering)
     coordinator = make_coordinator(world)
@@ -885,8 +885,6 @@ def test_po_sets_authorization_approval_and_official_selection(world):
 
 
 def test_official_syllabus_requires_current_active_set(world):
-    from academic.services.po_sets import ProgramOutcomeSetService
-    from academic.services.syllabi import official_syllabus_for
 
     offering = make_offering(world)
     teacher = make_teacher(world, offering)

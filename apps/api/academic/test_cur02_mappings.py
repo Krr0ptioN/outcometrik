@@ -4,6 +4,7 @@ from decimal import Decimal
 import pytest
 from access.models import Role, RoleAssignment, Scope
 from catalog.services import InstructorAssignmentService
+from curriculum.services import SyllabusMappingVersionConflict, SyllabusService
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
@@ -21,8 +22,6 @@ from academic.models import (
     ProgramOutcomeSet,
     SyllabusAssessment,
 )
-from academic.services.syllabi import SyllabusService
-from academic.services.syllabus_validation import SyllabusMappingVersionConflict
 
 
 @pytest.fixture

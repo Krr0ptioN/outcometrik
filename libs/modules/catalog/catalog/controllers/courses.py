@@ -1,30 +1,29 @@
-from catalog.services import InstitutionService
+from access.http import DefaultApiPagination, controller, get, patch, post, put, scoped_permission
+from access.policy import AuthorizationService
 from rest_framework import mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 
-from ..decorators import controller, get, patch, post, put, scoped_permission
-from ..serializers import InstitutionSerializer
-from ..services import academic_service_provider
-from .base import AcademicPagination
+from catalog.serializers import CourseSerializer
+from catalog.services import CourseService
 
 
-@controller("institutions", basename="institution")
-class InstitutionController(
+@controller("courses", basename="course")
+class CourseController(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
     mixins.UpdateModelMixin,
     viewsets.GenericViewSet,
 ):
-    """Controller for institutions with explicit constructor injection and guard protection."""
+    """Controller for courses with explicit constructor injection and guard protection."""
 
-    serializer_class = InstitutionSerializer
+    serializer_class = CourseSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = AcademicPagination
+    pagination_class = DefaultApiPagination
 
-    def __init__(self, service: InstitutionService | None = None, **kwargs):
+    def __init__(self, service: CourseService | None = None, **kwargs):
         super().__init__(**kwargs)
-        self.service = service or academic_service_provider.provide(InstitutionService)
+        self.service = service or CourseService(AuthorizationService())
 
     def get_queryset(self):
         return self.service.get_queryset(actor=self.request.user)
@@ -38,16 +37,31 @@ class InstitutionController(
         return super().retrieve(request, *args, **kwargs)
 
     @post(
-        permission_classes=[IsAuthenticated, scoped_permission("access.manage", scope_field="name")]
+        permission_classes=[
+            IsAuthenticated,
+            scoped_permission("access.manage", scope_field="home_department.institution"),
+        ]
     )
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
 
-    @put("{id}", permission_classes=[IsAuthenticated, scoped_permission("access.manage")])
+    @put(
+        "{id}",
+        permission_classes=[
+            IsAuthenticated,
+            scoped_permission("access.manage", scope_field="home_department.institution"),
+        ],
+    )
     def update(self, request, *args, **kwargs):
         return super().update(request, *args, **kwargs)
 
-    @patch("{id}", permission_classes=[IsAuthenticated, scoped_permission("access.manage")])
+    @patch(
+        "{id}",
+        permission_classes=[
+            IsAuthenticated,
+            scoped_permission("access.manage", scope_field="home_department.institution"),
+        ],
+    )
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 

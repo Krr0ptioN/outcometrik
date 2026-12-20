@@ -3,6 +3,14 @@ from decimal import Decimal
 import pytest
 from access.models import AuditEvent, RoleAssignment, Scope
 from django.contrib.auth import get_user_model
+from gradebook.services import (
+    MAX_CSV_BYTES,
+    MAX_CSV_ROWS,
+    GradeBatchService,
+    compute_csv_checksum,
+    escape_csv_formula,
+    sanitize_filename,
+)
 from rest_framework.test import APIClient
 
 from academic.models import (
@@ -21,14 +29,6 @@ from academic.models import (
     ProgramCourse,
     ProgramMembership,
 )
-from academic.services.grade_import import (
-    MAX_CSV_BYTES,
-    MAX_CSV_ROWS,
-    compute_csv_checksum,
-    escape_csv_formula,
-    sanitize_filename,
-)
-from academic.services.grades import GradeBatchService
 
 
 def _grant_role(user, scope_id, role_slug):

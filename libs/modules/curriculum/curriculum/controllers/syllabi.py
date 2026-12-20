@@ -1,8 +1,5 @@
-from rest_framework import mixins, status, viewsets
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-
-from ..decorators import (
+from access.http import (
+    DefaultApiPagination,
     controller,
     delete,
     get,
@@ -11,7 +8,11 @@ from ..decorators import (
     scoped_permission,
     validate_payload,
 )
-from ..serializers import (
+from rest_framework import mixins, status, viewsets
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from curriculum.serializers import (
     AssessmentLOMappingSerializer,
     AssessmentLOMatrixReplaceSerializer,
     CoursePOContributionSerializer,
@@ -22,12 +23,7 @@ from ..serializers import (
     SyllabusCreateSerializer,
     SyllabusSerializer,
 )
-from ..services import (
-    SyllabusMappingVersionConflict,
-    SyllabusService,
-    academic_service_provider,
-)
-from .base import AcademicPagination
+from curriculum.services import SyllabusMappingVersionConflict, SyllabusService
 
 
 @controller("syllabi", basename="syllabus")
@@ -41,11 +37,11 @@ class SyllabusController(
 
     serializer_class = SyllabusSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = AcademicPagination
+    pagination_class = DefaultApiPagination
 
     def __init__(self, service: SyllabusService | None = None, **kwargs):
         super().__init__(**kwargs)
-        self.service = service or academic_service_provider.provide(SyllabusService)
+        self.service = service or SyllabusService()
 
     def get_queryset(self):
         filters = dict(self.request.query_params.items())

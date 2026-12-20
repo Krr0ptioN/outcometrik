@@ -4,6 +4,7 @@ from decimal import Decimal
 import pytest
 from access.models import RoleAssignment
 from catalog.services import CourseOfferingService, InstructorAssignmentService
+from curriculum.services import ProgramOutcomeSetService, SyllabusService
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from rest_framework.test import APIClient
@@ -20,10 +21,6 @@ from academic.models import (
     ProgramOutcome,
     ProgramOutcomeSet,
     Syllabus,
-)
-from academic.services import (
-    ProgramOutcomeSetService,
-    SyllabusService,
 )
 
 pytestmark = pytest.mark.django_db

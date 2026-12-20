@@ -2,6 +2,7 @@ import datetime as dt
 
 import pytest
 from access.models import RoleAssignment
+from curriculum.services import ProgramOutcomeService, ProgramOutcomeSetService
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db.models import ProtectedError
@@ -15,7 +16,6 @@ from academic.models import (
     ProgramOutcome,
     ProgramOutcomeSet,
 )
-from academic.services import ProgramOutcomeService, ProgramOutcomeSetService
 
 pytestmark = pytest.mark.django_db
 User = get_user_model()

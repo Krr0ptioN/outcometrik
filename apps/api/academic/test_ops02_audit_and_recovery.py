@@ -21,9 +21,11 @@ from access.audit import (
 )
 from access.models import AuditEvent, Capability, Role, RoleAssignment, Scope
 from access.services import assign, revoke
+from curriculum.services import ProgramOutcomeSetService, SyllabusService
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, connection, transaction
+from gradebook.services import GradeBatchService, GradeService, GradeVersionConflict
 from rest_framework.test import APIClient
 from scoring.services.calculations import CalculationService
 from scoring.services.publications import PublicationService
@@ -45,9 +47,6 @@ from academic.models import (
     Publication,
     SyllabusAssessment,
 )
-from academic.services.grades import GradeBatchService, GradeService, GradeVersionConflict
-from academic.services.outcomes import ProgramOutcomeSetService
-from academic.services.syllabi import SyllabusService
 from config.telemetry import JsonTraceFormatter
 
 User = get_user_model()

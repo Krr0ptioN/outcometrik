@@ -699,12 +699,14 @@ version = "0.1.0"
 source = { editable = "../../libs/modules/catalog" }
 dependencies = [
     { name = "django" },
+    { name = "djangorestframework" },
     { name = "outcometrik-access" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=5.2,<6" },
+    { name = "djangorestframework", specifier = ">=3.16,<4" },
     { name = "outcometrik-access", editable = "../../libs/modules/access" },
 ]
 
@@ -714,6 +716,7 @@ version = "0.1.0"
 source = { editable = "../../libs/modules/curriculum" }
 dependencies = [
     { name = "django" },
+    { name = "djangorestframework" },
     { name = "outcometrik-access" },
     { name = "outcometrik-catalog" },
 ]
@@ -721,6 +724,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=5.2,<6" },
+    { name = "djangorestframework", specifier = ">=3.16,<4" },
     { name = "outcometrik-access", editable = "../../libs/modules/access" },
     { name = "outcometrik-catalog", editable = "../../libs/modules/catalog" },
 ]
@@ -731,6 +735,7 @@ version = "0.1.0"
 source = { editable = "../../libs/modules/gradebook" }
 dependencies = [
     { name = "django" },
+    { name = "djangorestframework" },
     { name = "outcometrik-access" },
     { name = "outcometrik-catalog" },
 ]
@@ -738,6 +743,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=5.2,<6" },
+    { name = "djangorestframework", specifier = ">=3.16,<4" },
     { name = "outcometrik-access", editable = "../../libs/modules/access" },
     { name = "outcometrik-catalog", editable = "../../libs/modules/catalog" },
 ]
@@ -763,6 +769,7 @@ version = "0.1.0"
 source = { editable = "../../libs/modules/scoring" }
 dependencies = [
     { name = "django" },
+    { name = "djangorestframework" },
     { name = "outcometrik-access" },
     { name = "outcometrik-catalog" },
     { name = "outcometrik-curriculum" },
@@ -772,6 +779,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=5.2,<6" },
+    { name = "djangorestframework", specifier = ">=3.16,<4" },
     { name = "outcometrik-access", editable = "../../libs/modules/access" },
     { name = "outcometrik-catalog", editable = "../../libs/modules/catalog" },
     { name = "outcometrik-curriculum", editable = "../../libs/modules/curriculum" },

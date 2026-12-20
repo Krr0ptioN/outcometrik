@@ -1,15 +1,21 @@
 import uuid
 
+from access.http import (
+    DefaultApiPagination,
+    controller,
+    get,
+    post,
+    scoped_permission,
+    validate_payload,
+)
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from ..decorators import controller, get, post, scoped_permission, validate_payload
-from ..policy import POLICY_DECISION_CAPABILITY
-from ..serializers import PolicyDecisionCreateSerializer, PolicyDecisionSerializer
-from ..services import PolicyDecisionConflict, PolicyDecisionService, academic_service_provider
-from .base import AcademicPagination
+from curriculum.policy import POLICY_DECISION_CAPABILITY
+from curriculum.serializers import PolicyDecisionCreateSerializer, PolicyDecisionSerializer
+from curriculum.services import PolicyDecisionConflict, PolicyDecisionService
 
 
 # Scope comes from `?program=` on reads and the `program` body field on writes.
@@ -34,12 +40,12 @@ class PolicyDecisionController(mixins.ListModelMixin, viewsets.GenericViewSet):
 
     serializer_class = PolicyDecisionSerializer
     permission_classes = [IsAuthenticated, _decision_permission]
-    pagination_class = AcademicPagination
+    pagination_class = DefaultApiPagination
     http_method_names = ["get", "post", "head", "options"]
 
     def __init__(self, service: PolicyDecisionService | None = None, **kwargs):
         super().__init__(**kwargs)
-        self.service = service or academic_service_provider.provide(PolicyDecisionService)
+        self.service = service or PolicyDecisionService()
 
     def get_queryset(self):
         params = self.request.query_params

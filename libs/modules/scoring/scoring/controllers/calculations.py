@@ -1,16 +1,22 @@
+from access.http import (
+    DefaultApiPagination,
+    controller,
+    get,
+    post,
+    scoped_permission,
+    validate_payload,
+)
 from rest_framework import mixins, status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from ..decorators import controller, get, post, scoped_permission, validate_payload
-from ..serializers import (
+from scoring.serializers import (
     CalculationRunSerializer,
     OfferingCalculationRunCreateSerializer,
     OutcomeScoreSerializer,
     ProgramCalculationRunCreateSerializer,
 )
-from ..services import CalculationService, academic_service_provider
-from .base import AcademicPagination
+from scoring.services import CalculationService
 
 
 @controller("calculation-runs", basename="calculation-run")
@@ -23,12 +29,12 @@ class CalculationRunController(
 
     serializer_class = CalculationRunSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = AcademicPagination
+    pagination_class = DefaultApiPagination
     http_method_names = ["get", "post", "head", "options"]
 
     def __init__(self, service: CalculationService | None = None, **kwargs):
         super().__init__(**kwargs)
-        self.service = service or academic_service_provider.provide(CalculationService)
+        self.service = service or CalculationService()
 
     def get_queryset(self):
         filters = dict(self.request.query_params.items())

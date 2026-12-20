@@ -30,14 +30,9 @@ from academic.models import (
     Publication,
     SyllabusAssessment,
 )
-from academic.services import (
-    CalculationService,
-    EnrollmentService,
-    GradeBatchService,
-    GradeService,
-    PublicationService,
-    SyllabusService,
-)
+from curriculum.services import SyllabusService
+from gradebook.services import EnrollmentService, GradeBatchService, GradeService
+from scoring.services import CalculationService, PublicationService
 
 from .services import ReportExportService
 

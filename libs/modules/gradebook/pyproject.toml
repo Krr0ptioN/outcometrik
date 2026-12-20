@@ -3,7 +3,7 @@ name = "outcometrik-gradebook"
 version = "0.1.0"
 description = "Academic gradebook bounded context contracts"
 requires-python = ">=3.13"
-dependencies = ["Django>=5.2,<6", "outcometrik-access", "outcometrik-catalog"]
+dependencies = ["Django>=5.2,<6", "djangorestframework>=3.16,<4", "outcometrik-access", "outcometrik-catalog"]
 
 [build-system]
 requires = ["hatchling>=1.27"]

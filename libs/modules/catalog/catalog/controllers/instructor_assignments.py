@@ -1,33 +1,33 @@
-from catalog.services import CourseService
+from access.http import DefaultApiPagination, controller, get, patch, post, scoped_permission
+from access.policy import AuthorizationService
 from rest_framework import mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 
-from ..decorators import controller, get, patch, post, put, scoped_permission
-from ..serializers import CourseSerializer
-from ..services import academic_service_provider
-from .base import AcademicPagination
+from catalog.serializers import InstructorAssignmentSerializer
+from catalog.services import InstructorAssignmentService
 
 
-@controller("courses", basename="course")
-class CourseController(
+@controller("instructor-assignments", basename="instructor-assignment")
+class InstructorAssignmentController(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
     mixins.UpdateModelMixin,
     viewsets.GenericViewSet,
 ):
-    """Controller for courses with explicit constructor injection and guard protection."""
+    """Controller for instructor assignments with constructor injection and guard protection."""
 
-    serializer_class = CourseSerializer
+    serializer_class = InstructorAssignmentSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = AcademicPagination
+    pagination_class = DefaultApiPagination
 
-    def __init__(self, service: CourseService | None = None, **kwargs):
+    def __init__(self, service: InstructorAssignmentService | None = None, **kwargs):
         super().__init__(**kwargs)
-        self.service = service or academic_service_provider.provide(CourseService)
+        self.service = service or InstructorAssignmentService(AuthorizationService())
 
     def get_queryset(self):
-        return self.service.get_queryset(actor=self.request.user)
+        filters = dict(self.request.query_params.items())
+        return self.service.get_queryset(actor=self.request.user, **filters)
 
     @get()
     def list(self, request, *args, **kwargs):
@@ -40,34 +40,27 @@ class CourseController(
     @post(
         permission_classes=[
             IsAuthenticated,
-            scoped_permission("access.manage", scope_field="home_department.institution"),
+            scoped_permission("access.manage", scope_field="offering"),
         ]
     )
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
 
-    @put(
-        "{id}",
-        permission_classes=[
-            IsAuthenticated,
-            scoped_permission("access.manage", scope_field="home_department.institution"),
-        ],
-    )
-    def update(self, request, *args, **kwargs):
-        return super().update(request, *args, **kwargs)
-
     @patch(
         "{id}",
         permission_classes=[
             IsAuthenticated,
-            scoped_permission("access.manage", scope_field="home_department.institution"),
+            scoped_permission("access.manage", scope_field="offering"),
         ],
     )
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 
     def perform_create(self, serializer):
-        serializer.instance = self.service.create(**serializer.validated_data)
+        serializer.instance = self.service.create(
+            actor=self.request.user,
+            **serializer.validated_data,
+        )
 
     def perform_update(self, serializer):
         serializer.instance = self.service.update(

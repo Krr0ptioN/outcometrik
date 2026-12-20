@@ -1,23 +1,25 @@
+from access.http import (
+    DefaultApiPagination,
+    controller,
+    get,
+    patch,
+    post,
+    scoped_permission,
+    validate_payload,
+)
+from catalog.models import CourseOffering
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from ..decorators import controller, get, patch, post, scoped_permission, validate_payload
-from ..models import CourseOffering
-from ..serializers import (
+from gradebook.serializers import (
     EnrollmentSerializer,
     EnrollmentStatusUpdateSerializer,
     RosterImportApplySerializer,
     RosterImportPreviewSerializer,
 )
-from ..services import (
-    EnrollmentService,
-    RosterImportConflict,
-    RosterImportService,
-    academic_service_provider,
-)
-from .base import AcademicPagination
+from gradebook.services import EnrollmentService, RosterImportConflict, RosterImportService
 
 
 @controller("enrollments", basename="enrollment")
@@ -32,7 +34,7 @@ class EnrollmentController(
 
     serializer_class = EnrollmentSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = AcademicPagination
+    pagination_class = DefaultApiPagination
 
     def __init__(
         self,
@@ -41,10 +43,8 @@ class EnrollmentController(
         **kwargs,
     ):
         super().__init__(**kwargs)
-        self.service = service or academic_service_provider.provide(EnrollmentService)
-        self.import_service = import_service or academic_service_provider.provide(
-            RosterImportService
-        )
+        self.service = service or EnrollmentService()
+        self.import_service = import_service or RosterImportService()
 
     def get_queryset(self):
         filters = dict(self.request.query_params.items())

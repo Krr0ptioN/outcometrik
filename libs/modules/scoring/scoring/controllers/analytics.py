@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import uuid
 
+from access.http import controller, get, scoped_permission
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from ..decorators import controller, get, scoped_permission
-from ..models import Publication
-from ..services import CohortAnalyticsService, academic_service_provider
+from scoring.models import Publication
+from scoring.services import CohortAnalyticsService
 
 
 def _extract_publication_ids(query_params) -> list[str]:
@@ -64,7 +64,7 @@ class AnalyticsController(viewsets.GenericViewSet):
 
     def __init__(self, service: CohortAnalyticsService | None = None, **kwargs):
         super().__init__(**kwargs)
-        self.service = service or academic_service_provider.provide(CohortAnalyticsService)
+        self.service = service or CohortAnalyticsService()
 
     @get(
         "cohort",

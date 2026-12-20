@@ -4,10 +4,9 @@ import pytest
 from access.models import DirectCapabilityGrant
 from django.contrib.auth import get_user_model
 from django.utils import timezone
+from gradebook.services import AssessmentService, GradeBatchService, GradeService
 
 from academic.models import Assessment, GradeBatch
-from academic.services.assessments import AssessmentService
-from academic.services.grades import GradeBatchService, GradeService
 from academic.tests import enter, make_offering
 
 pytestmark = pytest.mark.django_db
