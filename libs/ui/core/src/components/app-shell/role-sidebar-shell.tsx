@@ -18,7 +18,6 @@ import type {
   ShellNavItem,
   ShellUser,
 } from './app-shell.types';
-import { SidebarSections } from './sidebar-sections';
 import {
   ShellSignOutButton,
   ShellUserIdentity,
@@ -49,12 +48,6 @@ function activeNavigationPath(items: ShellNavItem[]): ShellNavItem[] {
     if (item.active) return [item];
   }
   return [];
-}
-
-function hasActiveItem(items: ShellNavItem[]): boolean {
-  return items.some(
-    (item) => item.active || (item.children && hasActiveItem(item.children)),
-  );
 }
 
 function SidebarFooterBlock({
@@ -122,7 +115,6 @@ function SidebarFooterBlock({
 function RoleSidebarShellInner({
   workspaceLabel,
   brandSubtitle,
-  sectionMode = 'always-visible',
   workspaceSwitcher,
   navItems,
   user,
@@ -142,9 +134,6 @@ function RoleSidebarShellInner({
     () => groupNavItems(navItems, workspaceLabel),
     [navItems, workspaceLabel],
   );
-  const activeSection = groupedNav.find((group) =>
-    hasActiveItem(group.items),
-  )?.section;
   const activeNavPath = activeNavigationPath(navItems);
   const activeGroupIds = activeNavPath
     .slice(0, -1)
@@ -231,8 +220,6 @@ function RoleSidebarShellInner({
       </div>
     );
   };
-  const renderGroupItem = (item: ShellNavItem, compact: boolean) =>
-    renderSidebarItem(item, compact, compact ? undefined : closeMobile);
   const monogram = (brandSubtitle ?? workspaceLabel)
     .trim()
     .charAt(0)
@@ -284,12 +271,26 @@ function RoleSidebarShellInner({
           )}
         </div>
         <div className="flex-1 overflow-y-auto px-3">
-          <SidebarSections
-            groups={groupedNav}
-            activeSection={activeSection}
-            mode={sectionMode}
-            renderItem={renderGroupItem}
-          />
+          <div className="flex flex-col gap-4">
+            {groupedNav.map((group) => (
+              <div key={group.section || 'primary'} className="space-y-1">
+                {group.section && (
+                  <p className="px-2 pb-1 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                    {group.section}
+                  </p>
+                )}
+                <nav
+                  aria-label={group.section || workspaceLabel}
+                  className="flex flex-col gap-0.5"
+                  data-slot="role-sidebar-nav"
+                >
+                  {group.items.map((item) =>
+                    renderSidebarItem(item, false, closeMobile),
+                  )}
+                </nav>
+              </div>
+            ))}
+          </div>
         </div>
         <SidebarFooterBlock
           isCompact={false}
@@ -364,13 +365,26 @@ function RoleSidebarShellInner({
             collapsed ? 'px-1.5' : 'px-2.5',
           )}
         >
-          <SidebarSections
-            groups={groupedNav}
-            activeSection={activeSection}
-            mode={sectionMode}
-            compact={collapsed}
-            renderItem={renderGroupItem}
-          />
+          <div className="flex flex-col gap-4">
+            {groupedNav.map((group) => (
+              <div key={group.section || 'primary'} className="space-y-1">
+                {!collapsed && group.section && (
+                  <p className="px-2.5 pb-0.5 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                    {group.section}
+                  </p>
+                )}
+                <nav
+                  aria-label={group.section || workspaceLabel}
+                  className="flex flex-col gap-0.5"
+                  data-slot="role-sidebar-nav"
+                >
+                  {group.items.map((item) =>
+                    renderSidebarItem(item, collapsed),
+                  )}
+                </nav>
+              </div>
+            ))}
+          </div>
         </div>
 
         <SidebarFooterBlock

@@ -48,7 +48,6 @@ export interface AppShellProps extends React.ComponentProps<'div'> {
 export interface RoleSidebarShellProps {
   workspaceLabel: string;
   brandSubtitle?: string;
-  sectionMode?: 'always-visible' | 'accordion';
   workspaceSwitcher?: (compact: boolean) => React.ReactNode;
   navItems: ShellNavItem[];
   user?: ShellUser;
