@@ -7,9 +7,9 @@ import { Button } from '@outcometrik/ui';
 import { institutionDashboardKey } from '../stats';
 import type { Dashboard } from './api';
 import { AccessForm, AccountForm, Modal } from './forms';
+import { GrantCapabilityDialog } from './grant-dialog';
 import { AuditFeed } from './audit-feed';
 import {
-  GrantCapabilityDialog,
   QuickActionBar,
   RosterImportDialog,
   type OfferingRef,
