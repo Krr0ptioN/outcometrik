@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { ListFilterIcon } from 'lucide-react';
 import {
   Button,
   DataTable,
@@ -20,6 +21,10 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  Input,
+  NativeSelect,
+  NativeSelectOption,
+  type DataTableSort,
 } from '@outcometrik/ui';
 import type { CatalogResource, CatalogRow } from './api';
 import { CatalogRecordForm } from './catalog-record-form';
@@ -97,30 +102,72 @@ export function CatalogResourceTable({
 }) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [sort, setSort] = useState<DataTableSort | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filters, setFilters] = useState<Record<string, string>>({});
   const [createOpen, setCreateOpen] = useState(false);
   const rows = data[resource];
   const columns = CATALOG_RESOURCE_COLUMNS[resource];
   const definition = CATALOG_RESOURCES.find((item) => item.id === resource);
   const filteredRows = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return rows;
-    return rows.filter((row) =>
-      columns.some((column) =>
-        cellText(resource, column.key, row, data).toLowerCase().includes(query),
-      ),
-    );
-  }, [columns, data, resource, rows, search]);
-  const pageRows = filteredRows.slice((page - 1) * 25, page * 25);
+    return rows.filter((row) => {
+      const matchesSearch =
+        !query ||
+        columns.some((column) =>
+          cellText(resource, column.key, row, data)
+            .toLowerCase()
+            .includes(query),
+        );
+      const matchesFilters = Object.entries(filters).every(
+        ([key, value]) =>
+          !value ||
+          cellText(resource, key, row, data)
+            .toLowerCase()
+            .includes(value.trim().toLowerCase()),
+      );
+      return matchesSearch && matchesFilters;
+    });
+  }, [columns, data, filters, resource, rows, search]);
+  const sortedRows = useMemo(() => {
+    if (!sort) return filteredRows;
+    const direction = sort.direction === 'asc' ? 1 : -1;
+    return [...filteredRows].sort((left, right) => {
+      const leftValue = cellText(resource, sort.key, left, data);
+      const rightValue = cellText(resource, sort.key, right, data);
+      const leftNumber = Number(leftValue);
+      const rightNumber = Number(rightValue);
+      const comparison =
+        leftValue !== '' &&
+        rightValue !== '' &&
+        Number.isFinite(leftNumber) &&
+        Number.isFinite(rightNumber)
+          ? leftNumber - rightNumber
+          : leftValue.localeCompare(rightValue, undefined, {
+              numeric: true,
+              sensitivity: 'base',
+            });
+      return comparison * direction;
+    });
+  }, [data, filteredRows, resource, sort]);
+  const pageRows = sortedRows.slice((page - 1) * pageSize, page * pageSize);
+  const activeFilterCount = Object.values(filters).filter(Boolean).length;
 
   return (
     <Dialog open={createOpen} onOpenChange={setCreateOpen}>
       <DataTable
         density="compact"
+        sort={sort}
+        onSortChange={(nextSort) => {
+          setSort(nextSort);
+          setPage(1);
+        }}
         search={search}
         onSearchChange={setSearch}
         page={page}
         onPageChange={setPage}
-        pageSize={25}
+        pageSize={pageSize}
         totalCount={filteredRows.length}
       >
         <DataTableToolbar>
@@ -139,18 +186,79 @@ export function CatalogResourceTable({
               label={`Search ${definition?.label.toLowerCase()} records`}
               placeholder="Search records…"
             />
+            <Button
+              type="button"
+              size="sm"
+              variant={activeFilterCount > 0 ? 'outline' : 'secondary'}
+              aria-expanded={filtersOpen}
+              aria-controls={`catalog-${resource}-filters`}
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <ListFilterIcon className="size-3.5" aria-hidden="true" />
+              Filter
+              {activeFilterCount > 0 && (
+                <span className="ml-1 tabular-nums">{activeFilterCount}</span>
+              )}
+            </Button>
             <Button size="sm" onClick={() => setCreateOpen(true)}>
               Add new
             </Button>
           </div>
         </DataTableToolbar>
 
+        {filtersOpen && (
+          <div
+            id={`catalog-${resource}-filters`}
+            className="grid gap-2 rounded-md border border-border bg-muted/25 p-3 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {columns.map((column) => (
+              <label key={column.key} className="grid gap-1 text-xs">
+                <span className="font-medium text-muted-foreground">
+                  Filter {column.label.toLowerCase()}
+                </span>
+                <Input
+                  value={filters[column.key] ?? ''}
+                  onChange={(event) => {
+                    setFilters((current) => ({
+                      ...current,
+                      [column.key]: event.target.value,
+                    }));
+                    setPage(1);
+                  }}
+                  placeholder={`Any ${column.label.toLowerCase()}`}
+                  aria-label={`Filter by ${column.label}`}
+                  className="h-8 text-xs"
+                />
+              </label>
+            ))}
+            {activeFilterCount > 0 && (
+              <div className="flex items-end">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setFilters({});
+                    setPage(1);
+                  }}
+                >
+                  Clear filters
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+
         <DataTableContainer>
           <DataTableContent aria-label={`${definition?.label} records`}>
             <DataTableHeader>
               <DataTableRow interactive={false}>
                 {columns.map((column) => (
-                  <DataTableHead key={column.key} numeric={column.numeric}>
+                  <DataTableHead
+                    key={column.key}
+                    numeric={column.numeric}
+                    sortKey={column.key}
+                  >
                     {column.label}
                   </DataTableHead>
                 ))}
@@ -199,11 +307,30 @@ export function CatalogResourceTable({
             </DataTableBody>
           </DataTableContent>
         </DataTableContainer>
-        {filteredRows.length > 25 && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            Rows per page
+            <NativeSelect
+              size="sm"
+              value={pageSize}
+              onChange={(event) => {
+                setPageSize(Number(event.target.value));
+                setPage(1);
+              }}
+              aria-label="Rows per page"
+              className="h-7 w-17 px-2 pr-7 text-xs"
+            >
+              {[10, 25, 50, 100].map((size) => (
+                <NativeSelectOption key={size} value={size}>
+                  {size}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </label>
           <DataTablePagination
             itemLabel={`${definition?.label.toLowerCase()} records`}
           />
-        )}
+        </div>
       </DataTable>
 
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
