@@ -82,7 +82,7 @@ it('requests the audit endpoint uncached with encoded filters', async () => {
   vi.stubGlobal('fetch', fetcher);
   await getAuditFeed('inst', { ...emptyAuditFilters, actor: 'a&b' }, 2);
   const url = new URL(fetcher.mock.calls[0][0], 'http://localhost');
-  expect(url.pathname).toBe('/api/access/audit/');
+  expect(url.pathname).toBe('/api/access/audit-feed/');
   expect(url.searchParams.get('actor')).toBe('a&b');
   expect(url.searchParams.get('page')).toBe('2');
 });

@@ -30,9 +30,9 @@ test('institution administrator reviews structure, creates accounts, manages acc
   ).toBeVisible();
   await expect(page.getByText('CSE301 01', { exact: true })).toBeVisible();
   await page
-    .getByRole('link', { name: 'People & access', exact: true })
+    .getByRole('link', { name: 'Users & access', exact: true })
     .click();
-  await expect(page).toHaveURL(/\/admin\/access$/);
+  await expect(page).toHaveURL(/\/admin\/users$/);
   for (const person of [
     { username: 'ada.student', role: 'student', name: 'Ada' },
     { username: 'grace.instructor', role: 'instructor', name: 'Grace' },
@@ -84,7 +84,9 @@ test('institution administrator reviews structure, creates accounts, manages acc
     .getByRole('button', { name: 'Create account', exact: true })
     .click();
   await expect(coordinatorDialog).toHaveCount(0);
-  const search = page.getByRole('textbox', { name: 'Search people' });
+  const search = page.getByRole('textbox', {
+    name: 'Search by name, email, or username',
+  });
   await search.fill('casey.coordinator');
   await page
     .getByRole('button', { name: 'Manage access for casey.coordinator' })
@@ -169,7 +171,7 @@ test('institution administrator reviews structure, creates accounts, manages acc
     path: '/tmp/outcometrik-institution-dashboard.png',
     fullPage: true,
   });
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await page.getByRole('link', { name: 'Overview', exact: true }).click();
   const quickActions = page.getByRole('navigation', { name: 'Quick actions' });
   await expect(
     quickActions.getByRole('button', { name: 'Grant direct capability' }),

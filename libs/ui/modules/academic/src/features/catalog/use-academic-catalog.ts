@@ -9,10 +9,10 @@ import type { CatalogData } from './catalog-schema';
 /**
  * Resolves institution administrator scope and loads scoped catalog collections.
  */
-export function useAcademicCatalog() {
+export function useAcademicCatalog(initialResource: CatalogResource = 'departments') {
   const session = useSession();
   const [institutionId, setInstitutionId] = useState('');
-  const [resource, setResource] = useState<CatalogResource>('departments');
+  const [resource, setResource] = useState<CatalogResource>(initialResource);
   const [notice, setNotice] = useState('');
 
   const institutions =

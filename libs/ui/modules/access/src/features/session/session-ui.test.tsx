@@ -283,13 +283,12 @@ describe('unauthorized redirect and role access', () => {
   });
 
   it('builds dedicated route nav items for admin and student workspaces', () => {
-    const adminNav = buildDefaultRoleNav('admin', '/admin/access');
+    const adminNav = buildDefaultRoleNav('admin', '/admin/users');
     expect(adminNav.map((item) => item.href)).toEqual([
       '/admin',
       '/admin/academic',
-      '/admin/access',
+      '/admin/users',
       '/admin/offerings',
-      '/admin/activity',
     ]);
     expect(adminNav.find((item) => item.id === 'access')?.active).toBe(true);
     expect(adminNav.find((item) => item.id === 'overview')?.active).toBe(false);

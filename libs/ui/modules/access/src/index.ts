@@ -37,8 +37,9 @@ export {
   AdminOverview,
   AdminPeopleAccess,
   AdminOfferings,
-  AdminActivity,
+  type AdminOverviewProps,
 } from './features/administration/components';
+export type { OfferingRef } from './features/administration/quick-actions';
 export { CoordinatorDashboard } from './features/coordinator/components';
 export { UsersAccessAdmin } from './features/administration/users-page';
 export { RoleField, type RoleFieldProps } from './features/forms';

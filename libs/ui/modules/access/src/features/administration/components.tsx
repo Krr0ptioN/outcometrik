@@ -1,27 +1,77 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { PlusIcon } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@outcometrik/ui';
 import { institutionDashboardKey } from '../stats';
 import type { Dashboard } from './api';
 import { AccessForm, AccountForm, Modal } from './forms';
-import { OverviewAnalytics } from './overview';
-import { ActivityPanel, PeoplePanel, StructurePanel } from './panels';
+import { AuditFeed } from './audit-feed';
+import {
+  GrantCapabilityDialog,
+  QuickActionBar,
+  RosterImportDialog,
+  type OfferingRef,
+} from './quick-actions';
+import { PeoplePanel, StructurePanel } from './panels';
 import { InstitutionWorkspace, SavedNotice } from './workspace';
+import { useSelectedInstitution } from '../institutions';
 
-/** `/admin` — institution metrics and the latest activity. */
-export function AdminOverview() {
+export interface AdminOverviewProps {
+  renderRosterImport?: (offering: OfferingRef) => ReactNode;
+}
+/** `/admin` — quick actions and the live audit feed. */
+export function AdminOverview({ renderRosterImport }: AdminOverviewProps) {
+  const institution = useSelectedInstitution();
+  const client = useQueryClient();
+  const [dialog, setDialog] = useState<'grant' | 'import' | null>(null);
+  const [notice, setNotice] = useState('');
+
+  async function saved(message: string) {
+    setDialog(null);
+    setNotice(message);
+    await Promise.all(
+      [
+        [institutionDashboardKey],
+        ['institution-admin'],
+        ['institution-grants'],
+        ['institution-audit'],
+        ['session'],
+      ].map((queryKey) => client.invalidateQueries({ queryKey })),
+    );
+  }
+
   return (
     <InstitutionWorkspace
       title="Overview"
-      description="Your people, programs, and access in one place."
+      description="Quick access to administration actions and recent security activity."
+      actions={() => (
+        <QuickActionBar
+          onGrant={() => setDialog('grant')}
+          onImportRoster={renderRosterImport ? () => setDialog('import') : undefined}
+          createOfferingHref="/admin/academic?record=offerings"
+        />
+      )}
     >
       {(data) => (
         <>
-          <OverviewAnalytics data={data} />
-          <ActivityPanel data={data} viewAllHref="/admin/activity" />
+          <SavedNotice message={notice} />
+          <AuditFeed institution={institution} />
+          {dialog === 'grant' && (
+            <GrantCapabilityDialog
+              data={data}
+              onClose={() => setDialog(null)}
+              onSaved={() => void saved('Direct capability granted.')}
+            />
+          )}
+          {dialog === 'import' && renderRosterImport && (
+            <RosterImportDialog
+              data={data}
+              renderImport={renderRosterImport}
+              onClose={() => setDialog(null)}
+            />
+          )}
         </>
       )}
     </InstitutionWorkspace>
@@ -131,18 +181,6 @@ export function AdminOfferings() {
       description="Academic records define programs and offerings; their access scopes appear here automatically."
     >
       {(data) => <StructurePanel data={data} />}
-    </InstitutionWorkspace>
-  );
-}
-
-/** `/admin/activity` — account creation and access change log. */
-export function AdminActivity() {
-  return (
-    <InstitutionWorkspace
-      title="Activity log"
-      description="Account creation and access changes across your institution."
-    >
-      {(data) => <ActivityPanel data={data} />}
     </InstitutionWorkspace>
   );
 }

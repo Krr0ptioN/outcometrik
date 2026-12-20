@@ -343,7 +343,7 @@ def audit_world(institution, monkeypatch):
 
 
 def feed(client, root, **params):
-    return client.get("/api/access/audit/", {"scope": str(root.pk), **params})
+    return client.get("/api/access/audit-feed/", {"scope": str(root.pk), **params})
 
 
 def test_audit_feed_lists_newest_first_with_target_scope(audit_world):
@@ -424,4 +424,4 @@ def test_audit_feed_denies_non_admins_and_other_institutions(audit_world):
     assert feed(client, root).status_code == 403
     client.logout()
     assert feed(client, root).status_code == 403
-    assert client.get("/api/access/audit/", {"scope": str(program.pk)}).status_code == 403
+    assert client.get("/api/access/audit-feed/", {"scope": str(program.pk)}).status_code == 403

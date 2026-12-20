@@ -96,7 +96,7 @@ export async function getAuditFeed(
 ) {
   return parseAuditFeed(
     await request(
-      `/api/access/audit/?${auditFeedParams(scope, filters, page)}`,
+      `/api/access/audit-feed/?${auditFeedParams(scope, filters, page)}`,
       {
         signal,
         cache: 'no-store',

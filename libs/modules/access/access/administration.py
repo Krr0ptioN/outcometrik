@@ -1,5 +1,6 @@
 """Scope-filtered administration APIs. Account creation always includes a role."""
 
+from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -77,11 +78,19 @@ class DashboardView(APIView):
         }
         search = data["search"]
         if search:
+            program_ids = scopes.filter(kind=Scope.Kind.PROGRAM).values("pk")
+            # Catalog owns student IDs; resolve it at the boundary to avoid an import cycle.
+            membership_model = apps.get_model("catalog", "ProgramMembership")
+            student_matches = membership_model.objects.filter(
+                program_id__in=program_ids,
+                student_number__icontains=search,
+            ).values("user_id")
             users = users.filter(
                 Q(username__icontains=search)
                 | Q(email__icontains=search)
                 | Q(first_name__icontains=search)
                 | Q(last_name__icontains=search)
+                | Q(pk__in=student_matches)
             )
         if data.get("role"):
             users = users.filter(pk__in=roles.filter(role=data["role"]).values("user_id"))

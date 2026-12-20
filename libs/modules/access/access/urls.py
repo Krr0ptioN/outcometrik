@@ -3,6 +3,7 @@ from django.urls import path
 from .administration import (
     AccountsView,
     ActivateAccountView,
+    AuditFeedView,
     CoordinatorAccountsView,
     CoordinatorDashboardView,
     DashboardView,
@@ -13,6 +14,7 @@ from .users import AccountImportView, GrantListView, ResetPasswordView
 urlpatterns = [
     path("dashboard/", DashboardView.as_view()),
     path("audit/", AuditEventsView.as_view()),
+    path("audit-feed/", AuditFeedView.as_view()),
     path("accounts/", AccountsView.as_view()),
     path("accounts/import/", AccountImportView.as_view()),
     path("accounts/<int:pk>/reset-password/", ResetPasswordView.as_view()),

@@ -1,4 +1,5 @@
 import pytest
+from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.utils.crypto import get_random_string
@@ -67,6 +68,44 @@ def test_dashboard_filters_people_by_role(world):
         "/api/access/dashboard/", {**query, "role": "instructor", "search": "coord"}
     )
     assert narrowed.data["total"] == 0
+
+
+def test_dashboard_search_includes_scoped_student_numbers(world):
+    client, _, root, program, offering = world
+    student = person("student.account", offering, "student")
+    institution_model = apps.get_model("catalog", "Institution")
+    department_model = apps.get_model("catalog", "Department")
+    program_model = apps.get_model("catalog", "Program")
+    membership_model = apps.get_model("catalog", "ProgramMembership")
+    institution = institution_model.objects.create(
+        id=root.pk,
+        code="NORTHBRIDGE",
+        name=root.label,
+    )
+    department = department_model.objects.create(
+        institution=institution,
+        code="ENG",
+        name="Engineering",
+    )
+    program_model.objects.create(
+        id=program.pk,
+        department=department,
+        code="CSE",
+        title="Computer Engineering",
+    )
+    membership_model.objects.create(
+        program_id=program.pk,
+        user=student,
+        student_number="STU-2026-0042",
+    )
+
+    response = client.get(
+        "/api/access/dashboard/",
+        {"scope": str(root.pk), "search": "2026-0042"},
+    )
+
+    assert response.status_code == 200, response.data
+    assert [user["username"] for user in response.data["users"]] == ["student.account"]
 
 
 def test_grant_list_shows_exact_scope_granted_by_and_persists(world):

@@ -32,7 +32,11 @@ import { useAcademicCatalog } from './use-academic-catalog';
 /**
  * Institution administrator academic catalog management workspace.
  */
-export function AcademicCatalogDashboard() {
+export function AcademicCatalogDashboard({
+  initialResource,
+}: {
+  initialResource?: CatalogResource;
+}) {
   const {
     session,
     institutions,
@@ -44,7 +48,7 @@ export function AcademicCatalogDashboard() {
     notice,
     setNotice,
     catalog,
-  } = useAcademicCatalog();
+  } = useAcademicCatalog(initialResource);
 
   if (session.isPending) {
     return (

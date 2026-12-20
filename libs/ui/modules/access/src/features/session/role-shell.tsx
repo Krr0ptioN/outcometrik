@@ -12,7 +12,6 @@ import {
   FileTextIcon,
   LayersIcon,
   LayoutDashboardIcon,
-  HistoryIcon,
   UsersIcon,
 } from 'lucide-react';
 
@@ -85,10 +84,10 @@ export function buildDefaultRoleNav(
       {
         id: 'access',
         section: 'Operations',
-        label: 'People & access',
-        href: '/admin/access',
+        label: 'Users & access',
+        href: '/admin/users',
         icon: <UsersIcon />,
-        active: currentPath.startsWith('/admin/access'),
+        active: currentPath.startsWith('/admin/users'),
       },
       {
         id: 'offerings',
@@ -97,14 +96,6 @@ export function buildDefaultRoleNav(
         href: '/admin/offerings',
         icon: <LayersIcon />,
         active: currentPath.startsWith('/admin/offerings'),
-      },
-      {
-        id: 'activity',
-        section: 'Operations',
-        label: 'Activity log',
-        href: '/admin/activity',
-        icon: <HistoryIcon />,
-        active: currentPath.startsWith('/admin/activity'),
       },
     ];
   }
