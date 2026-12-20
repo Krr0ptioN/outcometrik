@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRightIcon,
   ChevronLeftIcon,
@@ -42,6 +43,7 @@ interface UsersPanelProps {
   data: Dashboard;
   search: string;
   roleFilter: string;
+  roleLocked?: boolean;
   page: number;
   busy: boolean;
   onSearch: (value: string) => void;
@@ -56,6 +58,7 @@ export function UsersPanel({
   data,
   search,
   roleFilter,
+  roleLocked = false,
   page,
   busy,
   onSearch,
@@ -65,8 +68,65 @@ export function UsersPanel({
   onManage,
   onResetPassword,
 }: UsersPanelProps) {
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const selectAllRef = useRef<HTMLInputElement>(null);
+  const selectedUsers = data.users.filter((user) =>
+    selectedIds.includes(user.id),
+  );
+  const allVisibleSelected =
+    data.users.length > 0 && selectedUsers.length === data.users.length;
+  const someVisibleSelected = selectedUsers.length > 0 && !allVisibleSelected;
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = someVisibleSelected;
+    }
+  }, [someVisibleSelected]);
   const roleName = data.roles.find((item) => item.slug === roleFilter)?.name;
   const heading = roleName ? `${roleName}s` : 'Users';
+
+  function exportSelected() {
+    const fields = [
+      'id',
+      'username',
+      'email',
+      'first_name',
+      'last_name',
+      'roles',
+      'status',
+    ];
+    const escape = (value: string) => `"${value.replaceAll('"', '""')}"`;
+    const lines = [
+      fields.map(escape).join(','),
+      ...selectedUsers.map((user) =>
+        [
+          String(user.id),
+          user.username,
+          user.email,
+          user.first_name,
+          user.last_name,
+          user.roles.map((role) => role.role_id ?? '').join('; '),
+          user.is_active ? 'active' : 'inactive',
+        ]
+          .map(escape)
+          .join(','),
+      ),
+    ];
+    const blob = new Blob([lines.join('\r\n')], {
+      type: 'text/csv;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `${roleFilter || 'people'}-selection.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function changePage(nextPage: number) {
+    setSelectedIds([]);
+    onPage(nextPage);
+  }
+
   return (
     <Card aria-labelledby="users-title" aria-busy={busy}>
       <CardHeader className="gap-4 sm:flex sm:flex-row sm:items-center sm:justify-between">
@@ -91,29 +151,61 @@ export function UsersPanel({
               id="users-search"
               placeholder="Search people…"
               value={search}
-              onChange={(event) => onSearch(event.target.value)}
+              onChange={(event) => {
+                setSelectedIds([]);
+                onSearch(event.target.value);
+              }}
             />
           </Field>
-          <Field className="w-52">
-            <FieldLabel htmlFor="users-role-filter" className="sr-only">
-              Filter by role
-            </FieldLabel>
-            <NativeSelect
-              id="users-role-filter"
-              value={roleFilter}
-              onChange={(event) => onRoleFilter(event.target.value)}
-            >
-              <NativeSelectOption value="">All roles</NativeSelectOption>
-              {data.roles.map((role) => (
-                <NativeSelectOption key={role.slug} value={role.slug}>
-                  {role.name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
+          {!roleLocked && (
+            <Field className="w-52">
+              <FieldLabel htmlFor="users-role-filter" className="sr-only">
+                Filter by role
+              </FieldLabel>
+              <NativeSelect
+                id="users-role-filter"
+                value={roleFilter}
+                onChange={(event) => {
+                  setSelectedIds([]);
+                  onRoleFilter(event.target.value);
+                }}
+              >
+                <NativeSelectOption value="">All roles</NativeSelectOption>
+                {data.roles.map((role) => (
+                  <NativeSelectOption key={role.slug} value={role.slug}>
+                    {role.name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+          )}
         </div>
       </CardHeader>
       <CardContent>
+        {selectedUsers.length > 0 && (
+          <div
+            role="region"
+            aria-label="Selected people actions"
+            aria-live="polite"
+            className="mb-3 flex flex-wrap items-center justify-between gap-2 border-y border-border/70 bg-muted/25 px-2 py-2 text-xs"
+          >
+            <span className="font-medium tabular-nums">
+              {selectedUsers.length} selected
+            </span>
+            <div className="flex items-center gap-1">
+              <Button size="xs" variant="outline" onClick={exportSelected}>
+                Export selected
+              </Button>
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => setSelectedIds([])}
+              >
+                Clear selection
+              </Button>
+            </div>
+          </div>
+        )}
         {data.users.length === 0 ? (
           <Empty>
             <EmptyHeader>
@@ -141,6 +233,22 @@ export function UsersPanel({
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead scope="col" className="w-9">
+                  <input
+                    ref={selectAllRef}
+                    type="checkbox"
+                    aria-label="Select all people on this page"
+                    checked={allVisibleSelected}
+                    onChange={() =>
+                      setSelectedIds(
+                        allVisibleSelected
+                          ? []
+                          : data.users.map((user) => user.id),
+                      )
+                    }
+                    className="size-3.5 rounded accent-primary focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                </TableHead>
                 <TableHead scope="col">Person</TableHead>
                 <TableHead scope="col">Role and scope</TableHead>
                 <TableHead scope="col">Status</TableHead>
@@ -151,7 +259,27 @@ export function UsersPanel({
             </TableHeader>
             <TableBody>
               {data.users.map((user) => (
-                <TableRow key={user.id}>
+                <TableRow
+                  key={user.id}
+                  className={
+                    selectedIds.includes(user.id) ? 'bg-primary/5' : undefined
+                  }
+                >
+                  <TableCell className="w-9">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${user.username}`}
+                      checked={selectedIds.includes(user.id)}
+                      onChange={() =>
+                        setSelectedIds((current) =>
+                          current.includes(user.id)
+                            ? current.filter((id) => id !== user.id)
+                            : [...current, user.id],
+                        )
+                      }
+                      className="size-3.5 rounded accent-primary focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                  </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <Avatar>
@@ -248,7 +376,7 @@ export function UsersPanel({
             variant="outline"
             size="sm"
             disabled={page <= 1 || busy}
-            onClick={() => onPage(page - 1)}
+            onClick={() => changePage(page - 1)}
           >
             <ChevronLeftIcon data-icon="inline-start" />
             Previous
@@ -257,7 +385,7 @@ export function UsersPanel({
             variant="outline"
             size="sm"
             disabled={page * data.page_size >= data.total || busy}
-            onClick={() => onPage(page + 1)}
+            onClick={() => changePage(page + 1)}
           >
             Next
             <ChevronRightIcon data-icon="inline-end" />

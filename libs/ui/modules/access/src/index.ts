@@ -40,6 +40,8 @@ export {
   AdminAuditLog,
   type AdminOverviewProps,
 } from './features/administration/components';
+export { InstitutionWorkspaceSwitcher } from './features/administration/institution-switcher';
+export { SavedNotice } from './features/administration/workspace';
 export type { OfferingRef } from './features/administration/quick-actions';
 export { CoordinatorDashboard } from './features/coordinator/components';
 export { UsersAccessAdmin } from './features/administration/users-page';

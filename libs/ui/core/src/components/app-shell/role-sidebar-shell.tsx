@@ -5,7 +5,6 @@ import { ChevronDown, ChevronLeft, ChevronRight, Menu } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { BrandCrest } from '../brand-crest';
 import { Button } from '../button';
-import { StatusDot } from '../status';
 import { ThemeToggle } from '../theme-toggle';
 import {
   AppShell,
@@ -116,6 +115,7 @@ function SidebarFooterBlock({
 function RoleSidebarShellInner({
   workspaceLabel,
   brandSubtitle,
+  workspaceSwitcher,
   navItems,
   user,
   onSignOut,
@@ -245,16 +245,20 @@ function RoleSidebarShellInner({
             linkComponent={linkComponent}
           />
         </div>
-        <ThemeToggle variant="ghost" size="icon-sm" />
       </header>
 
       <AppShellMobileDrawer title="Navigation menu" side="left">
         <div className="px-3 pb-4">
-          <BrandCrest
-            size="sm"
-            subtitle={brandSubtitle}
-            linkComponent={linkComponent}
-          />
+          {!workspaceSwitcher && (
+            <BrandCrest
+              size="sm"
+              subtitle={brandSubtitle}
+              linkComponent={linkComponent}
+            />
+          )}
+          {workspaceSwitcher && (
+            <div className="mt-3">{workspaceSwitcher(false)}</div>
+          )}
         </div>
         <div className="flex-1 space-y-4 overflow-y-auto px-2">
           {groupedNav.map((group) => (
@@ -308,33 +312,37 @@ function RoleSidebarShellInner({
             collapsed ? 'items-center px-1.5' : 'px-3',
           )}
         >
-          <BrandCrest
-            size="sm"
-            subtitle={brandSubtitle}
-            collapsed={collapsed}
-            linkComponent={linkComponent}
-          />
-
-          {!collapsed && (
-            <div className="flex items-center gap-2.5 rounded-[var(--radius-input)] border border-[var(--hairline)] bg-[var(--surface-tray)]/55 px-2.5 py-2">
-              <span
-                aria-hidden="true"
-                className="flex size-7 shrink-0 items-center justify-center rounded-[5px] bg-primary text-xs font-semibold text-primary-foreground"
-              >
-                {monogram || 'O'}
-              </span>
-              <div className="min-w-0 leading-tight">
-                <p className="truncate text-xs font-semibold text-foreground">
-                  {workspaceLabel}
-                </p>
-                {brandSubtitle && (
-                  <p className="truncate text-[11px] text-muted-foreground">
-                    {brandSubtitle}
-                  </p>
-                )}
-              </div>
-            </div>
+          {!workspaceSwitcher && (
+            <BrandCrest
+              size="sm"
+              subtitle={brandSubtitle}
+              collapsed={collapsed}
+              linkComponent={linkComponent}
+            />
           )}
+
+          {workspaceSwitcher
+            ? workspaceSwitcher(collapsed)
+            : !collapsed && (
+                <div className="flex items-center gap-2.5 rounded-[var(--radius-input)] border border-[var(--hairline)] bg-[var(--surface-tray)]/55 px-2.5 py-2">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-7 shrink-0 items-center justify-center rounded-[5px] bg-primary text-xs font-semibold text-primary-foreground"
+                  >
+                    {monogram || 'O'}
+                  </span>
+                  <div className="min-w-0 leading-tight">
+                    <p className="truncate text-xs font-semibold text-foreground">
+                      {workspaceLabel}
+                    </p>
+                    {brandSubtitle && (
+                      <p className="truncate text-[11px] text-muted-foreground">
+                        {brandSubtitle}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
         </div>
 
         <div
@@ -372,37 +380,42 @@ function RoleSidebarShellInner({
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Coursewell-style unified top utility bar across all desktop workspaces */}
-        <header
-          data-slot="role-topbar"
-          className="sticky top-0 z-20 hidden h-14 items-center justify-between gap-4 border-b border-[var(--hairline)] bg-[var(--surface-panel)]/95 px-8 backdrop-blur-xs md:flex"
-        >
-          <div className="flex min-w-0 items-center gap-2 text-xs">
-            <span className="font-medium text-muted-foreground">
-              {workspaceLabel}
-            </span>
-            {activeNavPath.length > 0 && (
-              <>
-                {activeNavPath.map((item) => (
-                  <React.Fragment key={item.id}>
+        {activeNavPath[0]?.id !== 'overview' && activeNavPath.length > 0 && (
+          <header
+            data-slot="role-topbar"
+            className="sticky top-0 z-20 hidden h-11 items-center border-b border-[var(--hairline)] bg-[var(--surface-panel)]/95 px-6 backdrop-blur-xs md:flex"
+          >
+            <nav aria-label="Breadcrumb">
+              <ol className="flex items-center gap-2 text-xs">
+                {activeNavPath.map((item, index) => (
+                  <li key={item.id} className="flex min-w-0 items-center gap-2">
+                    {index > 0 && (
+                      <span
+                        className="text-muted-foreground/50"
+                        aria-hidden="true"
+                      >
+                        /
+                      </span>
+                    )}
                     <span
-                      className="text-muted-foreground/50"
-                      aria-hidden="true"
+                      aria-current={
+                        index === activeNavPath.length - 1 ? 'page' : undefined
+                      }
+                      className={cn(
+                        'truncate',
+                        index === activeNavPath.length - 1
+                          ? 'font-semibold text-foreground'
+                          : 'text-muted-foreground',
+                      )}
                     >
-                      /
-                    </span>
-                    <span className="truncate font-semibold text-foreground">
                       {item.label}
                     </span>
-                  </React.Fragment>
+                  </li>
                 ))}
-              </>
-            )}
-          </div>
-          <div className="flex items-center gap-3">
-            <StatusDot variant="success" label="2026–2027 Fall" />
-            <ThemeToggle variant="ghost" size="icon-sm" />
-          </div>
-        </header>
+              </ol>
+            </nav>
+          </header>
+        )}
 
         <AppShellContent>{children}</AppShellContent>
       </div>

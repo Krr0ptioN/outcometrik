@@ -80,18 +80,18 @@ export function CatalogResourceGallery({
       }}
     >
       <section
-        aria-labelledby="academic-catalog-heading"
+        aria-labelledby="catalog-record-types-title"
         className="flex flex-col gap-4"
       >
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2
-              id="academic-catalog-heading"
-              className="text-xl font-semibold tracking-tight"
+              id="catalog-record-types-title"
+              className="text-sm font-semibold tracking-tight"
             >
-              Academic catalog
+              Record types
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               Choose a record type to add a scoped catalog entry.
             </p>
           </div>

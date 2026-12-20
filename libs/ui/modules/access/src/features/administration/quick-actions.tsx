@@ -1,6 +1,6 @@
 'use client';
 import { useState, type ReactNode } from 'react';
-import { FileUpIcon, KeyRoundIcon, PlusIcon, UsersIcon } from 'lucide-react';
+import { FileUpIcon, KeyRoundIcon, PlusIcon, UserPlusIcon } from 'lucide-react';
 import {
   Button,
   Empty,
@@ -20,43 +20,41 @@ export interface OfferingRef {
   label: string;
 }
 export interface QuickActionHandlers {
+  onCreateAccount: () => void;
   onGrant: () => void;
   onImportRoster?: () => void;
   createOfferingHref: string;
-  usersHref?: string;
 }
 
 export function QuickActionBar({
+  onCreateAccount,
   onGrant,
   onImportRoster,
   createOfferingHref,
-  usersHref = '/admin/users',
 }: QuickActionHandlers) {
   return (
     <nav
       aria-label="Quick actions"
       className="flex flex-wrap items-center gap-3"
     >
-      <Button onClick={onGrant}>
+      <Button size="sm" onClick={onCreateAccount}>
+        <UserPlusIcon data-icon="inline-start" />
+        Create account
+      </Button>
+      <Button size="sm" variant="outline" onClick={onGrant}>
         <KeyRoundIcon data-icon="inline-start" />
-        Grant direct capability
+        Grant access
       </Button>
       {onImportRoster && (
-        <Button variant="outline" onClick={onImportRoster}>
+        <Button size="sm" variant="outline" onClick={onImportRoster}>
           <FileUpIcon data-icon="inline-start" />
           Import roster CSV
         </Button>
       )}
-      <Button asChild variant="outline">
+      <Button asChild size="sm" variant="outline">
         <a href={createOfferingHref}>
           <PlusIcon data-icon="inline-start" />
           Create offering
-        </a>
-      </Button>
-      <Button asChild variant="ghost">
-        <a href={usersHref}>
-          <UsersIcon data-icon="inline-start" />
-          Manage users
         </a>
       </Button>
     </nav>

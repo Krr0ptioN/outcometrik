@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   InstitutionsStoreProvider,
+  InstitutionWorkspaceSwitcher,
   RoleWorkspaceShell,
   StatsStoreProvider,
   type WorkspaceRole,
@@ -13,10 +14,12 @@ import {
 export function RoleLayoutShell({
   role,
   trackHash = false,
+  workspaceSwitcher,
   children,
 }: {
   role: WorkspaceRole;
   trackHash?: boolean;
+  workspaceSwitcher?: (compact: boolean) => ReactNode;
   children: ReactNode;
 }) {
   const pathname = usePathname() || `/${role}`;
@@ -44,6 +47,7 @@ export function RoleLayoutShell({
       brandSubtitle="Acıbadem CSE"
       currentPath={pathname}
       currentHash={hash}
+      workspaceSwitcher={workspaceSwitcher}
       linkComponent={Link}
       onRedirect={handleRedirect}
     >
@@ -54,10 +58,23 @@ export function RoleLayoutShell({
 
 export function AdminLayoutShell({ children }: { children: ReactNode }) {
   return (
-    <RoleLayoutShell role="admin">
-      <InstitutionsStoreProvider>
-        <StatsStoreProvider>{children}</StatsStoreProvider>
-      </InstitutionsStoreProvider>
+    <InstitutionsStoreProvider>
+      <StatsStoreProvider>
+        <AdminWorkspaceLayout>{children}</AdminWorkspaceLayout>
+      </StatsStoreProvider>
+    </InstitutionsStoreProvider>
+  );
+}
+
+function AdminWorkspaceLayout({ children }: { children: ReactNode }) {
+  return (
+    <RoleLayoutShell
+      role="admin"
+      workspaceSwitcher={(compact) => (
+        <InstitutionWorkspaceSwitcher compact={compact} />
+      )}
+    >
+      {children}
     </RoleLayoutShell>
   );
 }

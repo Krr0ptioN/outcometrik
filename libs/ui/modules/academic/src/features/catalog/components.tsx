@@ -1,6 +1,6 @@
 'use client';
 
-import { errorMessage } from '@outcometrik/access';
+import { errorMessage, SavedNotice } from '@outcometrik/access';
 import {
   Alert,
   AlertDescription,
@@ -10,10 +10,6 @@ import {
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
-  Field,
-  FieldLabel,
-  NativeSelect,
-  NativeSelectOption,
   Skeleton,
 } from '@outcometrik/ui';
 import { AcademicQuery } from '../academic-query';
@@ -39,9 +35,7 @@ export function AcademicCatalogDashboard({
 }) {
   const {
     session,
-    institutions,
     selectedInstitution,
-    setInstitutionId,
     isAdministrator,
     notice,
     setNotice,
@@ -55,25 +49,25 @@ export function AcademicCatalogDashboard({
 
   if (session.isPending) {
     return (
-      <main className="mx-auto max-w-5xl space-y-4 p-8" role="status">
+      <section className="flex w-full flex-col gap-4" role="status">
         <Skeleton className="h-12 w-64" />
         <Skeleton className="h-72 w-full" />
-      </main>
+      </section>
     );
   }
   if (session.isError) {
     return (
-      <main className="mx-auto max-w-3xl p-8">
+      <section className="mx-auto w-full max-w-3xl">
         <Alert variant="destructive" role="alert">
           <AlertTitle>Unable to verify access</AlertTitle>
           <AlertDescription>{errorMessage(session.error)}</AlertDescription>
         </Alert>
-      </main>
+      </section>
     );
   }
   if (!session.data?.user) {
     return (
-      <main className="mx-auto max-w-3xl p-8">
+      <section className="mx-auto w-full max-w-3xl">
         <Empty>
           <EmptyHeader>
             <EmptyTitle>Sign in to manage academic structure</EmptyTitle>
@@ -82,12 +76,12 @@ export function AcademicCatalogDashboard({
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
-      </main>
+      </section>
     );
   }
   if (!isAdministrator || !selectedInstitution) {
     return (
-      <main className="mx-auto max-w-3xl p-8">
+      <section className="mx-auto w-full max-w-3xl">
         <Empty>
           <EmptyHeader>
             <EmptyTitle>Institution administrator access required</EmptyTitle>
@@ -96,7 +90,7 @@ export function AcademicCatalogDashboard({
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
-      </main>
+      </section>
     );
   }
   if (resourcePage && !validResourcePage) {
@@ -115,46 +109,21 @@ export function AcademicCatalogDashboard({
   }
 
   return (
-    <main className="mx-auto flex min-h-svh max-w-6xl flex-col gap-6 p-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-sm text-muted-foreground">Institution setup</p>
-          <h1 className="text-xl font-semibold tracking-tight">
-            {pageDefinition
-              ? `${pageDefinition.label} records`
-              : 'Academic structure'}
-          </h1>
-        </div>
+    <section className="flex w-full flex-col gap-4">
+      <header>
+        <h1 className="text-lg font-semibold tracking-tight">
+          {pageDefinition
+            ? `${pageDefinition.label} records`
+            : 'Academic catalog'}
+        </h1>
+        {pageDefinition && (
+          <p className="text-xs text-muted-foreground">
+            Manage the institution’s {pageDefinition.label.toLowerCase()}{' '}
+            records.
+          </p>
+        )}
       </header>
-      <Button asChild variant="outline" className="self-start">
-        <a href={validResourcePage ? '/admin/academic' : '/admin'}>
-          {validResourcePage
-            ? 'Back to academic catalog'
-            : 'Back to institution dashboard'}
-        </a>
-      </Button>
-      {institutions.length > 1 && (
-        <Field>
-          <FieldLabel htmlFor="catalog-institution">Institution</FieldLabel>
-          <NativeSelect
-            id="catalog-institution"
-            value={selectedInstitution.id}
-            onChange={(event) => setInstitutionId(event.target.value)}
-          >
-            {institutions.map((institution) => (
-              <NativeSelectOption key={institution.id} value={institution.id}>
-                {institution.label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </Field>
-      )}
-      {notice && (
-        <Alert role="status">
-          <AlertTitle>Record created</AlertTitle>
-          <AlertDescription>{notice}</AlertDescription>
-        </Alert>
-      )}
+      <SavedNotice message={notice} />
       <AcademicQuery query={catalog}>
         <AcademicQuery.Loading>
           <div className="space-y-4" role="status">
@@ -213,6 +182,6 @@ export function AcademicCatalogDashboard({
         account ID from the creation response when adding memberships,
         assignments, or enrollments here.
       </p>
-    </main>
+    </section>
   );
 }

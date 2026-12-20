@@ -171,16 +171,11 @@ export function CatalogResourceTable({
         totalCount={filteredRows.length}
       >
         <DataTableToolbar>
-          <div>
-            <h2 className="text-sm font-semibold tracking-tight">
-              {definition?.label} records
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              {filteredRows.length}{' '}
-              {filteredRows.length === 1 ? 'record' : 'records'}
-              {search && ` matching “${search}”`}
-            </p>
-          </div>
+          <p className="text-xs text-muted-foreground">
+            {filteredRows.length}{' '}
+            {filteredRows.length === 1 ? 'record' : 'records'}
+            {search && ` matching “${search}”`}
+          </p>
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <DataTableSearch
               label={`Search ${definition?.label.toLowerCase()} records`}

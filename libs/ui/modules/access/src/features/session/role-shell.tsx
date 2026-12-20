@@ -48,6 +48,7 @@ export interface RoleWorkspaceShellProps {
   role: WorkspaceRole;
   workspaceLabel?: string;
   brandSubtitle?: string;
+  workspaceSwitcher?: (compact: boolean) => React.ReactNode;
   navItems?: ShellNavItem[];
   currentPath?: string;
   currentHash?: string;
@@ -74,7 +75,7 @@ export function buildDefaultRoleNav(
     return [
       {
         id: 'overview',
-        section: 'Institution',
+        section: 'Workspace',
         label: 'Overview',
         href: '/admin',
         icon: <LayoutDashboardIcon />,
@@ -82,7 +83,7 @@ export function buildDefaultRoleNav(
       },
       {
         id: 'academic',
-        section: 'Institution',
+        section: 'Academic',
         label: 'Catalog',
         href: '/admin/academic',
         icon: <BookOpenIcon />,
@@ -109,6 +110,13 @@ export function buildDefaultRoleNav(
                 icon: <BookMarkedIcon />,
                 active: currentPath === '/admin/academic/program-courses',
               },
+              {
+                id: 'academic-memberships',
+                label: 'Program memberships',
+                href: '/admin/academic/program-memberships',
+                icon: <UsersIcon />,
+                active: currentPath === '/admin/academic/program-memberships',
+              },
             ],
           },
           {
@@ -124,12 +132,28 @@ export function buildDefaultRoleNav(
             href: '/admin/academic/courses',
             icon: <BookOpenIcon />,
             active: currentPath === '/admin/academic/courses',
+            children: [
+              {
+                id: 'academic-offerings',
+                label: 'Course offerings',
+                href: '/admin/academic/offerings',
+                icon: <SchoolIcon />,
+                active: currentPath === '/admin/academic/offerings',
+              },
+              {
+                id: 'academic-enrollments',
+                label: 'Enrollments',
+                href: '/admin/academic/enrollments',
+                icon: <ListChecksIcon />,
+                active: currentPath === '/admin/academic/enrollments',
+              },
+            ],
           },
         ],
       },
       {
         id: 'access',
-        section: 'Operations',
+        section: 'People & access',
         label: 'People & access',
         href: '/admin/users',
         icon: <UsersIcon />,
@@ -177,34 +201,11 @@ export function buildDefaultRoleNav(
       },
       {
         id: 'offerings',
-        section: 'Operations',
-        label: 'Programs & offerings',
+        section: 'Program operations',
+        label: 'Program structure',
         href: '/admin/offerings',
         icon: <LayersIcon />,
         active: currentPath.startsWith('/admin/offerings'),
-        children: [
-          {
-            id: 'academic-offerings',
-            label: 'Course offerings',
-            href: '/admin/academic/offerings',
-            icon: <SchoolIcon />,
-            active: currentPath === '/admin/academic/offerings',
-          },
-          {
-            id: 'academic-memberships',
-            label: 'Program memberships',
-            href: '/admin/academic/program-memberships',
-            icon: <UsersIcon />,
-            active: currentPath === '/admin/academic/program-memberships',
-          },
-          {
-            id: 'academic-enrollments',
-            label: 'Enrollments',
-            href: '/admin/academic/enrollments',
-            icon: <ListChecksIcon />,
-            active: currentPath === '/admin/academic/enrollments',
-          },
-        ],
       },
       {
         id: 'audit',
@@ -312,6 +313,7 @@ export function RoleWorkspaceShell({
   role,
   workspaceLabel,
   brandSubtitle = 'Acıbadem CSE',
+  workspaceSwitcher,
   navItems,
   currentPath,
   currentHash = '',
@@ -424,6 +426,7 @@ export function RoleWorkspaceShell({
     <RoleSidebarShell
       workspaceLabel={workspaceLabel ?? DEFAULT_WORKSPACE_LABELS[role]}
       brandSubtitle={brandSubtitle}
+      workspaceSwitcher={workspaceSwitcher}
       navItems={resolvedNavItems}
       user={user}
       onSignOut={() => logout.mutate()}

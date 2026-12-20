@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useSession } from '@outcometrik/access';
+import { useSelectedInstitution, useSession } from '@outcometrik/access';
 import { getCatalogRows } from './api';
 import type { CatalogData } from './catalog-schema';
 
@@ -11,13 +11,9 @@ import type { CatalogData } from './catalog-schema';
  */
 export function useAcademicCatalog() {
   const session = useSession();
-  const [institutionId, setInstitutionId] = useState('');
+  const selectedInstitution = useSelectedInstitution();
   const [notice, setNotice] = useState('');
 
-  const institutions =
-    session.data?.scopes.filter((scope) => scope.kind === 'institution') ?? [];
-  const selectedInstitution =
-    institutions.find((scope) => scope.id === institutionId) ?? institutions[0];
   const isAdministrator = Boolean(
     session.data?.roles.some(
       (assignment) =>
@@ -90,9 +86,7 @@ export function useAcademicCatalog() {
 
   return {
     session,
-    institutions,
     selectedInstitution,
-    setInstitutionId,
     isAdministrator,
     notice,
     setNotice,

@@ -26,7 +26,9 @@ export interface AdminOverviewProps {
 export function AdminOverview({ renderRosterImport }: AdminOverviewProps) {
   const institution = useSelectedInstitution();
   const client = useQueryClient();
-  const [dialog, setDialog] = useState<'grant' | 'import' | null>(null);
+  const [dialog, setDialog] = useState<'account' | 'grant' | 'import' | null>(
+    null,
+  );
   const [notice, setNotice] = useState('');
 
   async function saved(message: string) {
@@ -49,6 +51,7 @@ export function AdminOverview({ renderRosterImport }: AdminOverviewProps) {
       description="Quick access to administration actions and recent security activity."
       actions={() => (
         <QuickActionBar
+          onCreateAccount={() => setDialog('account')}
           onGrant={() => setDialog('grant')}
           onImportRoster={
             renderRosterImport ? () => setDialog('import') : undefined
@@ -62,6 +65,16 @@ export function AdminOverview({ renderRosterImport }: AdminOverviewProps) {
           <SavedNotice message={notice} />
           <AdminOverviewSections data={data} />
           <AuditFeed institution={institution} />
+          {dialog === 'account' && (
+            <Modal title="Create account" onClose={() => setDialog(null)}>
+              <AccountForm
+                data={data}
+                onSaved={(created) =>
+                  void saved(`Account ${created.username} created.`)
+                }
+              />
+            </Modal>
+          )}
           {dialog === 'grant' && (
             <GrantCapabilityDialog
               data={data}

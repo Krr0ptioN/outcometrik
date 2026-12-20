@@ -32,6 +32,7 @@ import { errorMessage, type Scope } from '../session/api';
 import { revokeAccess } from './api';
 import { auditRange, formatProvenance } from './audit-format';
 import { getGrants, type GrantList, type GrantRow } from './users-api';
+import { SavedNotice } from './workspace';
 
 const GrantsQuery = createQueryState({ formatError: errorMessage });
 const columns = ['Grantee', 'Capability', 'Exact scope boundary', 'Granted by'];
@@ -165,6 +166,7 @@ export function GrantsPanel({
 }) {
   const client = useQueryClient();
   const [page, setPage] = useState(1);
+  const [notice, setNotice] = useState('');
   const query = useQuery({
     queryKey: ['institution-grants', institution.id, page],
     queryFn: ({ signal }) => getGrants(institution.id, page, signal),
@@ -174,7 +176,27 @@ export function GrantsPanel({
   });
   const revoke = useMutation({
     mutationFn: (grant: GrantRow) => revokeAccess('grants', grant.id),
-    onSuccess: () =>
+    onMutate: async (grant) => {
+      const key = ['institution-grants', institution.id];
+      await client.cancelQueries({ queryKey: key });
+      const previous = client.getQueriesData<GrantList>({ queryKey: key });
+      for (const [queryKey, cached] of previous) {
+        if (!cached?.results.some((item) => item.id === grant.id)) continue;
+        client.setQueryData<GrantList>(queryKey, {
+          ...cached,
+          results: cached.results.filter((item) => item.id !== grant.id),
+          total: Math.max(0, cached.total - 1),
+        });
+      }
+      return { previous };
+    },
+    onError: (_error, _grant, context) => {
+      for (const [queryKey, cached] of context?.previous ?? []) {
+        client.setQueryData(queryKey, cached);
+      }
+    },
+    onSuccess: () => setNotice('Direct capability grant revoked.'),
+    onSettled: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: ['institution-grants'] }),
         client.invalidateQueries({ queryKey: ['institution-admin'] }),
@@ -200,6 +222,7 @@ export function GrantsPanel({
         </Button>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        <SavedNotice message={notice} />
         {revoke.isError && (
           <Alert variant="destructive">
             <AlertTitle>Unable to revoke the grant</AlertTitle>

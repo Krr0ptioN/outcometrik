@@ -1,20 +1,16 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Alert,
   AlertDescription,
   AlertTitle,
   Button,
-  Field,
-  FieldLabel,
-  NativeSelect,
-  NativeSelectOption,
   Skeleton,
   createQueryState,
 } from '@outcometrik/ui';
 import { errorMessage } from '../session/api';
-import { useInstitutionsStore, useSelectedInstitution } from '../institutions';
+import { useSelectedInstitution } from '../institutions';
 import { useInstitutionDashboard } from '../stats';
 import type { Dashboard } from './api';
 
@@ -30,7 +26,7 @@ interface InstitutionWorkspaceProps {
 }
 
 /**
- * Shared frame for admin workspace pages: heading, institution picker, and the
+ * Shared frame for admin workspace pages: heading and the
  * loading/error states of the selected institution's dashboard query.
  */
 export function InstitutionWorkspace({
@@ -62,7 +58,6 @@ export function InstitutionWorkspace({
         </div>
         {actions && dashboard.data && actions(dashboard.data)}
       </header>
-      <InstitutionPicker />
       <DashboardQuery query={dashboard}>
         <DashboardQuery.Loading>
           <div className="flex flex-col gap-4" role="status">
@@ -97,38 +92,34 @@ export function InstitutionWorkspace({
   );
 }
 
-function InstitutionPicker() {
-  const institutions = useInstitutionsStore((state) => state.institutions);
-  const selectedId = useInstitutionsStore((state) => state.selectedId);
-  const selectInstitution = useInstitutionsStore(
-    (state) => state.selectInstitution,
-  );
-  if (institutions.length <= 1) return null;
-  return (
-    <Field className="max-w-sm">
-      <FieldLabel htmlFor="institution">Institution</FieldLabel>
-      <NativeSelect
-        id="institution"
-        value={selectedId}
-        onChange={(e) => selectInstitution(e.target.value)}
-      >
-        {institutions.map((s) => (
-          <NativeSelectOption key={s.id} value={s.id}>
-            {s.label}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
-    </Field>
-  );
-}
-
 /** Success notice announced after a mutation completes. */
 export function SavedNotice({ message }: { message: string }) {
-  if (!message) return null;
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!message) {
+      setVisible(false);
+      return;
+    }
+    setVisible(true);
+    const timeout = window.setTimeout(() => setVisible(false), 4500);
+    return () => window.clearTimeout(timeout);
+  }, [message]);
+  if (!message || !visible) return null;
   return (
-    <Alert role="status">
-      <AlertTitle>Changes saved</AlertTitle>
-      <AlertDescription>{message}</AlertDescription>
-    </Alert>
+    <div className="fixed top-16 right-4 z-[60] w-[min(24rem,calc(100vw-2rem))]">
+      <Alert role="status" className="bg-card shadow-lg">
+        <AlertTitle>Changes saved</AlertTitle>
+        <AlertDescription>{message}</AlertDescription>
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          className="mt-2"
+          onClick={() => setVisible(false)}
+        >
+          Dismiss
+        </Button>
+      </Alert>
+    </div>
   );
 }
