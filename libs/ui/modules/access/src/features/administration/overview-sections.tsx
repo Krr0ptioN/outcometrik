@@ -5,138 +5,108 @@ import {
   Layers3Icon,
   UsersIcon,
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@outcometrik/ui';
 import type { Dashboard } from './api';
 
 type AreaLink = readonly [label: string, href: string];
 
-function AreaCard({
+function ManagementSection({
   title,
-  description,
   icon: Icon,
   metric,
   links,
 }: {
   title: string;
-  description: string;
   icon: typeof UsersIcon;
-  metric?: { label: string; value: number; href: string };
+  metric?: { label: string; value: number };
   links: readonly AreaLink[];
 }) {
   return (
-    <Card className="py-0">
-      <CardHeader className="flex-row items-start justify-between gap-3 px-3 pb-2 pt-3">
-        <div className="min-w-0">
-          <CardTitle className="flex items-center gap-2 text-sm">
-            <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
-            {title}
-          </CardTitle>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            {description}
-          </p>
-        </div>
+    <section className="min-w-0 border-t border-border pt-4">
+      <header className="flex items-center justify-between gap-3">
+        <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+          <Icon
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <span className="truncate">{title}</span>
+        </h2>
         {metric && (
-          <a
-            href={metric.href}
-            className="shrink-0 text-right focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span className="block font-mono text-lg font-semibold tabular-nums">
+          <span className="shrink-0 text-right">
+            <span className="font-mono text-sm font-semibold tabular-nums">
               {metric.value.toLocaleString()}
             </span>
-            <span className="block text-[10px] text-muted-foreground">
+            <span className="ml-1.5 text-xs text-muted-foreground">
               {metric.label}
             </span>
-          </a>
+          </span>
         )}
-      </CardHeader>
-      <CardContent className="px-3 pb-2">
-        <ul className="divide-y divide-border/70">
-          {links.map(([label, href]) => (
-            <li key={href}>
-              <a
-                href={href}
-                className="flex min-h-8 items-center justify-between gap-2 py-1 text-xs text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <span>{label}</span>
-                <ArrowUpRightIcon
-                  className="size-3.5 shrink-0 opacity-60"
-                  aria-hidden="true"
-                />
-              </a>
-            </li>
-          ))}
-        </ul>
-      </CardContent>
-    </Card>
+      </header>
+      <ul className="mt-2 divide-y divide-border/70">
+        {links.map(([label, href]) => (
+          <li key={href}>
+            <a
+              href={href}
+              className="flex min-h-10 items-center justify-between gap-3 py-2 text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+            >
+              <span>{label}</span>
+              <ArrowUpRightIcon
+                className="size-3.5 shrink-0 opacity-60"
+                aria-hidden="true"
+              />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
 export function AdminOverviewSections({ data }: { data: Dashboard }) {
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      <AreaCard
+    <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+      <ManagementSection
         title="People & access"
-        description="Manage student, instructor, and coordinator accounts."
         icon={UsersIcon}
         metric={{
-          label: 'accounts',
+          label: 'people',
           value: data.counts.users,
-          href: '/admin/users',
         }}
         links={[
           ['All people', '/admin/users'],
-          ['Students', '/admin/users/students'],
-          ['Instructors and teaching assignments', '/admin/users/instructors'],
-          ['Coordinators', '/admin/users/coordinators'],
+          ['Access management', '/admin/access'],
         ]}
       />
-      <AreaCard
+      <ManagementSection
         title="Academic catalog"
-        description="Build programs and courses before opening offerings."
         icon={BookOpenIcon}
         metric={{
           label: 'programs',
           value: data.counts.programs,
-          href: '/admin/academic/programs',
         }}
         links={[
           ['Departments', '/admin/academic/departments'],
           ['Programs', '/admin/academic/programs'],
-          ['Program courses', '/admin/academic/program-courses'],
-          ['Program memberships', '/admin/academic/program-memberships'],
+          ['Courses, offerings, and enrollments', '/admin/academic/courses'],
           ['Academic terms', '/admin/academic/terms'],
-          ['Courses', '/admin/academic/courses'],
-          ['Course offerings', '/admin/academic/offerings'],
-          ['Enrollments', '/admin/academic/enrollments'],
         ]}
       />
-      <AreaCard
-        title="Program operations"
-        description="Manage the program and offering scope overview."
+      <ManagementSection
+        title="Program structure"
         icon={Layers3Icon}
         metric={{
           label: 'offerings',
           value: data.counts.offerings,
-          href: '/admin/academic/offerings',
         }}
-        links={[
-          ['Program structure', '/admin/offerings'],
-          ['Create course offering', '/admin/academic?record=offerings'],
-        ]}
+        links={[['Review program and offering scopes', '/admin/offerings']]}
       />
-      <AreaCard
+      <ManagementSection
         title="Security"
-        description="Review sensitive account and access changes."
         icon={KeyRoundIcon}
         metric={{
           label: 'direct grants',
           value: data.counts.grants,
-          href: '/admin/access',
         }}
-        links={[
-          ['Access management', '/admin/access'],
-          ['Audit log', '/admin/audit'],
-        ]}
+        links={[['Review audit log', '/admin/audit']]}
       />
     </div>
   );

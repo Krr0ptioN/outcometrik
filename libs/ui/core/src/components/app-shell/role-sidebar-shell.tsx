@@ -232,18 +232,28 @@ function RoleSidebarShellInner({
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
+            size="icon-lg"
             aria-label="Open navigation menu"
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen(true)}
+            className="size-11"
           >
             <Menu className="size-4" aria-hidden="true" />
           </Button>
-          <BrandCrest
-            size="sm"
-            subtitle={brandSubtitle}
-            linkComponent={linkComponent}
-          />
+          {workspaceSwitcher ? (
+            <p
+              aria-current="page"
+              className="truncate text-sm font-semibold tracking-tight"
+            >
+              {activeNavPath.at(-1)?.label ?? 'Overview'}
+            </p>
+          ) : (
+            <BrandCrest
+              size="sm"
+              subtitle={brandSubtitle}
+              linkComponent={linkComponent}
+            />
+          )}
         </div>
       </header>
 
