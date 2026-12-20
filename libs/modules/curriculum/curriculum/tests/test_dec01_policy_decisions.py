@@ -1,9 +1,10 @@
 import uuid
 
 import pytest
+from academic import policy
+from academic.models import Department, Institution, PolicyDecision, Program
+from academic.services import academic_service_provider
 from access.models import AuditEvent, Role, RoleAssignment, Scope
-from curriculum.controllers.policy_decisions import PolicyDecisionController
-from curriculum.services import PolicyDecisionService
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import call_command
@@ -12,13 +13,12 @@ from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from rest_framework.test import APIClient
 
-from academic import policy
-from academic.models import Department, Institution, PolicyDecision, Program
-from academic.services import academic_service_provider
+from curriculum.controllers.policy_decisions import PolicyDecisionController
+from curriculum.services import PolicyDecisionService
 
 URL = "/api/v1/policy-decisions/"
 QUESTIONS_URL = f"{URL}questions/"
-LINKED_TEST = "academic/test_calc03_publications.py::test_publication_immutability_enforced"
+LINKED_TEST = "libs/modules/scoring/scoring/tests/test_calc03_publications.py::test_publication_immutability_enforced"
 ROUNDING_OPTION = "display_one_decimal_round_half_up"
 
 
@@ -446,13 +446,15 @@ def test_check_policy_tests_supports_class_node_ids_and_ignores_superseded_revis
     }
     service.decide(
         expected_revision=0,
-        linked_tests=["academic/test_calc03_publications.py::test_does_not_exist"],
+        linked_tests=[
+            "libs/modules/scoring/scoring/tests/test_calc03_publications.py::test_does_not_exist"
+        ],
         **common,
     )
     service.decide(
         expected_revision=1,
         linked_tests=[
-            "academic/test_dec01_policy_decisions.py::TestClassNodeIdSupport::test_method_resolves"
+            "libs/modules/curriculum/curriculum/tests/test_dec01_policy_decisions.py::TestClassNodeIdSupport::test_method_resolves"
         ],
         **common,
     )
@@ -502,8 +504,39 @@ def test_check_policy_tests_command_detects_missing_tests(dec_world):
     service.decide(
         question_key=policy.QUESTION_RETAKE_ATTEMPT,
         selected_option="latest_approved_attempt",
-        linked_tests=["academic/test_calc03_publications.py::test_does_not_exist"],
+        linked_tests=[
+            "libs/modules/scoring/scoring/tests/test_calc03_publications.py::test_does_not_exist"
+        ],
         **common,
     )
     with pytest.raises(CommandError, match="test_does_not_exist"):
         call_command("check_policy_tests")
+
+
+@pytest.mark.parametrize(
+    ("node_id", "expected"),
+    [
+        (
+            "libs/modules/curriculum/curriculum/tests/test_policy.py::test_valid_node",
+            True,
+        ),
+        (
+            "libs/modules/curriculum/curriculum/tests/test_policy.py::TestPolicy::test_valid_node[param-1]",
+            True,
+        ),
+        ("libs/modules/curriculum/curriculum/tests/test_policy.py::", False),
+        ("libs/modules/curriculum/curriculum/tests/test_policy.py::test bad", False),
+        ("libs/modules/curriculum/curriculum/tests/test_policy.py::test[param with space]", False),
+    ],
+)
+def test_linked_test_node_id_validation_is_bounded(node_id, expected):
+    from curriculum.policy import is_valid_linked_test_node_id
+
+    assert is_valid_linked_test_node_id(node_id) is expected
+
+
+def test_linked_test_node_id_validation_handles_repeated_user_characters():
+    from curriculum.policy import is_valid_linked_test_node_id
+
+    node_id = f"{'-' * 100_000}.py::{'A[' * 100_000}"
+    assert not is_valid_linked_test_node_id(node_id)

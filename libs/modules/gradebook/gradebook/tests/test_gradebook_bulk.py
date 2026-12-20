@@ -1,12 +1,6 @@
 from decimal import Decimal
 
 import pytest
-from access.models import RoleAssignment, Scope
-from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
-from gradebook.services import GradeBatchService, GradeService, GradeVersionConflict
-from rest_framework.test import APIClient
-
 from academic.models import (
     AcademicTerm,
     Assessment,
@@ -21,6 +15,12 @@ from academic.models import (
     ProgramCourse,
     ProgramMembership,
 )
+from access.models import RoleAssignment, Scope
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from rest_framework.test import APIClient
+
+from gradebook.services import GradeBatchService, GradeService, GradeVersionConflict
 
 
 def _grant_role(user, scope_id, role_slug):

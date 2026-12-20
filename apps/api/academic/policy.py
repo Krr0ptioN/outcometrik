@@ -5,7 +5,6 @@ from curriculum.policy import (
     COURSE_PO_WEIGHT_GOVERNANCE_CAPABILITY,
     COURSE_PO_WEIGHT_GOVERNANCE_ROLE,
     CUMULATIVE_PO_QUANTIZE,
-    LINKED_TEST_PATTERN,
     MAX_COURSE_PO_WEIGHT,
     MIN_COURSE_PO_WEIGHT,
     POLICY_DECISION_CAPABILITY,
@@ -17,6 +16,7 @@ from curriculum.policy import (
     QUESTION_WEIGHT_OWNERSHIP,
     compute_cumulative_po_attainment,
     is_valid_course_po_weight,
+    is_valid_linked_test_node_id,
     is_valid_policy_option,
 )
 from gradebook.policy import ELIGIBILITY_BY_STATUS, POLICY_VERSION, is_eligible
@@ -27,7 +27,6 @@ __all__ = [
     "COURSE_PO_WEIGHT_GOVERNANCE_ROLE",
     "CUMULATIVE_PO_QUANTIZE",
     "ELIGIBILITY_BY_STATUS",
-    "LINKED_TEST_PATTERN",
     "MAX_COURSE_PO_WEIGHT",
     "MIN_COURSE_PO_WEIGHT",
     "POLICY_DECISION_CAPABILITY",
@@ -41,5 +40,6 @@ __all__ = [
     "compute_cumulative_po_attainment",
     "is_eligible",
     "is_valid_course_po_weight",
+    "is_valid_linked_test_node_id",
     "is_valid_policy_option",
 ]

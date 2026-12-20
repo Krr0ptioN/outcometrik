@@ -1,10 +1,4 @@
 import pytest
-from access.models import AuditEvent, RoleAssignment, Scope
-from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
-from gradebook.services import EnrollmentService, compute_csv_checksum
-from rest_framework.test import APIClient
-
 from academic.access_scopes import sync_scope
 from academic.models import (
     AcademicTerm,
@@ -18,6 +12,12 @@ from academic.models import (
     ProgramCourse,
     ProgramMembership,
 )
+from access.models import AuditEvent, RoleAssignment, Scope
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from rest_framework.test import APIClient
+
+from gradebook.services import EnrollmentService, compute_csv_checksum
 
 PREVIEW = "/api/v1/enrollments/import/preview/"
 APPLY = "/api/v1/enrollments/import/apply/"

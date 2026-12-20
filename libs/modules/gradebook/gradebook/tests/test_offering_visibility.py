@@ -1,16 +1,15 @@
 from decimal import Decimal
 
 import pytest
+from academic.models import Assessment, GradeBatch
+from academic.tests.test_support import enter, make_offering
 from access.models import DirectCapabilityGrant
 from django.contrib.auth import get_user_model
 from django.utils import timezone
+
 from gradebook.services import AssessmentService, GradeBatchService, GradeService
 
-from academic.models import Assessment, GradeBatch
-from academic.tests import enter, make_offering
-
 pytestmark = pytest.mark.django_db
-pytest_plugins = ("academic.tests",)
 
 
 def test_gradebook_visibility_respects_offering_grants_and_assessment_status(gb):

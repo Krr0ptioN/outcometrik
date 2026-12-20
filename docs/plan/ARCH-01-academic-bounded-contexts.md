@@ -61,35 +61,14 @@ the only configured database and all operations retain standard transaction sema
 
 ## Current rollout state
 
-This issue is a cross-context migration, not a single mechanical file move. The API still
-registers `academic` as the HTTP composition app and retains serializers, controllers,
-migrations, and most domain services and tests there. Catalog structure and program services
-and their visibility rules now live in `libs/modules/catalog`, and their API controllers consume
-the module's services. Curriculum, gradebook, and scoring service layers, remaining catalog
-services, serializers, context controllers, and context test moves still need their handoffs.
-The existing `libs/modules/access` and `libs/modules/calc` libraries establish package and Nx
-conventions. Implementation must complete the numbered context handoffs before this issue can be
-considered done.
+The catalog, curriculum, gradebook, and scoring domain modules own their models, services,
+selectors, validators, serializers, and context controllers. Context-owned tests live under each
+module's `tests/` directory. API composition, cross-context workflows, seed behavior, and route
+registration remain in `apps/api/academic`; API integration tests live in its `tests/` directory.
+Moved models retain their `academic_*` tables through state-only migration handoffs on the single
+`default` database.
 
-## Remaining execution plan (2026-12-20)
-
-Catalog structure, program, offering, instructor-assignment, revision, selector, and catalog-only
-workspace behavior now live in `libs/modules/catalog`. The API retains mixed workspace
-composition and existing route/controller contracts. The remaining implementation is grouped
-by ownership:
-
-1. **Curriculum:** move outcomes, syllabi, assessments, policy decisions, and their
-   validators. Keep catalog interactions on catalog's public API.
-2. **Gradebook:** move enrollment, grades, grade validation, grade import, and roster import;
-   depend on catalog contracts and access only.
-3. **Scoring:** move calculation, publication, cohort analytics, and student profile logic;
-   use public contracts from provider contexts.
-4. **HTTP and tests:** move context-owned serializers/controllers and tests where doing so
-   preserves API composition and routes; leave cross-context workflow composition in
-   `apps/api/academic`. Remove shims only after import searches and tests.
-5. **Closeout:** run backend and architecture checks, Docker and lockfile validation, review
-   the full diff, commit the safe completed scope, and open a PR only if the issue is complete
-   and GitHub status is verifiable.
-
-At each context boundary, verify import direction, unchanged route/permission/wire contracts,
-stable `academic_*` table mappings, and state-only migration operations before proceeding.
+Closeout checks include the backend suite, Ruff, Django checks, migration and lockfile checks,
+Docker build, and any configured API E2E target. PostgreSQL and Docker availability must be
+reported with command evidence when unavailable; API route and wire contracts remain covered by
+the API integration suite.

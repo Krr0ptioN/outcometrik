@@ -148,10 +148,11 @@ class PolicyDecisionService:
             if not tests:
                 errors["linked_tests"] = "An approved decision must link at least one test."
             else:
-                malformed = [t for t in tests if not policy.LINKED_TEST_PATTERN.fullmatch(t)]
+                malformed = [t for t in tests if not policy.is_valid_linked_test_node_id(t)]
                 if malformed:
                     errors["linked_tests"] = (
-                        "Use relative pytest node ids like 'academic/test_x.py::test_name'. "
+                        "Use repository-relative pytest node ids like "
+                        "'libs/modules/curriculum/curriculum/tests/test_x.py::test_name'. "
                         f"Invalid: {malformed}"
                     )
             if errors:

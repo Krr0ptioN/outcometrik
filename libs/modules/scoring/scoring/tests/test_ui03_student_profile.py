@@ -8,15 +8,6 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
-from access.models import Role, RoleAssignment, Scope
-from catalog.services import InstructorAssignmentService
-from curriculum.services import SyllabusService
-from django.contrib.auth import get_user_model
-from gradebook.services import EnrollmentService, GradeBatchService, GradeService
-from rest_framework.test import APIClient
-from scoring.services import CalculationService, PublicationService
-from scoring.services.student_profile import build_student_po_profile
-
 from academic.models import (
     AcademicTerm,
     Assessment,
@@ -34,6 +25,15 @@ from academic.models import (
     Publication,
     SyllabusAssessment,
 )
+from access.models import Role, RoleAssignment, Scope
+from catalog.services import InstructorAssignmentService
+from curriculum.services import SyllabusService
+from django.contrib.auth import get_user_model
+from gradebook.services import EnrollmentService, GradeBatchService, GradeService
+from rest_framework.test import APIClient
+
+from scoring.services import CalculationService, PublicationService
+from scoring.services.student_profile import build_student_po_profile
 
 
 def test_student_profile_coverage_is_quantized_before_float_conversion():

@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.test import APIRequestFactory
 from rest_framework.viewsets import ViewSet
 
-from .router import AcademicRouter
+from academic.router import AcademicRouter
 
 
 class MultiMethodSampleViewSet(ViewSet):
@@ -90,7 +90,7 @@ def test_academic_router_merges_multi_method_actions():
 
 
 def test_controller_decorator_registers_viewset():
-    from .decorators import controller
+    from academic.decorators import controller
 
     custom_router = AcademicRouter()
 
@@ -116,7 +116,7 @@ def test_controller_decorator_registers_viewset():
 def test_controller_decorator_registers_apiview():
     from rest_framework.views import APIView
 
-    from .decorators import controller
+    from academic.decorators import controller
 
     custom_router = AcademicRouter()
 
@@ -140,7 +140,7 @@ def test_controller_decorator_registers_apiview():
 
 
 def test_http_verb_decorators():
-    from .decorators import controller, delete, get, patch, post, put
+    from academic.decorators import controller, delete, get, patch, post, put
 
     custom_router = AcademicRouter()
 
@@ -200,7 +200,7 @@ def test_http_verb_decorators():
 
 
 def test_explicit_crud_route_decorators():
-    from .decorators import controller, delete, get, patch, post
+    from academic.decorators import controller, delete, get, patch, post
 
     custom_router = AcademicRouter()
 

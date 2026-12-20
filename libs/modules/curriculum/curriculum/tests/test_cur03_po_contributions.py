@@ -2,13 +2,6 @@ import datetime as dt
 from decimal import Decimal
 
 import pytest
-from access.models import RoleAssignment
-from catalog.services import CourseOfferingService, InstructorAssignmentService
-from curriculum.services import ProgramOutcomeSetService, SyllabusService
-from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
-from rest_framework.test import APIClient
-
 from academic import policy
 from academic.models import (
     AcademicTerm,
@@ -22,6 +15,13 @@ from academic.models import (
     ProgramOutcomeSet,
     Syllabus,
 )
+from access.models import RoleAssignment
+from catalog.services import CourseOfferingService, InstructorAssignmentService
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from rest_framework.test import APIClient
+
+from curriculum.services import ProgramOutcomeSetService, SyllabusService
 
 pytestmark = pytest.mark.django_db
 User = get_user_model()

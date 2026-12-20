@@ -1,18 +1,6 @@
 from decimal import Decimal
 
 import pytest
-from access.models import RoleAssignment, Scope
-from access.policy import AuthorizationService
-from django.contrib.auth import get_user_model
-from django.contrib.auth.models import AnonymousUser
-from django.core.exceptions import ValidationError
-from django.http import HttpResponse
-from gradebook.controllers.grades import GradeBatchController, GradeController
-from gradebook.services import GradeBatchService, GradeService, GradeVersionConflict
-from rest_framework.test import APIClient, APIRequestFactory
-from wireup.integration.django import get_app_container
-from wireup.ioc.container.async_container import async_container_force_sync_scope
-
 from academic.models import (
     AcademicTerm,
     Assessment,
@@ -27,6 +15,18 @@ from academic.models import (
     ProgramCourse,
     ProgramMembership,
 )
+from access.models import RoleAssignment, Scope
+from access.policy import AuthorizationService
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import AnonymousUser
+from django.core.exceptions import ValidationError
+from django.http import HttpResponse
+from rest_framework.test import APIClient, APIRequestFactory
+from wireup.integration.django import get_app_container
+from wireup.ioc.container.async_container import async_container_force_sync_scope
+
+from gradebook.controllers.grades import GradeBatchController, GradeController
+from gradebook.services import GradeBatchService, GradeService, GradeVersionConflict
 
 
 def _grant_role(user, scope_id, role_slug):

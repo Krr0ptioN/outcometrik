@@ -2,12 +2,6 @@ import datetime as dt
 from decimal import Decimal
 
 import pytest
-from access.models import Role, RoleAssignment, Scope
-from catalog.services import InstructorAssignmentService
-from curriculum.services import SyllabusMappingVersionConflict, SyllabusService
-from django.contrib.auth import get_user_model
-from rest_framework.test import APIClient
-
 from academic.models import (
     AcademicTerm,
     AssessmentLOMapping,
@@ -22,6 +16,12 @@ from academic.models import (
     ProgramOutcomeSet,
     SyllabusAssessment,
 )
+from access.models import Role, RoleAssignment, Scope
+from catalog.services import InstructorAssignmentService
+from django.contrib.auth import get_user_model
+from rest_framework.test import APIClient
+
+from curriculum.services import SyllabusMappingVersionConflict, SyllabusService
 
 
 @pytest.fixture

@@ -1,7 +1,7 @@
 import pytest
 from django.utils import timezone
 
-from .models import (
+from catalog.models import (
     AcademicTerm,
     Course,
     CourseOffering,
@@ -10,7 +10,7 @@ from .models import (
     Program,
     ProgramCourse,
 )
-from .selectors import DjangoCatalogSelectors
+from catalog.selectors import DjangoCatalogSelectors
 
 
 @pytest.mark.django_db

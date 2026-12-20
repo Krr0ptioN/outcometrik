@@ -50,7 +50,7 @@ from academic.models import (
 from config.telemetry import JsonTraceFormatter
 
 User = get_user_model()
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 SCRIPTS_DIR = REPO_ROOT / "infra" / "scripts"
 
 

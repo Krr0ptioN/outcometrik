@@ -1,17 +1,17 @@
 import pytest
+from academic.models import Department, Institution, Program, ProgramOutcomeSet
 from access.models import Role, RoleAssignment, Scope
 from access.policy import AuthorizationService
-from curriculum.controllers.outcomes import (
-    ProgramOutcomeController,
-    ProgramOutcomeSetController,
-)
-from curriculum.services import ProgramOutcomeService, ProgramOutcomeSetService
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from wireup.integration.django import get_app_container
 from wireup.ioc.container.async_container import async_container_force_sync_scope
 
-from academic.models import Department, Institution, Program, ProgramOutcomeSet
+from curriculum.controllers.outcomes import (
+    ProgramOutcomeController,
+    ProgramOutcomeSetController,
+)
+from curriculum.services import ProgramOutcomeService, ProgramOutcomeSetService
 
 
 @pytest.fixture

@@ -1,11 +1,6 @@
 import datetime as dt
 
 import pytest
-from curriculum.services import ProgramOutcomeSetValidator, SyllabusValidator
-from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
-from django.utils import timezone
-
 from academic.models import (
     AcademicTerm,
     Course,
@@ -20,6 +15,11 @@ from academic.models import (
     Syllabus,
     SyllabusAssessment,
 )
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.utils import timezone
+
+from curriculum.services import ProgramOutcomeSetValidator, SyllabusValidator
 
 pytestmark = pytest.mark.django_db
 User = get_user_model()

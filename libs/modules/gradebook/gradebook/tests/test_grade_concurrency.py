@@ -5,14 +5,12 @@ from decimal import Decimal
 from threading import Barrier, Event
 
 import pytest
+from academic.models import Grade, GradeBatch
+from academic.tests.test_support import enter, release
 from django.core.exceptions import ValidationError
 from django.db import close_old_connections, connection, transaction
+
 from gradebook.services import GradeBatchService, GradeService, GradeVersionConflict
-
-from academic.models import Grade, GradeBatch
-from academic.tests import enter, release
-
-pytest_plugins = ("academic.tests",)
 
 
 @pytest.mark.django_db

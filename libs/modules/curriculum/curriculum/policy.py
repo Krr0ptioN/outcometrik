@@ -1,6 +1,5 @@
 """Versioned curriculum contribution and policy-decision rules."""
 
-import re
 from collections.abc import Iterable
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
@@ -24,12 +23,55 @@ QUESTION_ROUNDING = "rounding_convention"
 QUESTION_EXCUSAL_WITHDRAWAL = "excusal_withdrawal"
 POLICY_DECISION_CAPABILITY = "policy.decide"
 
+
 # Relative pytest node id (no leading '/' or '..'), e.g.:
-# "academic/test_calc03_publications.py::test_publication_immutability_enforced"
-# or "academic/test_foo.py::TestClass::test_method[param]"
-LINKED_TEST_PATTERN = re.compile(
-    r"(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.py::[A-Za-z_]\w*(?:::[A-Za-z_]\w*)?(?:\[[^\]\s]+\])?"
-)
+# "libs/modules/scoring/scoring/tests/test_calc03_publications.py::test_publication_immutability_enforced"
+# or "libs/modules/curriculum/curriculum/tests/test_foo.py::TestClass::test_method[param]"
+def is_valid_linked_test_node_id(node_id: str) -> bool:
+    """Validate a repository-relative pytest node id without backtracking regexes."""
+    file_path, separator, target = node_id.partition("::")
+    if not separator:
+        return False
+
+    path_parts = file_path.split("/")
+    if not path_parts or any(not part for part in path_parts):
+        return False
+    filename = path_parts[-1]
+    if not filename.endswith(".py"):
+        return False
+    path_parts[-1] = filename[:-3]
+    if any(not _is_path_component(part) for part in path_parts):
+        return False
+
+    target_parts = target.split("::")
+    if len(target_parts) not in (1, 2):
+        return False
+    final_target = target_parts[-1]
+    if final_target.endswith("]"):
+        parameter_start = final_target.rfind("[")
+        if parameter_start < 0:
+            return False
+        parameter = final_target[parameter_start + 1 : -1]
+        if not parameter or any(char.isspace() or char == "]" for char in parameter):
+            return False
+        target_parts[-1] = final_target[:parameter_start]
+    elif "[" in final_target or "]" in final_target:
+        return False
+
+    return all(_is_identifier(part) for part in target_parts)
+
+
+def _is_path_component(value: str) -> bool:
+    return bool(value) and all(
+        char.isascii() and (char.isalnum() or char in "_-") for char in value
+    )
+
+
+def _is_identifier(value: str) -> bool:
+    if not value or not (value[0].isascii() and (value[0].isalpha() or value[0] == "_")):
+        return False
+    return all(char == "_" or char.isalnum() for char in value[1:])
+
 
 # question -> allowed options. The first option is the PRD §12 default proposal.
 POLICY_QUESTION_OPTIONS: dict[str, tuple[str, ...]] = {

@@ -4,7 +4,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.test import APIRequestFactory
 
-from .decorators import validate_payload
+from academic.decorators import validate_payload
 
 
 class ItemSerializer(serializers.Serializer):
