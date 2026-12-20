@@ -8,17 +8,23 @@ from curriculum.services import (
     SyllabusService,
     SyllabusValidator,
 )
+from gradebook.services import (
+    AssessmentService,
+    EnrollmentService,
+    GradeBatchService,
+    GradeImportConflict,
+    GradeImportService,
+    GradeService,
+    GradeValidator,
+    GradeVersionConflict,
+    RosterImportConflict,
+    RosterImportService,
+)
 
 from .analytics import CohortAnalyticsService
-from .assessments import AssessmentService
 from .calculations import CALC_POLICY_VERSION, ENGINE_VERSION, CalculationService
-from .enrollments import EnrollmentService
-from .grade_import import GradeImportConflict, GradeImportService
-from .grade_validation import GradeValidator
-from .grades import GradeBatchService, GradeService
 from .provider import WireupServiceProvider, academic_service_provider
 from .publications import PublicationConflict, PublicationService
-from .roster_import import RosterImportConflict, RosterImportService
 from .workspaces import WorkspaceService
 
 __all__ = [
@@ -33,6 +39,7 @@ __all__ = [
     "GradeImportService",
     "GradeService",
     "GradeValidator",
+    "GradeVersionConflict",
     "PolicyDecisionConflict",
     "PolicyDecisionService",
     "ProgramOutcomeService",
