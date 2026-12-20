@@ -173,15 +173,30 @@ function RoleSidebarShellInner({
                 className="flex flex-col gap-0.5"
                 data-slot="role-sidebar-nav"
               >
-                {group.items.map((item) =>
-                  renderNavLink(
-                    item,
-                    'sidebar',
-                    false,
-                    linkComponent,
-                    closeMobile,
-                  ),
-                )}
+                {group.items.map((item) => (
+                  <div key={item.id}>
+                    {renderNavLink(
+                      item,
+                      'sidebar',
+                      false,
+                      linkComponent,
+                      closeMobile,
+                    )}
+                    {item.children && item.children.length > 0 && (
+                      <div className="ml-5 flex flex-col border-l border-sidebar-border pl-2">
+                        {item.children.map((child) =>
+                          renderNavLink(
+                            child,
+                            'sidebar',
+                            false,
+                            linkComponent,
+                            closeMobile,
+                          ),
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ))}
               </nav>
             </div>
           ))}
@@ -267,9 +282,25 @@ function RoleSidebarShellInner({
                 className="flex flex-col gap-0.5"
                 data-slot="role-sidebar-nav"
               >
-                {group.items.map((item) =>
-                  renderNavLink(item, 'sidebar', collapsed, linkComponent),
-                )}
+                {group.items.map((item) => (
+                  <div key={item.id}>
+                    {renderNavLink(item, 'sidebar', collapsed, linkComponent)}
+                    {!collapsed &&
+                      item.children &&
+                      item.children.length > 0 && (
+                        <div className="ml-5 flex flex-col border-l border-sidebar-border pl-2">
+                          {item.children.map((child) =>
+                            renderNavLink(
+                              child,
+                              'sidebar',
+                              false,
+                              linkComponent,
+                            ),
+                          )}
+                        </div>
+                      )}
+                  </div>
+                ))}
               </nav>
             </div>
           ))}

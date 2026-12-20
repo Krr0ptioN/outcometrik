@@ -8,6 +8,7 @@ export interface ShellNavItem {
   icon?: React.ReactNode;
   badge?: string;
   active?: boolean;
+  children?: ShellNavItem[];
 }
 
 export interface ShellUser {

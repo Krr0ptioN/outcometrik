@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -80,6 +79,62 @@ export function buildDefaultRoleNav(
         href: '/admin/academic',
         icon: <BookOpenIcon />,
         active: currentPath.startsWith('/admin/academic'),
+        children: [
+          {
+            id: 'academic-departments',
+            label: 'Departments',
+            href: '/admin/academic/departments',
+            active: currentPath === '/admin/academic/departments',
+          },
+          {
+            id: 'academic-programs',
+            label: 'Programs',
+            href: '/admin/academic/programs',
+            active: currentPath === '/admin/academic/programs',
+          },
+          {
+            id: 'academic-terms',
+            label: 'Academic terms',
+            href: '/admin/academic/terms',
+            active: currentPath === '/admin/academic/terms',
+          },
+          {
+            id: 'academic-courses',
+            label: 'Courses',
+            href: '/admin/academic/courses',
+            active: currentPath === '/admin/academic/courses',
+          },
+          {
+            id: 'academic-program-courses',
+            label: 'Program courses',
+            href: '/admin/academic/program-courses',
+            active: currentPath === '/admin/academic/program-courses',
+          },
+          {
+            id: 'academic-offerings',
+            label: 'Course offerings',
+            href: '/admin/academic/offerings',
+            active: currentPath === '/admin/academic/offerings',
+          },
+          {
+            id: 'academic-memberships',
+            label: 'Program memberships',
+            href: '/admin/academic/program-memberships',
+            active: currentPath === '/admin/academic/program-memberships',
+          },
+          {
+            id: 'academic-instructors',
+            label: 'Instructor assignments',
+            href: '/admin/academic/instructor-assignments',
+            active: currentPath === '/admin/academic/instructor-assignments',
+          },
+          {
+            id: 'academic-enrollments',
+            label: 'Enrollments',
+            href: '/admin/academic/enrollments',
+            active: currentPath === '/admin/academic/enrollments',
+          },
+        ],
       },
       {
         id: 'access',
@@ -240,9 +295,7 @@ export function RoleWorkspaceShell({
     ? formatShellUser(session.data.user, role)
     : undefined;
 
-  const signOutError = logout.isError
-    ? errorMessage(logout.error)
-    : null;
+  const signOutError = logout.isError ? errorMessage(logout.error) : null;
 
   const content = session.isPending ? (
     <div
@@ -258,9 +311,7 @@ export function RoleWorkspaceShell({
     <div className="mx-auto max-w-2xl p-6 sm:p-8">
       <Alert variant="destructive">
         <AlertTitle>Unable to verify session</AlertTitle>
-        <AlertDescription>
-          {errorMessage(session.error)}
-        </AlertDescription>
+        <AlertDescription>{errorMessage(session.error)}</AlertDescription>
         <AlertAction>
           <Button
             type="button"
