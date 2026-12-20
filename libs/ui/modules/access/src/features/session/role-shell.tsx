@@ -426,6 +426,7 @@ export function RoleWorkspaceShell({
     <RoleSidebarShell
       workspaceLabel={workspaceLabel ?? DEFAULT_WORKSPACE_LABELS[role]}
       brandSubtitle={brandSubtitle}
+      sectionMode={role === 'admin' ? 'accordion' : 'always-visible'}
       workspaceSwitcher={workspaceSwitcher}
       navItems={resolvedNavItems}
       user={user}

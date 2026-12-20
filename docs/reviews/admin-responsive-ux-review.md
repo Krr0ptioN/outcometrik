@@ -87,6 +87,7 @@ Keep the current sidebar, table behavior, and route hierarchy. The content area 
 
 - Replaced the mobile admin brand-only header with the current page title and a larger navigation target.
 - Reduced overview navigation to common destinations and moved secondary overview actions behind “More actions.”
+- Added the proposed one-section-open sidebar hierarchy for the admin workspace, with route-backed icon links and a single brand accent branch. Other workspace roles retain their always-visible navigation.
 
 ### Next implementation slice
 
