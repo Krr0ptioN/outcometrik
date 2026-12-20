@@ -19,6 +19,7 @@ export function renderNavLink(
   isCompact: boolean,
   LinkComp?: ShellLinkComponent,
   onNavigate?: () => void,
+  className?: string,
 ) {
   const isActive = Boolean(item.active);
   const inner = (
@@ -56,6 +57,7 @@ export function renderNavLink(
         variant={variant}
         compact={isCompact}
         active={isActive}
+        className={className}
       >
         <LinkComp
           href={item.href}
@@ -76,6 +78,7 @@ export function renderNavLink(
       variant={variant}
       compact={isCompact}
       active={isActive}
+      className={className}
       title={isCompact ? item.label : undefined}
       onClick={onNavigate}
     >
