@@ -12,6 +12,7 @@ export {
 } from './features/workspace/roster-import';
 export { AcademicCatalogDashboard } from './features/catalog/components';
 export type { CatalogResource } from './features/catalog/api';
+export { isCatalogResource } from './features/catalog/catalog-schema';
 export { CoordinatorPublicationsManager } from './features/catalog/publications-manager';
 export {
   buildPublishIdempotencyKey,

@@ -19,6 +19,7 @@ import {
 import { AcademicQuery } from '../academic-query';
 import type { CatalogResource } from './api';
 import { CatalogResourceGallery } from './catalog-resource-gallery';
+import { CatalogResourceTable } from './catalog-resource-table';
 import { CATALOG_RESOURCES, type CatalogData } from './catalog-schema';
 import { useAcademicCatalog } from './use-academic-catalog';
 
@@ -27,8 +28,10 @@ import { useAcademicCatalog } from './use-academic-catalog';
  */
 export function AcademicCatalogDashboard({
   initialResource,
+  resourcePage,
 }: {
   initialResource?: CatalogResource;
+  resourcePage?: CatalogResource;
 }) {
   const {
     session,
@@ -40,6 +43,9 @@ export function AcademicCatalogDashboard({
     setNotice,
     catalog,
   } = useAcademicCatalog();
+  const pageDefinition = CATALOG_RESOURCES.find(
+    (item) => item.id === resourcePage,
+  );
 
   if (session.isPending) {
     return (
@@ -93,11 +99,19 @@ export function AcademicCatalogDashboard({
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-sm text-muted-foreground">Institution setup</p>
-          <h1 className="text-3xl font-semibold">Academic structure</h1>
+          <h1 className="text-3xl font-semibold">
+            {pageDefinition
+              ? `${pageDefinition.label} records`
+              : 'Academic structure'}
+          </h1>
         </div>
       </header>
       <Button asChild variant="outline" className="self-start">
-        <a href="/admin">Back to institution dashboard</a>
+        <a href={resourcePage ? '/admin/academic' : '/admin'}>
+          {resourcePage
+            ? 'Back to academic catalog'
+            : 'Back to institution dashboard'}
+        </a>
       </Button>
       {institutions.length > 1 && (
         <Field>
@@ -147,18 +161,31 @@ export function AcademicCatalogDashboard({
           )}
         </AcademicQuery.Error>
         <AcademicQuery.Ready<CatalogData>>
-          {(data) => (
-            <CatalogResourceGallery
-              data={data}
-              institutionId={selectedInstitution.id}
-              initialResource={initialResource}
-              onSaved={(resource) =>
-                setNotice(
-                  `${CATALOG_RESOURCES.find((item) => item.id === resource)?.label} saved. Related records refreshed.`,
-                )
-              }
-            />
-          )}
+          {(data) =>
+            resourcePage ? (
+              <CatalogResourceTable
+                resource={resourcePage}
+                data={data}
+                institutionId={selectedInstitution.id}
+                onSaved={(resource) =>
+                  setNotice(
+                    `${CATALOG_RESOURCES.find((item) => item.id === resource)?.label} saved. Related records refreshed.`,
+                  )
+                }
+              />
+            ) : (
+              <CatalogResourceGallery
+                data={data}
+                institutionId={selectedInstitution.id}
+                initialResource={initialResource}
+                onSaved={(resource) =>
+                  setNotice(
+                    `${CATALOG_RESOURCES.find((item) => item.id === resource)?.label} saved. Related records refreshed.`,
+                  )
+                }
+              />
+            )
+          }
         </AcademicQuery.Ready>
       </AcademicQuery>
       <p className="text-sm text-muted-foreground">

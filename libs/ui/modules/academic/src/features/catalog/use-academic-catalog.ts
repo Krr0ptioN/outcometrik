@@ -39,6 +39,9 @@ export function useAcademicCatalog() {
         allCourses,
         allProgramCourses,
         allOfferings,
+        allProgramMemberships,
+        allInstructorAssignments,
+        allEnrollments,
       ] = await Promise.all([
         getCatalogRows('departments', { institution }, signal),
         getCatalogRows('programs', {}, signal),
@@ -46,6 +49,9 @@ export function useAcademicCatalog() {
         getCatalogRows('courses', {}, signal),
         getCatalogRows('program-courses', {}, signal),
         getCatalogRows('offerings', {}, signal),
+        getCatalogRows('program-memberships', {}, signal),
+        getCatalogRows('instructor-assignments', {}, signal),
+        getCatalogRows('enrollments', {}, signal),
       ]);
       const departmentIds = new Set(departments.map((row) => row.id));
       const programs = allPrograms.filter((row) =>
@@ -58,6 +64,7 @@ export function useAcademicCatalog() {
       const offerings = allOfferings.filter((row) =>
         programIds.has(String(row.program)),
       );
+      const offeringIds = new Set(offerings.map((row) => row.id));
       const scopedProgramCourses = allProgramCourses.filter((row) =>
         programIds.has(String(row.program)),
       );
@@ -68,9 +75,15 @@ export function useAcademicCatalog() {
         courses,
         'program-courses': scopedProgramCourses,
         offerings,
-        'program-memberships': [],
-        'instructor-assignments': [],
-        enrollments: [],
+        'program-memberships': allProgramMemberships.filter((row) =>
+          programIds.has(String(row.program)),
+        ),
+        'instructor-assignments': allInstructorAssignments.filter((row) =>
+          offeringIds.has(String(row.offering)),
+        ),
+        enrollments: allEnrollments.filter((row) =>
+          offeringIds.has(String(row.offering)),
+        ),
       };
     },
   });

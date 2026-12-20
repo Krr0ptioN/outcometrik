@@ -2,6 +2,19 @@
 
 import { useState } from 'react';
 import {
+  ArrowRightIcon,
+  BookOpenIcon,
+  Building2Icon,
+  CalendarDaysIcon,
+  ClipboardCheckIcon,
+  GraduationCapIcon,
+  ListChecksIcon,
+  PanelsTopLeftIcon,
+  UserRoundCogIcon,
+  UsersIcon,
+  type LucideIcon,
+} from 'lucide-react';
+import {
   Button,
   Dialog,
   DialogContent,
@@ -18,6 +31,18 @@ import {
   recordLabel,
   type CatalogData,
 } from './catalog-schema';
+
+const RESOURCE_ICONS: Record<CatalogResource, LucideIcon> = {
+  departments: Building2Icon,
+  programs: GraduationCapIcon,
+  terms: CalendarDaysIcon,
+  courses: BookOpenIcon,
+  'program-courses': ListChecksIcon,
+  offerings: PanelsTopLeftIcon,
+  'program-memberships': UsersIcon,
+  'instructor-assignments': UserRoundCogIcon,
+  enrollments: ClipboardCheckIcon,
+};
 
 /** Responsive entity gallery with a focused create dialog for each resource. */
 export function CatalogResourceGallery({
@@ -101,12 +126,12 @@ export function CatalogResourceGallery({
           {resources.map((item) => {
             const rows = data[item.id];
             const firstRecord = rows[0];
+            const Icon = RESOURCE_ICONS[item.id];
 
             return (
               <li key={item.id}>
-                <button
-                  type="button"
-                  onClick={() => openCreate(item.id)}
+                <a
+                  href={`/admin/academic/${item.id}`}
                   className="group flex h-full w-full items-start gap-3 rounded-xl border border-[var(--border-hairline)] bg-card p-3 text-left transition-[border-color,background-color] duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none"
                 >
                   <span className="flex min-h-[3.75rem] min-w-14 flex-col items-center justify-center rounded-lg bg-muted/70 px-2 text-center group-hover:bg-accent/50">
@@ -119,7 +144,13 @@ export function CatalogResourceGallery({
                   </span>
                   <span className="min-w-0 flex-1 self-center">
                     <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                      <span className="text-sm font-medium">{item.label}</span>
+                      <span className="inline-flex min-w-0 items-center gap-2 text-sm font-medium">
+                        <Icon
+                          className="size-4 shrink-0 text-[var(--accent-primary)]"
+                          aria-hidden="true"
+                        />
+                        {item.label}
+                      </span>
                       <span className="text-xs text-muted-foreground">
                         {rows.length > 0 ? 'In catalog' : 'Needs setup'}
                       </span>
@@ -129,8 +160,12 @@ export function CatalogResourceGallery({
                         ? `${recordLabel(item.id, firstRecord, data)}${rows.length > 1 ? ` · +${rows.length - 1} more` : ''}`
                         : item.description}
                     </span>
+                    <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-primary)]">
+                      View records
+                      <ArrowRightIcon className="size-3" aria-hidden="true" />
+                    </span>
                   </span>
-                </button>
+                </a>
               </li>
             );
           })}
