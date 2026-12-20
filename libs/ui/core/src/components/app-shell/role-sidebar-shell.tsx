@@ -42,6 +42,15 @@ function groupNavItems(
   }));
 }
 
+function activeNavigationPath(items: ShellNavItem[]): ShellNavItem[] {
+  for (const item of items) {
+    const childPath = item.children ? activeNavigationPath(item.children) : [];
+    if (childPath.length > 0) return [item, ...childPath];
+    if (item.active) return [item];
+  }
+  return [];
+}
+
 function SidebarFooterBlock({
   isCompact,
   user,
@@ -125,28 +134,23 @@ function RoleSidebarShellInner({
     () => groupNavItems(navItems, workspaceLabel),
     [navItems, workspaceLabel],
   );
+  const activeNavPath = activeNavigationPath(navItems);
+  const activeGroupIds = activeNavPath
+    .slice(0, -1)
+    .filter((item) => item.children?.length)
+    .map((item) => item.id);
+  const activeGroupKey = activeGroupIds.join('|');
   const [expandedItems, setExpandedItems] = React.useState<Set<string>>(
-    () =>
-      new Set(
-        navItems
-          .filter((item) => item.children?.some((child) => child.active))
-          .map((item) => item.id),
-      ),
+    () => new Set(activeGroupIds),
   );
-  const activeChild = navItems
-    .flatMap((item) => item.children ?? [])
-    .find((item) => item.active);
-  const activeNav = activeChild ?? navItems.find((item) => item.active);
-  const activeChildParentId = navItems.find((item) =>
-    item.children?.some((child) => child.id === activeChild?.id),
-  )?.id;
   React.useEffect(() => {
-    if (!activeChildParentId) return;
+    if (!activeGroupIds.length) return;
     setExpandedItems((current) => {
-      if (current.has(activeChildParentId)) return current;
-      return new Set(current).add(activeChildParentId);
+      const next = new Set(current);
+      for (const id of activeGroupIds) next.add(id);
+      return next.size === current.size ? current : next;
     });
-  }, [activeChildParentId]);
+  }, [activeGroupKey]);
   const toggleNavGroup = React.useCallback((id: string) => {
     setExpandedItems((current) => {
       const next = new Set(current);
@@ -155,6 +159,67 @@ function RoleSidebarShellInner({
       return next;
     });
   }, []);
+  const renderSidebarItem = (
+    item: ShellNavItem,
+    compact: boolean,
+    onNavigate?: () => void,
+    depth = 0,
+  ): React.ReactNode => {
+    const hasChildren = Boolean(item.children?.length);
+    const expanded = expandedItems.has(item.id);
+
+    return (
+      <div key={item.id}>
+        <div className="relative flex items-center">
+          {renderNavLink(
+            item,
+            'sidebar',
+            compact,
+            linkComponent,
+            onNavigate,
+            cn(
+              depth > 0 && 'text-xs [&_svg]:size-3.5',
+              hasChildren && !compact && 'flex-1 pr-8',
+            ),
+          )}
+          {hasChildren && !compact && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={`${expanded ? 'Collapse' : 'Expand'} ${item.label} pages`}
+              aria-expanded={expanded}
+              aria-controls={`sidebar-${item.id}-pages`}
+              onClick={() => toggleNavGroup(item.id)}
+              className="absolute right-1 size-6 text-muted-foreground"
+            >
+              <ChevronDown
+                className={cn(
+                  'size-3.5 transition-transform',
+                  expanded && 'rotate-180',
+                )}
+                aria-hidden="true"
+              />
+            </Button>
+          )}
+        </div>
+        {hasChildren && !compact && (
+          <div
+            id={`sidebar-${item.id}-pages`}
+            hidden={!expanded}
+            className={cn(
+              'ml-5 flex flex-col border-l border-sidebar-border pl-2',
+              depth > 0 && 'ml-3',
+            )}
+          >
+            {item.children?.map((child) =>
+              renderSidebarItem(child, false, onNavigate, depth + 1),
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
   const monogram = (brandSubtitle ?? workspaceLabel)
     .trim()
     .charAt(0)
@@ -202,58 +267,9 @@ function RoleSidebarShellInner({
                 className="flex flex-col gap-0.5"
                 data-slot="role-sidebar-nav"
               >
-                {group.items.map((item) => (
-                  <div key={item.id}>
-                    <div className="relative flex items-center">
-                      {renderNavLink(
-                        item,
-                        'sidebar',
-                        false,
-                        linkComponent,
-                        closeMobile,
-                        item.children?.length ? 'flex-1 pr-8' : undefined,
-                      )}
-                      {item.children && item.children.length > 0 && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label={`${expandedItems.has(item.id) ? 'Collapse' : 'Expand'} ${item.label} pages`}
-                          aria-expanded={expandedItems.has(item.id)}
-                          aria-controls={`sidebar-${item.id}-pages`}
-                          onClick={() => toggleNavGroup(item.id)}
-                          className="absolute right-1 size-6 text-muted-foreground"
-                        >
-                          <ChevronDown
-                            className={cn(
-                              'size-3.5 transition-transform',
-                              expandedItems.has(item.id) && 'rotate-180',
-                            )}
-                            aria-hidden="true"
-                          />
-                        </Button>
-                      )}
-                    </div>
-                    {item.children && item.children.length > 0 && (
-                      <div
-                        id={`sidebar-${item.id}-pages`}
-                        hidden={!expandedItems.has(item.id)}
-                        className="ml-5 flex flex-col border-l border-sidebar-border pl-2"
-                      >
-                        {item.children.map((child) =>
-                          renderNavLink(
-                            child,
-                            'sidebar',
-                            false,
-                            linkComponent,
-                            closeMobile,
-                            'text-xs [&_svg]:size-3.5',
-                          ),
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ))}
+                {group.items.map((item) =>
+                  renderSidebarItem(item, false, closeMobile),
+                )}
               </nav>
             </div>
           ))}
@@ -339,64 +355,7 @@ function RoleSidebarShellInner({
                 className="flex flex-col gap-0.5"
                 data-slot="role-sidebar-nav"
               >
-                {group.items.map((item) => (
-                  <div key={item.id}>
-                    <div className="relative flex items-center">
-                      {renderNavLink(
-                        item,
-                        'sidebar',
-                        collapsed,
-                        linkComponent,
-                        undefined,
-                        item.children?.length && !collapsed
-                          ? 'flex-1 pr-8'
-                          : undefined,
-                      )}
-                      {!collapsed &&
-                        item.children &&
-                        item.children.length > 0 && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-xs"
-                            aria-label={`${expandedItems.has(item.id) ? 'Collapse' : 'Expand'} ${item.label} pages`}
-                            aria-expanded={expandedItems.has(item.id)}
-                            aria-controls={`sidebar-${item.id}-pages`}
-                            onClick={() => toggleNavGroup(item.id)}
-                            className="absolute right-1 size-6 text-muted-foreground"
-                          >
-                            <ChevronDown
-                              className={cn(
-                                'size-3.5 transition-transform',
-                                expandedItems.has(item.id) && 'rotate-180',
-                              )}
-                              aria-hidden="true"
-                            />
-                          </Button>
-                        )}
-                    </div>
-                    {!collapsed &&
-                      item.children &&
-                      item.children.length > 0 && (
-                        <div
-                          id={`sidebar-${item.id}-pages`}
-                          hidden={!expandedItems.has(item.id)}
-                          className="ml-5 flex flex-col border-l border-sidebar-border pl-2"
-                        >
-                          {item.children.map((child) =>
-                            renderNavLink(
-                              child,
-                              'sidebar',
-                              false,
-                              linkComponent,
-                              undefined,
-                              'text-xs [&_svg]:size-3.5',
-                            ),
-                          )}
-                        </div>
-                      )}
-                  </div>
-                ))}
+                {group.items.map((item) => renderSidebarItem(item, collapsed))}
               </nav>
             </div>
           ))}
@@ -421,14 +380,21 @@ function RoleSidebarShellInner({
             <span className="font-medium text-muted-foreground">
               {workspaceLabel}
             </span>
-            {activeNav && (
+            {activeNavPath.length > 0 && (
               <>
-                <span className="text-muted-foreground/50" aria-hidden="true">
-                  /
-                </span>
-                <span className="truncate font-semibold text-foreground">
-                  {activeNav.label}
-                </span>
+                {activeNavPath.map((item) => (
+                  <React.Fragment key={item.id}>
+                    <span
+                      className="text-muted-foreground/50"
+                      aria-hidden="true"
+                    >
+                      /
+                    </span>
+                    <span className="truncate font-semibold text-foreground">
+                      {item.label}
+                    </span>
+                  </React.Fragment>
+                ))}
               </>
             )}
           </div>

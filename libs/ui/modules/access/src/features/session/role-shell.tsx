@@ -84,7 +84,7 @@ export function buildDefaultRoleNav(
         label: 'Catalog',
         href: '/admin/academic',
         icon: <BookOpenIcon />,
-        active: currentPath.startsWith('/admin/academic'),
+        active: currentPath === '/admin/academic',
         children: [
           {
             id: 'academic-departments',
@@ -99,6 +99,15 @@ export function buildDefaultRoleNav(
             href: '/admin/academic/programs',
             icon: <GraduationCapIcon />,
             active: currentPath === '/admin/academic/programs',
+            children: [
+              {
+                id: 'academic-program-courses',
+                label: 'Program courses',
+                href: '/admin/academic/program-courses',
+                icon: <BookMarkedIcon />,
+                active: currentPath === '/admin/academic/program-courses',
+              },
+            ],
           },
           {
             id: 'academic-terms',
@@ -115,39 +124,11 @@ export function buildDefaultRoleNav(
             active: currentPath === '/admin/academic/courses',
           },
           {
-            id: 'academic-program-courses',
-            label: 'Program courses',
-            href: '/admin/academic/program-courses',
-            icon: <BookMarkedIcon />,
-            active: currentPath === '/admin/academic/program-courses',
-          },
-          {
-            id: 'academic-offerings',
-            label: 'Course offerings',
-            href: '/admin/academic/offerings',
-            icon: <SchoolIcon />,
-            active: currentPath === '/admin/academic/offerings',
-          },
-          {
-            id: 'academic-memberships',
-            label: 'Program memberships',
-            href: '/admin/academic/program-memberships',
-            icon: <UsersIcon />,
-            active: currentPath === '/admin/academic/program-memberships',
-          },
-          {
             id: 'academic-instructors',
             label: 'Instructor assignments',
             href: '/admin/academic/instructor-assignments',
             icon: <AwardIcon />,
             active: currentPath === '/admin/academic/instructor-assignments',
-          },
-          {
-            id: 'academic-enrollments',
-            label: 'Enrollments',
-            href: '/admin/academic/enrollments',
-            icon: <ListChecksIcon />,
-            active: currentPath === '/admin/academic/enrollments',
           },
         ],
       },
@@ -166,6 +147,29 @@ export function buildDefaultRoleNav(
         href: '/admin/offerings',
         icon: <LayersIcon />,
         active: currentPath.startsWith('/admin/offerings'),
+        children: [
+          {
+            id: 'academic-offerings',
+            label: 'Course offerings',
+            href: '/admin/academic/offerings',
+            icon: <SchoolIcon />,
+            active: currentPath === '/admin/academic/offerings',
+          },
+          {
+            id: 'academic-memberships',
+            label: 'Program memberships',
+            href: '/admin/academic/program-memberships',
+            icon: <UsersIcon />,
+            active: currentPath === '/admin/academic/program-memberships',
+          },
+          {
+            id: 'academic-enrollments',
+            label: 'Enrollments',
+            href: '/admin/academic/enrollments',
+            icon: <ListChecksIcon />,
+            active: currentPath === '/admin/academic/enrollments',
+          },
+        ],
       },
     ];
   }
