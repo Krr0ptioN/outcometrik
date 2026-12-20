@@ -1,4 +1,4 @@
-"""Public contracts for the academic curriculum bounded context."""
+"""Public read contracts for the academic curriculum bounded context."""
 
 from .selectors import CurriculumSelectors, LearningOutcomeSnapshot
 
