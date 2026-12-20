@@ -71,6 +71,7 @@ class GrantListView(APIView):
             event.metadata.get("assignment_id"): event.actor.username
             for event in AuditEvent.objects.filter(
                 action="capability.granted",
+                scope__in=scopes,
                 metadata__assignment_id__in=[str(row.pk) for row in rows],
             ).select_related("actor")
         }
@@ -210,6 +211,14 @@ def validate_rows(scope, rows):
                 errors.append("A user with this username already exists.")
             elif username.lower() in seen_names:
                 errors.append("Username is repeated in this file.")
+        for field_name in ("first_name", "last_name"):
+            field = user_model._meta.get_field(field_name)
+            value = row[field_name]
+            if len(value) > field.max_length:
+                errors.append(
+                    f"{field_name.replace('_', ' ').capitalize()} must be at most "
+                    f"{field.max_length} characters."
+                )
         if not email:
             errors.append("Email is required.")
         else:

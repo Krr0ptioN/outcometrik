@@ -94,13 +94,32 @@ def test_grant_list_shows_exact_scope_granted_by_and_persists(world):
 
 
 def test_grant_list_is_scoped_and_admin_only(world):
-    client, _, root, _, offering = world
+    client, admin, root, _, offering = world
     outsider = other_institution_user()
     foreign = Scope.objects.get(label="Another institution")
-    DirectCapabilityGrant.objects.create(
+    grant = DirectCapabilityGrant.objects.create(
         user=outsider, scope=foreign, capability_id="grades.release"
     )
     assert client.get("/api/access/grants/", {"scope": str(root.pk)}).data["total"] == 0
+    local_user = person("local-grantee", offering, "instructor")
+    local_grant = DirectCapabilityGrant.objects.create(
+        user=local_user, scope=offering, capability_id="grades.release"
+    )
+    AuditEvent.objects.create(
+        actor=outsider,
+        scope=foreign,
+        action="capability.granted",
+        metadata={"assignment_id": str(local_grant.pk)},
+    )
+    AuditEvent.objects.create(
+        actor=admin,
+        scope=offering,
+        action="capability.granted",
+        metadata={"assignment_id": str(local_grant.pk)},
+    )
+    local_listing = client.get("/api/access/grants/", {"scope": str(root.pk)})
+    assert local_listing.data["results"][0]["granted_by"] == admin.username
+    assert str(grant.pk) not in {row["id"] for row in local_listing.data["results"]}
     teacher = person("teacher", offering, "instructor")
     client.force_login(teacher)
     assert client.get("/api/access/grants/", {"scope": str(root.pk)}).status_code == 403
@@ -206,6 +225,29 @@ def test_import_apply_is_blocked_by_invalid_rows_and_writes_nothing(world):
     assert "credentials" not in response.data
     assert get_user_model().objects.count() == before
     assert RoleAssignment.objects.filter(scope=offering).count() == 0
+
+
+def test_import_dry_run_reports_overlong_names_on_their_rows(world):
+    client, _, _, _, offering = world
+    user_model = get_user_model()
+    first_name_limit = user_model._meta.get_field("first_name").max_length
+    last_name_limit = user_model._meta.get_field("last_name").max_length
+    csv = (
+        HEADER
+        + f"too.long.first,first@example.edu,{'A' * (first_name_limit + 1)},Name,student\n"
+        + f"too.long.last,last@example.edu,Valid,{'B' * (last_name_limit + 1)},student\n"
+    )
+
+    response = client.post("/api/access/accounts/import/", import_body(offering, csv))
+
+    assert response.status_code == 200, response.data
+    assert response.data["summary"] == {"total": 2, "valid": 0, "invalid": 2}
+    assert response.data["rows"][0]["errors"] == [
+        f"First name must be at most {first_name_limit} characters."
+    ]
+    assert response.data["rows"][1]["errors"] == [
+        f"Last name must be at most {last_name_limit} characters."
+    ]
 
 
 def test_import_apply_creates_accounts_roles_and_one_time_credentials(world):
