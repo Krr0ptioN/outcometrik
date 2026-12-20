@@ -27,7 +27,7 @@ export function renderNavLink(
       <span
         className={cn(
           'flex min-w-0 items-center',
-          isCompact ? 'justify-center' : 'gap-2.5',
+          isCompact ? 'w-full justify-center' : 'gap-2.5',
         )}
       >
         {item.icon ? (

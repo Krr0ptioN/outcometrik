@@ -136,7 +136,6 @@ function RoleSidebarShellInner({
   );
   const activeNavPath = activeNavigationPath(navItems);
   const activeGroupIds = activeNavPath
-    .slice(0, -1)
     .filter((item) => item.children?.length)
     .map((item) => item.id);
   const activeGroupKey = activeGroupIds.join('|');
@@ -178,7 +177,11 @@ function RoleSidebarShellInner({
             linkComponent,
             onNavigate,
             cn(
-              depth > 0 && 'text-xs [&_svg]:size-3.5',
+              workspaceSwitcher && 'text-xs',
+              depth > 0 &&
+                (workspaceSwitcher
+                  ? 'text-[11.5px] [&_svg]:size-3.5'
+                  : 'text-xs [&_svg]:size-3.5'),
               hasChildren && !compact && 'flex-1 pr-8',
             ),
           )}
@@ -306,12 +309,12 @@ function RoleSidebarShellInner({
         <Button
           type="button"
           variant="outline"
-          size="icon-xs"
+          size="icon-lg"
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-expanded={!collapsed}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           onClick={toggleCollapsed}
-          className="absolute top-6 -right-3 z-30 size-6 rounded-full border-[var(--hairline-strong)] bg-[var(--surface-panel)] text-muted-foreground shadow-xs hover:text-foreground"
+          className="absolute top-4 -right-4 z-30 size-9 rounded-full border-[var(--hairline-strong)] bg-[var(--surface-panel)] p-2 text-muted-foreground shadow-xs hover:text-foreground"
         >
           {collapsed ? (
             <ChevronRight className="size-3.5" aria-hidden="true" />
