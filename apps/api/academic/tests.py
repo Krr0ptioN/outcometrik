@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import pytest
 from access.models import RoleAssignment
+from catalog.services import CourseOfferingService, InstructorAssignmentService
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db.models import ProtectedError
@@ -28,9 +29,7 @@ from academic.models import (
     ProgramOutcomeSet,
 )
 from academic.services import (
-    CourseOfferingService,
     EnrollmentService,
-    InstructorAssignmentService,
     SyllabusService,
 )
 from academic.services.grades import GradeBatchService, GradeService, GradeVersionConflict

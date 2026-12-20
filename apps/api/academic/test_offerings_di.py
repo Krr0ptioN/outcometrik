@@ -1,6 +1,7 @@
 import pytest
 from access.models import Role, RoleAssignment, Scope
 from access.policy import AuthorizationService
+from catalog.services import CourseOfferingService, InstructorAssignmentService
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from wireup.integration.django import get_app_container
@@ -22,10 +23,6 @@ from academic.models import (
     ProgramMembership,
 )
 from academic.services.enrollments import EnrollmentService
-from academic.services.offerings import (
-    CourseOfferingService,
-    InstructorAssignmentService,
-)
 
 
 @pytest.fixture

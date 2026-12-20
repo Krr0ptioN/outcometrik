@@ -44,8 +44,10 @@ is split between gradebook eligibility and curriculum contribution/decision rule
 Catalog structure and program services plus catalog-owned visibility queries now live in
 `libs/modules/catalog`; catalog API controllers and Wireup registration consume the module
 services directly. The API controller tests now import those services from `catalog.services`.
-Catalog offering and instructor-assignment services plus revision tracking now also live in
-`libs/modules/catalog`; legacy service imports remain compatibility exports. Workspace
-orchestration remains in the API because it crosses catalog and gradebook. Curriculum,
-gradebook, and scoring service layers, serializers, context controllers, and context test moves
-remain unfinished. Routes and wire contracts remain composed by `apps/api/academic`.
+Catalog offering, instructor-assignment, revision, selector, and catalog-only workspace
+services now live in `libs/modules/catalog`. Catalog-owned controllers and callers consume its
+public services and selector APIs; the obsolete offering and revision shims were removed after
+their callers moved. Mixed workspace orchestration remains in the API because it reads both
+catalog and gradebook data. Curriculum, gradebook, and scoring service layers, serializers,
+context controllers, and context test moves remain unfinished. Routes and wire contracts remain
+composed by `apps/api/academic`.

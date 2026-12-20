@@ -3,6 +3,7 @@ from typing import Any
 from access.audit import AuditAction, record_audit_event
 from access.models import Scope
 from access.policy import AuthorizationService
+from catalog.services import RevisionTracker
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
@@ -12,7 +13,6 @@ from wireup import injectable
 from ..access_control import OfferingAuthorization
 from ..models import CourseOffering, Enrollment, Grade, GradeBatch, GradeHistory
 from .grade_validation import GradeValidator
-from .revisions import RevisionTracker
 
 
 class GradeVersionConflict(Exception):

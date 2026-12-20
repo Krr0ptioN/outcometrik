@@ -2,6 +2,7 @@ from typing import Any
 
 from access.models import RoleAssignment
 from access.policy import AuthorizationService
+from catalog.services import RevisionTracker
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from wireup import injectable
@@ -11,7 +12,6 @@ from ..models import (
     Enrollment,
     EnrollmentStatusEvent,
 )
-from .revisions import RevisionTracker
 
 
 @injectable

@@ -4,6 +4,7 @@ import pytest
 from access.models import AuditEvent, Capability, DirectCapabilityGrant, RoleAssignment, Scope
 from access.policy import AuthorizationService
 from access.services import assign, revoke
+from catalog.services import CourseOfferingService
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from rest_framework.test import APIClient
@@ -23,7 +24,7 @@ from academic.models import (
     ProgramCourse,
     ProgramMembership,
 )
-from academic.services import CourseOfferingService, EnrollmentService, WorkspaceService
+from academic.services import EnrollmentService, WorkspaceService
 from academic.services.grades import GradeBatchService, GradeService
 
 pytestmark = pytest.mark.django_db

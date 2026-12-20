@@ -11,6 +11,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from access.models import AuditEvent, Scope
+from catalog.services import RevisionTracker
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from wireup import injectable
@@ -25,7 +26,6 @@ from ..models import (
     GradeImportRecord,
     ProgramMembership,
 )
-from .revisions import RevisionTracker
 
 MAX_CSV_BYTES = 5 * 1024 * 1024  # 5 MB UTF-8 byte limit
 MAX_CSV_ROWS = 10_000  # 10,000 data rows maximum

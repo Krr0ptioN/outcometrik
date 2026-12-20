@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import pytest
 from access.models import RoleAssignment
+from catalog.services import CourseOfferingService, InstructorAssignmentService
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from rest_framework.test import APIClient
@@ -21,8 +22,6 @@ from academic.models import (
     Syllabus,
 )
 from academic.services import (
-    CourseOfferingService,
-    InstructorAssignmentService,
     ProgramOutcomeSetService,
     SyllabusService,
 )

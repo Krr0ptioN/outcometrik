@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from access.models import AuditEvent, Role, RoleAssignment, Scope
+from catalog.services import InstructorAssignmentService
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db.models import ProtectedError
@@ -33,7 +34,6 @@ from academic.services import (
     EnrollmentService,
     GradeBatchService,
     GradeService,
-    InstructorAssignmentService,
     PublicationService,
     SyllabusService,
     academic_service_provider,

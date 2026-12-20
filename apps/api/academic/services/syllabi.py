@@ -3,6 +3,7 @@ from typing import Any
 from access.audit import AuditAction, record_audit_event
 from access.models import Scope
 from access.policy import AuthorizationService
+from catalog.services import RevisionTracker
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -21,7 +22,6 @@ from ..models import (
     Syllabus,
     SyllabusAssessment,
 )
-from .revisions import RevisionTracker
 from .syllabus_validation import SyllabusMappingVersionConflict, SyllabusValidator
 
 

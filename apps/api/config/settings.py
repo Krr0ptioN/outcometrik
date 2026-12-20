@@ -71,6 +71,7 @@ WIREUP = WireupSettings(
         "catalog.services.structure",
         "catalog.services.programs",
         "catalog.services.offerings",
+        "catalog.services.workspaces",
         "academic.services.enrollments",
         "academic.services.outcomes",
         "academic.services.grades",
