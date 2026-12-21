@@ -11,7 +11,7 @@ import {
 import { SessionMenu, useSession } from '../session/components';
 import { errorMessage, type Scope } from '../session/api';
 
-export function Gate({
+function Gate({
   title,
   children,
 }: {

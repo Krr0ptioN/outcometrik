@@ -19,7 +19,7 @@ export interface OfferingRef {
   id: string;
   label: string;
 }
-export interface QuickActionHandlers {
+interface QuickActionHandlers {
   onCreateAccount: () => void;
   onGrant: () => void;
   onImportRoster?: () => void;

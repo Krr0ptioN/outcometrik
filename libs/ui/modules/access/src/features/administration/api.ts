@@ -2,8 +2,6 @@ import { ApiError, request } from '@outcometrik/api';
 import { isRecord, isUser } from '../session/api';
 import { parseDashboard } from './dashboard-parser';
 
-export type { Dashboard, Person } from './types';
-export { parseDashboard } from './dashboard-parser';
 export async function getDashboard(
   scope: string,
   search: string,

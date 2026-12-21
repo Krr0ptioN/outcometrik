@@ -3,8 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "exports": {
-    ".": "./src/index.ts",
-    "./admin-navigation": "./src/features/session/admin-navigation.tsx"
+    ".": "./src/index.ts"
   },
   "dependencies": {
     "@outcometrik/api": "workspace:*",

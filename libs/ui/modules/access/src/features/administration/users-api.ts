@@ -26,7 +26,7 @@ export interface TemporaryPassword {
   username: string;
   temporary_password: string;
 }
-export interface ImportRow {
+interface ImportRow {
   row: number;
   username: string;
   email: string;
@@ -35,7 +35,7 @@ export interface ImportRow {
   role: string;
   errors: string[];
 }
-export interface ImportSummary {
+interface ImportSummary {
   total: number;
   valid: number;
   invalid: number;

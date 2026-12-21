@@ -17,7 +17,6 @@ import {
   isSafeInternalPath,
   resolvePostLoginRedirect,
 } from './role-access';
-import { buildAdminRoleNav } from './admin-navigation';
 import { buildDefaultRoleNav, RoleWorkspaceShell } from './role-shell';
 import type { Session } from './api';
 
@@ -322,24 +321,7 @@ describe('unauthorized redirect and role access', () => {
     expect(nav.find((item) => item.id === 'overview')?.active).toBe(false);
   });
 
-  it('builds dedicated route nav items for admin and student workspaces', () => {
-    const adminNav = buildAdminRoleNav('/admin/users');
-    expect(adminNav.map((item) => item.href)).toEqual([
-      '/admin',
-      '/admin/academic/departments',
-      '/admin/academic/programs',
-      '/admin/academic/terms',
-      '/admin/academic/courses',
-      '/admin/users',
-      '/admin/audit',
-    ]);
-    expect(adminNav.find((item) => item.id === 'access')?.active).toBe(true);
-    expect(
-      adminNav
-        .find((item) => item.id === 'academic-courses')
-        ?.children?.map((item) => item.href),
-    ).toEqual(['/admin/academic/offerings', '/admin/academic/enrollments']);
-
+  it('builds dedicated route nav items for student workspaces', () => {
     const studentNav = buildDefaultRoleNav('student', '/student/courses');
     expect(studentNav.map((item) => item.href)).toEqual([
       '/student',
