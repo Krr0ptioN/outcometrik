@@ -1,0 +1,223 @@
+'use client';
+
+import { useQueries, useQuery } from '@tanstack/react-query';
+import { BookOpenIcon } from 'lucide-react';
+import { errorMessage } from '@outcometrik/access';
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+  Badge,
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableContainer,
+  DataTableContent,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+  Skeleton,
+} from '@outcometrik/ui';
+import { AcademicQuery } from '../academic-query';
+import {
+  getApprovedAssessments,
+  getReleasedStudentGrades,
+  type ApprovedAssessment,
+  type GradeRecord,
+} from '../gradebook/api';
+import { RoleAccessGate, useRoleAccess } from '../role-access';
+import { getStudentWorkspace, type StudentCourse } from './api';
+import { buildAssessmentRows } from './student-course-rows';
+import { getStudentEligibility } from './student-eligibility';
+
+function CourseGrades({
+  course,
+  grades,
+  assessments,
+  eligible,
+}: {
+  course: StudentCourse;
+  grades: GradeRecord[];
+  assessments: ApprovedAssessment[] | null;
+  eligible: boolean | undefined;
+}) {
+  const rows = buildAssessmentRows(assessments ?? [], grades);
+  const headingId = `course-${course.enrollment_id}`;
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="space-y-3 rounded-lg border p-4"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-3.5">
+          <span
+            aria-hidden="true"
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-muted/60 text-[var(--accent-primary)]"
+          >
+            <BookOpenIcon className="size-4" />
+          </span>
+          <div className="min-w-0">
+            <h3 id={headingId} className="text-sm font-semibold">
+              {`${course.course_code} · ${course.section}`}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {`${course.course} · ${course.program} · ${course.term}`}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge
+            variant={
+              course.enrollment_status === 'enrolled' ? 'success' : 'secondary'
+            }
+          >
+            {course.enrollment_status}
+          </Badge>
+          {eligible !== undefined && (
+            <Badge variant={eligible ? 'outline' : 'destructive'}>
+              {eligible ? 'Counts toward outcomes' : 'Excluded from outcomes'}
+            </Badge>
+          )}
+        </div>
+      </div>
+
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          No assessments are published for this course yet.
+        </p>
+      ) : (
+        <DataTable density="comfortable" totalCount={rows.length}>
+          <DataTableContainer>
+            <DataTableContent aria-label={`Assessments for ${course.course_code}`}>
+              <DataTableHeader>
+                <DataTableRow interactive={false}>
+                  <DataTableHead>Assessment</DataTableHead>
+                  <DataTableHead numeric>Result</DataTableHead>
+                  <DataTableHead numeric>Normalized (0–100)</DataTableHead>
+                </DataTableRow>
+              </DataTableHeader>
+              <DataTableBody>
+                {rows.map((row) => (
+                  <DataTableRow key={row.id}>
+                    <DataTableCell>{row.title}</DataTableCell>
+                    <DataTableCell numeric>
+                      {row.kind === 'pending' ? (
+                        <Badge variant="outline">{row.result}</Badge>
+                      ) : (
+                        row.result
+                      )}
+                    </DataTableCell>
+                    <DataTableCell numeric>{row.normalized ?? '—'}</DataTableCell>
+                  </DataTableRow>
+                ))}
+              </DataTableBody>
+            </DataTableContent>
+          </DataTableContainer>
+        </DataTable>
+      )}
+      <p className="text-xs text-muted-foreground">
+        <a href="/student" className="underline underline-offset-2">
+          See how this course contributes to your PO profile
+        </a>
+      </p>
+    </section>
+  );
+}
+
+/**
+ * Student enrolled courses with released-only assessment results.
+ * Unreleased grades are never returned by the API; approved assessments
+ * without a released grade render as "Pending release".
+ */
+export function StudentCoursesPanel() {
+  const { session, allowed } = useRoleAccess('student');
+  const workspace = useQuery({
+    queryKey: ['academic', 'student'],
+    queryFn: ({ signal }) => getStudentWorkspace(signal),
+    enabled: allowed,
+  });
+  const grades = useQuery({
+    queryKey: ['academic', 'student-released-grades'],
+    queryFn: ({ signal }) => getReleasedStudentGrades(signal),
+    enabled: allowed,
+  });
+  const eligibility = useQuery({
+    queryKey: ['academic', 'student-eligibility'],
+    queryFn: ({ signal }) => getStudentEligibility(signal),
+    enabled: allowed,
+  });
+  const courses = workspace.data?.courses ?? [];
+  const assessmentQueries = useQueries({
+    queries: courses.map((course) => ({
+      queryKey: ['academic', 'student-assessments', course.offering_id],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        getApprovedAssessments(course.offering_id, signal),
+      enabled: allowed,
+    })),
+  });
+
+  return (
+    <RoleAccessGate
+      session={session}
+      allowed={allowed}
+      roleLabel="Student"
+      loadingFallback={
+        <div className="space-y-4" role="status">
+          <Skeleton className="h-12 w-64" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-6">
+        <AcademicQuery query={workspace}>
+          <AcademicQuery.Loading label="Loading your courses…" />
+          <AcademicQuery.Error title="Unable to load your courses" />
+          <AcademicQuery.Ready<{
+            courses: StudentCourse[];
+            outcomes: unknown[];
+          }>>
+            {(data) =>
+              data.courses.length === 0 ? (
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyTitle>No enrolled courses yet</EmptyTitle>
+                    <EmptyDescription>
+                      You are not enrolled in any course offerings yet.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              ) : grades.isPending ? (
+                <p role="status">Loading your released grades…</p>
+              ) : grades.isError ? (
+                <Alert variant="destructive" role="alert">
+                  <AlertTitle>Unable to load released grades</AlertTitle>
+                  <AlertDescription>
+                    {errorMessage(grades.error)}
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <div className="flex flex-col gap-4">
+                  {data.courses.map((course, index) => (
+                    <CourseGrades
+                      key={course.enrollment_id}
+                      course={course}
+                      grades={grades.data.filter(
+                        (grade) => grade.offering === course.offering_id,
+                      )}
+                      assessments={assessmentQueries[index]?.data ?? null}
+                      eligible={eligibility.data?.[course.offering_id]}
+                    />
+                  ))}
+                </div>
+              )
+            }
+          </AcademicQuery.Ready>
+        </AcademicQuery>
+      </div>
+    </RoleAccessGate>
+  );
+}

@@ -1,8 +1,6 @@
 'use client';
 import {
   ArrowUpRightIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   UsersIcon,
   Building2Icon,
   BookOpenIcon,
@@ -13,12 +11,19 @@ import {
   Badge,
   Button,
   Card,
-  CardAction,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableContainer,
+  DataTableContent,
+  DataTableHead,
+  DataTableHeader,
+  DataTablePagination,
+  DataTableRow,
   Empty,
   EmptyContent,
   EmptyDescription,
@@ -28,35 +33,28 @@ import {
   Field,
   FieldLabel,
   Input,
-  Separator,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from '@outcometrik/ui';
-import type { Dashboard } from './api';
+import type { Dashboard } from './types';
+import { useStatsStore } from '../stats';
 
 export function PeoplePanel({
   data,
-  search,
-  page,
   busy,
-  onSearch,
-  onPage,
   onCreate,
   onManage,
 }: {
   data: Dashboard;
-  search: string;
-  page: number;
   busy: boolean;
-  onSearch: (value: string) => void;
-  onPage: (page: number) => void;
   onCreate: () => void;
   onManage: (id: number) => void;
 }) {
+  // Select fields individually: an object selector returns a new reference on
+  // every call and makes zustand re-render in a loop.
+  const search = useStatsStore((state) => state.search);
+  const setSearch = useStatsStore((state) => state.setSearch);
+  const page = useStatsStore((state) => state.page);
+  const setPage = useStatsStore((state) => state.setPage);
+
   return (
     <Card aria-labelledby="people-title" aria-busy={busy}>
       <CardHeader className="gap-4 sm:flex sm:flex-row sm:items-center sm:justify-between">
@@ -78,7 +76,7 @@ export function PeoplePanel({
             id="people-search"
             placeholder="Search by name or email…"
             value={search}
-            onChange={(e) => onSearch(e.target.value)}
+            onChange={(e) => setSearch(e.target.value)}
           />
         </Field>
       </CardHeader>
@@ -109,131 +107,113 @@ export function PeoplePanel({
             )}
           </Empty>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">Name</TableHead>
-                <TableHead scope="col">Role & scope</TableHead>
-                <TableHead scope="col">Status</TableHead>
-                <TableHead scope="col">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.users.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Avatar>
-                        <AvatarFallback>
-                          {(user.first_name || user.username)
-                            .slice(0, 1)
-                            .toUpperCase()}
-                          {user.last_name.slice(0, 1).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="flex flex-col gap-1">
-                        <p className="font-medium">
-                          {[user.first_name, user.last_name]
-                            .filter(Boolean)
-                            .join(' ') || user.username}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {user.email || user.username}
-                        </p>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col gap-2">
-                      {user.roles.map((role) => (
-                        <div
-                          className="flex flex-wrap items-center gap-2"
-                          key={role.id}
-                        >
-                          <Badge variant="secondary">
-                            {data.roles.find((r) => r.slug === role.role_id)
-                              ?.name ?? role.role_id}
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">
-                            {
-                              data.scopes.find((s) => s.id === role.scope_id)
-                                ?.label
-                            }
-                          </span>
+          <DataTable
+            page={page}
+            pageSize={20}
+            totalCount={data.total}
+            onPageChange={setPage}
+          >
+            <DataTableContainer>
+              <DataTableContent>
+                <DataTableHeader>
+                  <DataTableRow interactive={false}>
+                    <DataTableHead>Name</DataTableHead>
+                    <DataTableHead>Role &amp; scope</DataTableHead>
+                    <DataTableHead>Status</DataTableHead>
+                    <DataTableHead>
+                      <span className="sr-only">Actions</span>
+                    </DataTableHead>
+                  </DataTableRow>
+                </DataTableHeader>
+                <DataTableBody>
+                  {data.users.map((user) => (
+                    <DataTableRow key={user.id}>
+                      <DataTableCell>
+                        <div className="flex items-center gap-3">
+                          <Avatar>
+                            <AvatarFallback>
+                              {(user.first_name || user.username)
+                                .slice(0, 1)
+                                .toUpperCase()}
+                              {user.last_name.slice(0, 1).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex flex-col gap-1">
+                            <p className="font-medium">
+                              {[user.first_name, user.last_name]
+                                .filter(Boolean)
+                                .join(' ') || user.username}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {user.email || user.username}
+                            </p>
+                          </div>
                         </div>
-                      ))}
-                      {user.grants.length > 0 && (
-                        <span className="text-xs text-muted-foreground">
-                          {user.grants.length} direct{' '}
-                          {user.grants.length === 1 ? 'grant' : 'grants'}
-                        </span>
-                      )}
-                      {!user.roles.length && !user.grants.length && (
-                        <span className="text-xs text-muted-foreground">
-                          No access assigned
-                        </span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={user.is_active ? 'outline' : 'secondary'}>
-                      {user.is_active ? 'Active' : 'Inactive'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onManage(user.id)}
-                      aria-label={`Manage access for ${user.username}`}
-                    >
-                      Manage
-                      <ArrowUpRightIcon data-icon="inline-end" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                      </DataTableCell>
+                      <DataTableCell>
+                        <div className="flex flex-col gap-2">
+                          {user.roles.map((role) => (
+                            <div
+                              className="flex flex-wrap items-center gap-2"
+                              key={role.id}
+                            >
+                              <Badge variant="secondary">
+                                {data.roles.find((r) => r.slug === role.role_id)
+                                  ?.name ?? role.role_id}
+                              </Badge>
+                              <span className="text-xs text-muted-foreground">
+                                {
+                                  data.scopes.find(
+                                    (s) => s.id === role.scope_id,
+                                  )?.label
+                                }
+                              </span>
+                            </div>
+                          ))}
+                          {user.grants.length > 0 && (
+                            <span className="text-xs text-muted-foreground">
+                              {user.grants.length} direct{' '}
+                              {user.grants.length === 1 ? 'grant' : 'grants'}
+                            </span>
+                          )}
+                          {!user.roles.length && !user.grants.length && (
+                            <span className="text-xs text-muted-foreground">
+                              No access assigned
+                            </span>
+                          )}
+                        </div>
+                      </DataTableCell>
+                      <DataTableCell>
+                        <Badge
+                          variant={user.is_active ? 'outline' : 'secondary'}
+                        >
+                          {user.is_active ? 'Active' : 'Inactive'}
+                        </Badge>
+                      </DataTableCell>
+                      <DataTableCell>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onManage(user.id)}
+                          aria-label={`Manage access for ${user.username}`}
+                        >
+                          Manage
+                          <ArrowUpRightIcon data-icon="inline-end" />
+                        </Button>
+                      </DataTableCell>
+                    </DataTableRow>
+                  ))}
+                </DataTableBody>
+              </DataTableContent>
+            </DataTableContainer>
+            <DataTablePagination itemLabel="people" />
+          </DataTable>
         )}
       </CardContent>
-      <CardFooter className="flex flex-wrap justify-between gap-4">
-        <p className="text-xs text-muted-foreground">
-          {data.total
-            ? `Showing ${(page - 1) * 20 + 1}–${Math.min(page * 20, data.total)} of ${data.total} people`
-            : '0 people'}
-        </p>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page === 1 || busy}
-            onClick={() => onPage(page - 1)}
-          >
-            <ChevronLeftIcon data-icon="inline-start" />
-            Previous
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page * 20 >= data.total || busy}
-            onClick={() => onPage(page + 1)}
-          >
-            Next
-            <ChevronRightIcon data-icon="inline-end" />
-          </Button>
-        </div>
-      </CardFooter>
     </Card>
   );
 }
-export function StructurePanel({
-  data,
-}: {
-  data: Dashboard;
-}) {
+export function StructurePanel({ data }: { data: Dashboard }) {
   const programs = data.scopes.filter((s) => s.kind === 'program');
   return (
     <Card>
@@ -301,77 +281,6 @@ export function StructurePanel({
               </CardContent>
             </Card>
           ))
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-export function ActivityPanel({
-  data,
-  onViewAll,
-}: {
-  data: Dashboard;
-  onViewAll?: () => void;
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>Recent activity</h2>
-        </CardTitle>
-        <CardDescription>
-          The latest 20 account and access changes.
-        </CardDescription>
-        {onViewAll && (
-          <CardAction>
-            <Button variant="ghost" size="sm" onClick={onViewAll}>
-              View activity
-              <ArrowUpRightIcon data-icon="inline-end" />
-            </Button>
-          </CardAction>
-        )}
-      </CardHeader>
-      <CardContent>
-        {!data.audit.length ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>No activity yet</EmptyTitle>
-              <EmptyDescription>
-                Changes will appear here as your institution grows.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <ul className="flex flex-col gap-4">
-            {data.audit.map((event, index) => (
-              <li className="flex flex-col gap-4" key={event.id}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex flex-col gap-1">
-                    <p className="text-sm font-medium capitalize">
-                      {event.action.replaceAll('.', ' ').replaceAll('_', ' ')}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {event.actor}
-                      {event.subject && ` · ${event.subject}`} ·{' '}
-                      {data.scopes.find((s) => s.id === event.scope_id)?.label}
-                    </p>
-                  </div>
-                  <time
-                    className="text-xs text-muted-foreground"
-                    dateTime={event.occurred_at}
-                  >
-                    {new Date(event.occurred_at).toLocaleString(undefined, {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </time>
-                </div>
-                {index < data.audit.length - 1 && <Separator />}
-              </li>
-            ))}
-          </ul>
         )}
       </CardContent>
     </Card>

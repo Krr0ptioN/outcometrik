@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { cn } from '../lib/utils';
+import { cn } from '../utils/cn';
 
 import { Label } from './label';
 import { Separator } from './separator';
@@ -78,11 +78,16 @@ const fieldVariants = cva(
   },
 );
 
+type FieldProps = React.ComponentProps<'div'> &
+  VariantProps<typeof fieldVariants> & {
+    'data-invalid'?: boolean;
+  };
+
 function Field({
   className,
   orientation = 'vertical',
   ...props
-}: React.ComponentProps<'div'> & VariantProps<typeof fieldVariants>) {
+}: FieldProps) {
   return (
     <div
       role="group"

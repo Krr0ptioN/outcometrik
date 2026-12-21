@@ -1,0 +1,150 @@
+name: Performance
+
+on:
+  pull_request:
+    types: [synchronize, reopened, edited, labeled]
+  schedule:
+    # Weekly baseline refresh on main (Mondays at 03:00 UTC)
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      run_k6_smoke:
+        description: Run the k6 smoke load test against the isolated Gunicorn + PG 16 stack
+        type: boolean
+        required: false
+        default: true
+      fail_on_regression:
+        description: Fail when Python or DB benchmarks regress beyond threshold vs main baseline
+        type: boolean
+        required: false
+        default: true
+      fail_on_target_miss:
+        description: Fail when any DB workload exceeds its provisional p95/query budget in targets.json
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Evaluate Triggers & Baseline
+    runs-on: ubuntu-24.04
+    outputs:
+      should_run: ${{ steps.performance-gate.outputs.should_run }}
+      should_comment: ${{ steps.performance-gate.outputs.should_comment }}
+      run_k6_smoke: ${{ steps.performance-gate.outputs.run_k6_smoke }}
+      fail_on_regression: ${{ steps.performance-gate.outputs.fail_on_regression }}
+      fail_on_target_miss: ${{ steps.performance-gate.outputs.fail_on_target_miss }}
+      is_main_baseline_run: ${{ steps.performance-gate.outputs.is_main_baseline_run }}
+      baseline_run_id: ${{ steps.performance-gate.outputs.baseline_run_id }}
+      nextjs_baseline_run_id: ${{ steps.performance-gate.outputs.nextjs_baseline_run_id }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Evaluate performance triggers and baselines
+        id: performance-gate
+        uses: ./.github/actions/performance-gate
+
+  nextjs-bundle:
+    name: Next.js Bundle
+    needs: [gate]
+    if: needs.gate.outputs.should_run == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Run Next.js bundle benchmark
+        uses: ./.github/actions/nextjs-bundle-benchmark
+        with:
+          baseline_run_id: ${{ needs.gate.outputs.nextjs_baseline_run_id }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          is_main_baseline_run: ${{ needs.gate.outputs.is_main_baseline_run }}
+
+  python-benchmarks:
+    name: Python Micro-Benchmarks
+    needs: [gate]
+    if: needs.gate.outputs.should_run == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Run Python benchmark suite
+        uses: ./.github/actions/python-benchmark
+        with:
+          baseline_run_id: ${{ needs.gate.outputs.baseline_run_id }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_regression: ${{ needs.gate.outputs.fail_on_regression }}
+          is_main_baseline_run: ${{ needs.gate.outputs.is_main_baseline_run }}
+
+  db-query-plans:
+    name: DB Query Plans & Budgets
+    needs: [gate]
+    if: needs.gate.outputs.should_run == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Run database query-plan suite
+        uses: ./.github/actions/db-query-benchmark
+        with:
+          baseline_run_id: ${{ needs.gate.outputs.baseline_run_id }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_regression: ${{ needs.gate.outputs.fail_on_regression }}
+          fail_on_target_miss: ${{ needs.gate.outputs.fail_on_target_miss }}
+
+  k6-smoke:
+    name: k6 Smoke Load Test
+    needs: [gate]
+    if: needs.gate.outputs.should_run == 'true' && needs.gate.outputs.run_k6_smoke == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Run k6 smoke suite
+        uses: ./.github/actions/k6-smoke-benchmark
+        with:
+          fail_on_target_miss: ${{ needs.gate.outputs.fail_on_target_miss }}
+
+  summary:
+    name: Performance Summary & Artifacts
+    needs: [gate, nextjs-bundle, python-benchmarks, db-query-plans, k6-smoke]
+    if: always() && needs.gate.outputs.should_run == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Publish performance summary and artifacts
+        uses: ./.github/actions/performance-summary
+        with:
+          baseline_run_id: ${{ needs.gate.outputs.baseline_run_id }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_target_miss: ${{ needs.gate.outputs.fail_on_target_miss }}
+          python_status: ${{ needs.python-benchmarks.result }}
+          db_status: ${{ needs.db-query-plans.result }}
+          k6_status: ${{ needs.k6-smoke.result }}
+          nextjs_status: ${{ needs.nextjs-bundle.result }}
+          is_main_baseline_run: ${{ needs.gate.outputs.is_main_baseline_run }}
+          should_comment: ${{ needs.gate.outputs.should_comment }}

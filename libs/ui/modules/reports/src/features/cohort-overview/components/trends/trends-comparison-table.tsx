@@ -2,7 +2,6 @@
 
 import { memo } from 'react';
 import {
-  StaleTag,
   StatusDot,
   Table,
   TableBody,
@@ -12,10 +11,11 @@ import {
   TableHeader,
   TableRow,
 } from '@outcometrik/ui';
+import { StaleTag } from '../../../status-tags';
 import { formatCoveragePercent, shortRef } from '../../api';
 import type { CohortTrendPoint } from '../../types';
 
-export interface TrendsComparisonTableProps {
+interface TrendsComparisonTableProps {
   poSetVersion: number;
   points: CohortTrendPoint[];
 }

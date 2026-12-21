@@ -24,3 +24,11 @@ infra/terraform/.terraform/
 infra/terraform/*.tfstate*
 infra/terraform/terraform.tfvars
 infra/terraform/terraform.tfvars.json
+performance/results/
+performance/experiments/*/outputs/
+*.speedscope.json
+*.memray.bin
+infra/backups/
+*.dump
+*.sql.gz
+*.bak

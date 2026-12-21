@@ -11,9 +11,10 @@ from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
+from scoring.services.analytics import CohortAnalyticsService
+from scoring.services.publications import PublicationService
+
 from academic.models import CalculationRun, Enrollment, OutcomeScore, Publication
-from academic.services.analytics import CohortAnalyticsService
-from academic.services.publications import PublicationService
 
 from .domain import (
     Evidence,
@@ -85,13 +86,16 @@ def _student_scope_ids(
             raw_off_id = item.get("offering_id")
             if raw_off_id:
                 ids.add(UUID(str(raw_off_id)))
-    student_key = str(student.pk)
-    for off in (publication.run.manifest or {}).get("offerings") or []:
-        raw_off_id = off.get("id")
-        if not raw_off_id:
-            continue
-        if any(str(enr.get("student_id")) == student_key for enr in off.get("enrollments") or []):
-            ids.add(UUID(str(raw_off_id)))
+    if publication.offering_id is None:
+        student_key = str(student.pk)
+        for off in (publication.run.manifest or {}).get("offerings") or []:
+            raw_off_id = off.get("id")
+            if not raw_off_id:
+                continue
+            if any(
+                str(enr.get("student_id")) == student_key for enr in off.get("enrollments") or []
+            ):
+                ids.add(UUID(str(raw_off_id)))
     if not ids:
         ids.update(
             Enrollment.objects.filter(
@@ -200,6 +204,7 @@ class AcademicPublicationReader:
                 "term",
                 "run",
             )
+            .defer("run__manifest")
             .filter(pk=publication_id, audience=Publication.Audience.STUDENT)
             .first()
         )
@@ -268,6 +273,7 @@ class AcademicPublicationReader:
                 "term",
                 "run",
             )
+            .defer("run__manifest")
             .filter(pk=publication_id, program_id=program_id)
             .first()
         )

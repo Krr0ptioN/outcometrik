@@ -2,8 +2,6 @@
 
 import { memo } from 'react';
 import {
-  MeasuredZeroTag,
-  NotAssessedText,
   Table,
   TableBody,
   TableCaption,
@@ -12,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from '@outcometrik/ui';
+import { MeasuredZeroTag, NotAssessedText } from '../../status-tags';
 import { formatCoveragePercent, shortRef } from '../api';
 import type { CohortOutcomeMetric } from '../types';
 import {
@@ -20,7 +19,7 @@ import {
   isMeasuredZero,
 } from './cohort-formatters';
 
-export interface CohortSummaryTableProps {
+interface CohortSummaryTableProps {
   publicationId: string;
   poSetVersion: number;
   outcomes: CohortOutcomeMetric[];

@@ -6,6 +6,10 @@ requires-python = ">=3.13"
 dependencies = [
   "outcometrik-access",
   "outcometrik-calc",
+  "outcometrik-catalog",
+  "outcometrik-curriculum",
+  "outcometrik-gradebook",
+  "outcometrik-scoring",
   "celery[redis]>=5.5,<6",
   "Django>=5.2,<6",
   "djangorestframework>=3.16,<4",
@@ -15,9 +19,28 @@ dependencies = [
   "wireup>=2.13,<3",
 ]
 
+[project.optional-dependencies]
+observability = [
+  "opentelemetry-api>=1.28,<2",
+  "opentelemetry-sdk>=1.28,<2",
+  "opentelemetry-exporter-otlp-proto-http>=1.28,<2",
+  "opentelemetry-instrumentation-django>=0.49b0,<1",
+  "opentelemetry-instrumentation-psycopg>=0.49b0,<1",
+  "opentelemetry-instrumentation-celery>=0.49b0,<1",
+  "opentelemetry-instrumentation-logging>=0.49b0,<1",
+]
+
 [dependency-groups]
 dev = [
+  "outcometrik-perf",
+  "opentelemetry-api>=1.28,<2",
+  "opentelemetry-sdk>=1.28,<2",
+  "opentelemetry-instrumentation-django>=0.49b0,<1",
+  "opentelemetry-instrumentation-psycopg>=0.49b0,<1",
+  "opentelemetry-instrumentation-celery>=0.49b0,<1",
+  "opentelemetry-instrumentation-logging>=0.49b0,<1",
   "pytest>=8.4,<10",
+  "pytest-benchmark>=5.1,<6",
   "pytest-django>=4.11,<5",
   "ruff>=0.12,<1",
 ]
@@ -25,8 +48,23 @@ dev = [
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings"
 python_files = ["tests.py", "test_*.py", "*_tests.py"]
-testpaths = ["config", "health", "academic", "reports", "../../libs/modules/access/access", "../../libs/modules/calc/calc"]
-addopts = "--junitxml=reports/junit-api.xml -o junit_family=xunit2"
+testpaths = [
+  "config",
+  "health",
+  "academic",
+  "reports",
+  "../../libs/modules/access/access",
+  "../../libs/modules/calc/calc",
+  "../../libs/modules/catalog/catalog",
+  "../../libs/modules/curriculum/curriculum",
+  "../../libs/modules/gradebook/gradebook",
+  "../../libs/modules/scoring/scoring",
+  "../../libs/generics/perf/outcometrik_perf",
+]
+markers = [
+  "benchmark: Python routine micro-benchmarks (run via pytest-benchmark)",
+]
+addopts = "--junitxml=reports/junit-api.xml -o junit_family=xunit2 -m 'not benchmark'"
 
 [tool.ruff]
 line-length = 100
@@ -38,3 +76,8 @@ ignore = ["RUF012"]
 [tool.uv.sources]
 outcometrik-access = { path = "../../libs/modules/access", editable = true }
 outcometrik-calc = { path = "../../libs/modules/calc", editable = true }
+outcometrik-catalog = { path = "../../libs/modules/catalog", editable = true }
+outcometrik-curriculum = { path = "../../libs/modules/curriculum", editable = true }
+outcometrik-gradebook = { path = "../../libs/modules/gradebook", editable = true }
+outcometrik-scoring = { path = "../../libs/modules/scoring", editable = true }
+outcometrik-perf = { path = "../../libs/generics/perf", editable = true }
