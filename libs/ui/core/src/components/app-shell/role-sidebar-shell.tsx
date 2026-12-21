@@ -211,7 +211,7 @@ function RoleSidebarShellInner({
             id={`sidebar-${item.id}-pages`}
             hidden={!expanded}
             className={cn(
-              'ml-5 flex flex-col border-l border-sidebar-border pl-2',
+              'ml-4 flex flex-col gap-0.5 border-l border-sidebar-border pl-2',
               depth > 0 && 'ml-3',
             )}
           >
@@ -274,17 +274,17 @@ function RoleSidebarShellInner({
           )}
         </div>
         <div className="flex-1 overflow-y-auto px-3">
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             {groupedNav.map((group) => (
               <div key={group.section || 'primary'} className="space-y-1">
                 {group.section && (
-                  <p className="px-2 pb-1 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  <p className="px-2 pb-1 text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                     {group.section}
                   </p>
                 )}
                 <nav
                   aria-label={group.section || workspaceLabel}
-                  className="flex flex-col gap-0.5"
+                  className="flex flex-col gap-1"
                   data-slot="role-sidebar-nav"
                 >
                   {group.items.map((item) =>
@@ -368,17 +368,17 @@ function RoleSidebarShellInner({
             collapsed ? 'px-1.5' : 'px-2.5',
           )}
         >
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             {groupedNav.map((group) => (
               <div key={group.section || 'primary'} className="space-y-1">
                 {!collapsed && group.section && (
-                  <p className="px-2.5 pb-0.5 text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  <p className="px-2.5 pb-1 text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                     {group.section}
                   </p>
                 )}
                 <nav
                   aria-label={group.section || workspaceLabel}
-                  className="flex flex-col gap-0.5"
+                  className="flex flex-col gap-1"
                   data-slot="role-sidebar-nav"
                 >
                   {group.items.map((item) =>
