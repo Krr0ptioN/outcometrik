@@ -20,10 +20,19 @@ _ROOTS = (_API_ROOT.resolve(), _API_ROOT.parents[1].resolve())
 
 def _resolve_confined_path(file_part: str) -> Path | None:
     rel = Path(file_part)
-    if rel.is_absolute() or ".." in rel.parts:
+    if (
+        rel.is_absolute()
+        or ".." in rel.parts
+        or not rel.parts
+        or not (rel.name.startswith("test_") or rel.name.endswith("_tests.py"))
+        or "tests" not in rel.parts
+    ):
         return None
     for root in _ROOTS:
-        candidate = (root / rel).resolve()
+        try:
+            candidate = (root / rel).resolve(strict=True)
+        except (OSError, RuntimeError):
+            continue
         if candidate.is_relative_to(root) and candidate.is_file():
             return candidate
     return None
