@@ -32,9 +32,8 @@ import {
   activateAccount,
   createAccount,
   revokeAccess,
-  type Dashboard,
-  type Person,
 } from './api';
+import type { Dashboard, Person } from './types';
 
 export function FormError({ error }: { error: unknown }) {
   return (

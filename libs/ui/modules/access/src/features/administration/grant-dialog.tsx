@@ -11,7 +11,8 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from '@outcometrik/ui';
-import { assignAccess, getDashboard, type Dashboard } from './api';
+import { assignAccess, getDashboard } from './api';
+import type { Dashboard } from './types';
 import { FormError, Modal } from './forms';
 import { useDebouncedValue } from './use-debounced-value';
 

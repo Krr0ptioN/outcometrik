@@ -36,7 +36,7 @@ import {
   TableHeader,
   TableRow,
 } from '@outcometrik/ui';
-import type { Dashboard } from './api';
+import type { Dashboard } from './types';
 import { StatusDot } from './status-dot';
 
 interface UsersPanelProps {

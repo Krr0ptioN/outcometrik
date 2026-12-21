@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { CheckIcon, CopyIcon } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle, Button } from '@outcometrik/ui';
 import { FormError, Modal } from './forms';
-import type { Person } from './api';
+import type { Person } from './types';
 import { resetPassword } from './users-api';
 
 function displayName(person: Person) {

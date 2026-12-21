@@ -12,7 +12,7 @@ import {
 import { errorMessage } from '../session/api';
 import { useSelectedInstitution } from '../institutions';
 import { useInstitutionDashboard } from '../stats';
-import type { Dashboard } from './api';
+import type { Dashboard } from './types';
 
 const DashboardQuery = createQueryState({ formatError: errorMessage });
 

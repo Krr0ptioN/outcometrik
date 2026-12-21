@@ -5,7 +5,7 @@ import { PlusIcon } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@outcometrik/ui';
 import { institutionDashboardKey } from '../stats';
-import type { Dashboard } from './api';
+import type { Dashboard } from './types';
 import { AccessForm, AccountForm, Modal } from './forms';
 import { GrantCapabilityDialog } from './grant-dialog';
 import { AuditFeed } from './audit-feed';

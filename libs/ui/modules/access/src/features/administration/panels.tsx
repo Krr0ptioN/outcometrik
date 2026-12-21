@@ -34,7 +34,7 @@ import {
   FieldLabel,
   Input,
 } from '@outcometrik/ui';
-import type { Dashboard } from './api';
+import type { Dashboard } from './types';
 import { useStatsStore } from '../stats';
 
 export function PeoplePanel({

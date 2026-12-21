@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from '@outcometrik/ui';
-import type { Dashboard } from './api';
+import type { Dashboard } from './types';
 import { FormError, Modal } from './forms';
 import { IMPORT_TEMPLATE, credentialsCsv, downloadText } from './import-csv';
 import { StatusDot } from './status-dot';

@@ -5,7 +5,7 @@ import {
   Layers3Icon,
   UsersIcon,
 } from 'lucide-react';
-import type { Dashboard } from './api';
+import type { Dashboard } from './types';
 
 type AreaLink = readonly [label: string, href: string];
 

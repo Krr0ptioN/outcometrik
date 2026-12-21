@@ -12,7 +12,7 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from '@outcometrik/ui';
-import type { Dashboard } from './api';
+import type { Dashboard } from './types';
 import { Modal } from './forms';
 
 export interface OfferingRef {
