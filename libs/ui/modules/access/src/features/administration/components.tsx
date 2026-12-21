@@ -16,7 +16,8 @@ import {
   type OfferingRef,
 } from './quick-actions';
 import { PeoplePanel, StructurePanel } from './panels';
-import { InstitutionWorkspace, SavedNotice } from './workspace';
+import { SavedNotice } from './saved-notice';
+import { InstitutionWorkspace } from './workspace';
 import { useSelectedInstitution } from '../institutions';
 
 export interface AdminOverviewProps {

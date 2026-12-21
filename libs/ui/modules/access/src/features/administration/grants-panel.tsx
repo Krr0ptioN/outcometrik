@@ -32,7 +32,7 @@ import { errorMessage, type Scope } from '../session/api';
 import { revokeAccess } from './api';
 import { auditRange, formatProvenance } from './audit-format';
 import { getGrants, type GrantList, type GrantRow } from './users-api';
-import { SavedNotice } from './workspace';
+import { SavedNotice } from './saved-notice';
 
 const GrantsQuery = createQueryState({ formatError: errorMessage });
 const columns = ['Grantee', 'Capability', 'Exact scope boundary', 'Granted by'];

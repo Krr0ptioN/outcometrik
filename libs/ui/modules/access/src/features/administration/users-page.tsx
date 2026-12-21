@@ -21,7 +21,7 @@ import { ImportUsersDialog } from './import-dialog';
 import { ResetPasswordDialog } from './reset-password-dialog';
 import { UsersPanel } from './users-panel';
 import { useDebouncedValue } from './use-debounced-value';
-import { SavedNotice } from './workspace';
+import { SavedNotice } from './saved-notice';
 
 type Dialog =
   | { kind: 'account' | 'grant' | 'import' }

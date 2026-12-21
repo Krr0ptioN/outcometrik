@@ -33,6 +33,6 @@ export {
   RoleWorkspaceShell,
   type RoleWorkspaceShellProps,
 } from './features/session/role-shell';
-export { SavedNotice } from './features/administration/workspace';
+export { SavedNotice } from './features/administration/saved-notice';
 export { CoordinatorDashboard } from './features/coordinator/components';
 export { RoleField, type RoleFieldProps } from './features/forms';
