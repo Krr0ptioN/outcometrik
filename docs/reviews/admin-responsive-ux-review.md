@@ -1,9 +1,9 @@
 # Outcometrik admin dashboard: responsive UX review
 
-**Review date:** 20 December 2026  
-**Surface:** Responsive web admin dashboard, with emphasis on phone-width use  
-**Audience:** Institution administrators managing people, permissions, and academic records  
-**Review scope:** Navigation, overview, people table, catalog creation and record lists  
+**Review date:** 20 December 2026
+**Surface:** Responsive web admin dashboard, with emphasis on phone-width use
+**Audience:** Institution administrators managing people, permissions, and academic records
+**Review scope:** Navigation, overview, people table, catalog creation and record lists
 **Method:** Source and component review. A browser surface was unavailable during this pass, so visual findings are not claimed as screenshot-verified.
 
 ## Summary

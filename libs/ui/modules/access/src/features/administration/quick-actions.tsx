@@ -1,12 +1,6 @@
 'use client';
 import { useState, type ReactNode } from 'react';
-import {
-  FileUpIcon,
-  KeyRoundIcon,
-  MoreHorizontalIcon,
-  PlusIcon,
-  UserPlusIcon,
-} from 'lucide-react';
+import { FileUpIcon, KeyRoundIcon, PlusIcon, UserPlusIcon } from 'lucide-react';
 import {
   Button,
   Empty,
@@ -17,9 +11,6 @@ import {
   FieldLabel,
   NativeSelect,
   NativeSelectOption,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
 } from '@outcometrik/ui';
 import type { Dashboard } from './api';
 import { Modal } from './forms';
@@ -41,72 +32,37 @@ export function QuickActionBar({
   onImportRoster,
   createOfferingHref,
 }: QuickActionHandlers) {
-  const [open, setOpen] = useState(false);
-
-  function runAction(action: () => void) {
-    setOpen(false);
-    action();
-  }
-
   return (
-    <div className="flex items-center gap-2">
+    <nav
+      aria-label="Quick actions"
+      className="flex flex-wrap items-center gap-2"
+    >
       <Button size="sm" onClick={onCreateAccount}>
         <UserPlusIcon data-icon="inline-start" />
         Create account
       </Button>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-expanded={open}
-          >
-            <MoreHorizontalIcon data-icon="inline-start" />
-            More actions
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-56 p-1.5">
-          <div
-            role="group"
-            aria-label="More admin actions"
-            className="flex flex-col"
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              className="justify-start"
-              onClick={() => runAction(onGrant)}
-            >
-              <KeyRoundIcon data-icon="inline-start" />
-              Grant access
-            </Button>
-            {onImportRoster && (
-              <Button
-                type="button"
-                variant="ghost"
-                className="justify-start"
-                onClick={() => runAction(onImportRoster)}
-              >
-                <FileUpIcon data-icon="inline-start" />
-                Import roster CSV
-              </Button>
-            )}
-            <Button
-              asChild
-              variant="ghost"
-              className="justify-start"
-              onClick={() => setOpen(false)}
-            >
-              <a href={createOfferingHref}>
-                <PlusIcon data-icon="inline-start" />
-                Create offering
-              </a>
-            </Button>
-          </div>
-        </PopoverContent>
-      </Popover>
-    </div>
+      <Button type="button" size="sm" variant="outline" onClick={onGrant}>
+        <KeyRoundIcon data-icon="inline-start" />
+        Grant direct capability
+      </Button>
+      {onImportRoster && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={onImportRoster}
+        >
+          <FileUpIcon data-icon="inline-start" />
+          Import roster CSV
+        </Button>
+      )}
+      <Button asChild size="sm" variant="outline">
+        <a href={createOfferingHref}>
+          <PlusIcon data-icon="inline-start" />
+          Create offering
+        </a>
+      </Button>
+    </nav>
   );
 }
 
