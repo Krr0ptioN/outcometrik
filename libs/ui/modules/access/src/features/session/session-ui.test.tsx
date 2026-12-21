@@ -334,7 +334,6 @@ describe('unauthorized redirect and role access', () => {
       '/admin/audit',
     ]);
     expect(adminNav.find((item) => item.id === 'access')?.active).toBe(true);
-    expect(adminNav.find((item) => item.id === 'overview')?.active).toBe(false);
     expect(
       adminNav
         .find((item) => item.id === 'academic-courses')

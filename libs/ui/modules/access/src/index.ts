@@ -33,7 +33,6 @@ export {
   RoleWorkspaceShell,
   type RoleWorkspaceShellProps,
 } from './features/session/role-shell';
-export { buildAdminRoleNav } from './features/session/admin-navigation';
 export {
   AdminOverview,
   AdminPeopleAccess,

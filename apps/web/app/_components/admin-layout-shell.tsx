@@ -4,8 +4,8 @@
 
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
+import { buildAdminRoleNav } from '@outcometrik/access/admin-navigation';
 import {
-  buildAdminRoleNav,
   InstitutionsStoreProvider,
   InstitutionWorkspaceSwitcher,
   StatsStoreProvider,
