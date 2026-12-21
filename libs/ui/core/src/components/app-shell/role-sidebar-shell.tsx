@@ -198,7 +198,7 @@ function RoleSidebarShellInner({
             >
               <ChevronDown
                 className={cn(
-                  'size-3.5 transition-transform',
+                  'size-3.5 transition-transform duration-150 ease-snappy motion-reduce:transition-none',
                   expanded && 'rotate-180',
                 )}
                 aria-hidden="true"
@@ -209,15 +209,23 @@ function RoleSidebarShellInner({
         {hasChildren && !compact && (
           <div
             id={`sidebar-${item.id}-pages`}
-            hidden={!expanded}
+            aria-hidden={!expanded}
+            inert={!expanded}
             className={cn(
-              'ml-4 flex flex-col gap-0.5 border-l border-sidebar-border pl-2',
+              'ml-4 grid overflow-hidden border-l border-sidebar-border pl-2 transition-[grid-template-rows,opacity,margin-top] duration-200 ease-snappy motion-reduce:transition-none',
+              expanded
+                ? 'mt-1 grid-rows-[1fr] opacity-100'
+                : 'mt-0 grid-rows-[0fr] opacity-0',
               depth > 0 && 'ml-3',
             )}
           >
-            {item.children?.map((child) =>
-              renderSidebarItem(child, false, onNavigate, depth + 1),
-            )}
+            <div className="min-h-0 overflow-hidden">
+              <div className="flex flex-col gap-0.5">
+                {item.children?.map((child) =>
+                  renderSidebarItem(child, false, onNavigate, depth + 1),
+                )}
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -314,12 +322,18 @@ function RoleSidebarShellInner({
           aria-expanded={!collapsed}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           onClick={toggleCollapsed}
-          className="absolute top-4 -right-4 z-30 size-9 rounded-full border-[var(--hairline-strong)] bg-[var(--surface-panel)] p-2 text-muted-foreground shadow-xs hover:text-foreground"
+          className="absolute top-4 -right-4 z-30 size-9 rounded-full border-[var(--hairline-strong)] bg-[var(--surface-panel)] p-2 text-muted-foreground shadow-xs transition-[color,background-color,box-shadow] duration-150 ease-snappy hover:bg-[var(--accent-soft)] hover:text-[var(--accent-primary)] motion-reduce:transition-none"
         >
           {collapsed ? (
-            <ChevronRight className="size-3.5" aria-hidden="true" />
+            <ChevronRight
+              className="size-3.5 transition-transform duration-150 ease-snappy motion-reduce:transition-none"
+              aria-hidden="true"
+            />
           ) : (
-            <ChevronLeft className="size-3.5" aria-hidden="true" />
+            <ChevronLeft
+              className="size-3.5 transition-transform duration-150 ease-snappy motion-reduce:transition-none"
+              aria-hidden="true"
+            />
           )}
         </Button>
 

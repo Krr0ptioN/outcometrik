@@ -13,7 +13,7 @@ export const appShellNavItemVariants = cva(
         false: 'justify-between gap-2.5 px-2.5 py-1',
       },
       active: {
-        true: 'bg-[var(--surface-tray,var(--surface-subtle))] font-medium text-foreground shadow-[var(--elevation-highlight)]',
+        true: 'bg-[var(--accent-soft)] font-medium text-[var(--accent-primary)] shadow-[var(--elevation-highlight)]',
         false:
           'text-sidebar-foreground hover:bg-[var(--surface-hover)] hover:text-foreground',
       },
