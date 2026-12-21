@@ -1,7 +1,21 @@
 'use client';
 
-import { RosterCsvImportPanel } from '@outcometrik/academic';
-import { AdminOverview } from '@outcometrik/access/admin';
+import dynamic from 'next/dynamic';
+import { WorkspaceLoadingSkeleton } from '../_components/route-boundaries';
+
+const AdminOverview = dynamic(
+  () =>
+    import('@outcometrik/access/admin').then((module) => module.AdminOverview),
+  { loading: () => <WorkspaceLoadingSkeleton /> },
+);
+
+const RosterCsvImportPanel = dynamic(
+  () =>
+    import('@outcometrik/academic').then(
+      (module) => module.RosterCsvImportPanel,
+    ),
+  { loading: () => <div className="h-20 animate-pulse rounded-md bg-muted" /> },
+);
 
 export function AdminPageClient() {
   return (
