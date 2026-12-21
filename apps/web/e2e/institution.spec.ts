@@ -31,7 +31,9 @@ test('institution administrator reviews structure, creates accounts, manages acc
     .getByRole('link', { name: 'Course offerings', exact: true })
     .click();
   await expect(page).toHaveURL(/\/admin\/academic\/offerings$/);
-  await expect(page.getByText(/CSE301 · Algorithms · 01/)).toBeVisible();
+  await expect(
+    page.getByText(/CSE301 · Computer Architecture · 01/),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'All people', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/users$/);
   for (const person of [
