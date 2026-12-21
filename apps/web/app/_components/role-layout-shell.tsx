@@ -9,11 +9,13 @@ export function RoleLayoutShell({
   role,
   trackHash = false,
   workspaceSwitcher,
+  navItems,
   children,
 }: {
   role: WorkspaceRole;
   trackHash?: boolean;
   workspaceSwitcher?: (compact: boolean) => ReactNode;
+  navItems?: import('@outcometrik/ui').ShellNavItem[];
   children: ReactNode;
 }) {
   const pathname = usePathname() || `/${role}`;
@@ -42,6 +44,7 @@ export function RoleLayoutShell({
       currentPath={pathname}
       currentHash={hash}
       workspaceSwitcher={workspaceSwitcher}
+      navItems={navItems}
       linkComponent={Link}
       onRedirect={handleRedirect}
     >

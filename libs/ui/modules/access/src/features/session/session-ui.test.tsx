@@ -17,6 +17,7 @@ import {
   isSafeInternalPath,
   resolvePostLoginRedirect,
 } from './role-access';
+import { buildAdminRoleNav } from './admin-navigation';
 import { buildDefaultRoleNav, RoleWorkspaceShell } from './role-shell';
 import type { Session } from './api';
 
@@ -322,7 +323,7 @@ describe('unauthorized redirect and role access', () => {
   });
 
   it('builds dedicated route nav items for admin and student workspaces', () => {
-    const adminNav = buildDefaultRoleNav('admin', '/admin/users');
+    const adminNav = buildAdminRoleNav('/admin/users');
     expect(adminNav.map((item) => item.href)).toEqual([
       '/admin',
       '/admin/academic/departments',
