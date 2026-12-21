@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { UsersAccessAdmin } from '@outcometrik/access';
+import { UsersAccessAdmin } from '@outcometrik/access/admin';
 
 const PERSON_TYPES = {
   students: { role: 'student', title: 'Students' },

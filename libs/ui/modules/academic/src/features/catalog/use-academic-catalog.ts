@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useSelectedInstitution, useSession } from '@outcometrik/access';
+import { useSession } from '@outcometrik/access';
+import { useSelectedInstitution } from '@outcometrik/access/admin';
 import { getCatalogRows } from './api';
 import type { CatalogData } from './catalog-schema';
 

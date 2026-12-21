@@ -1,7 +1,7 @@
 'use client';
 
 import { RosterCsvImportPanel } from '@outcometrik/academic';
-import { AdminOverview } from '@outcometrik/access';
+import { AdminOverview } from '@outcometrik/access/admin';
 
 export function AdminPageClient() {
   return (

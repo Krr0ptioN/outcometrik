@@ -1,15 +1,13 @@
 'use client';
 
-'use client';
-
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { buildAdminRoleNav } from './admin-navigation';
 import {
+  buildAdminRoleNav,
   InstitutionsStoreProvider,
   InstitutionWorkspaceSwitcher,
   StatsStoreProvider,
-} from '@outcometrik/access';
+} from '@outcometrik/access/admin';
 import { RoleLayoutShell } from './role-layout-shell';
 
 export function AdminLayoutShell({ children }: { children: ReactNode }) {

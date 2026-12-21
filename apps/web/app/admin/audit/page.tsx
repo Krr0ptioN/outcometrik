@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AdminAuditLog } from '@outcometrik/access';
+import { AdminAuditLog } from '@outcometrik/access/admin';
 
 export const metadata: Metadata = {
   title: 'Audit log | Administration',

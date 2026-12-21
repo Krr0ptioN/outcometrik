@@ -33,28 +33,6 @@ export {
   RoleWorkspaceShell,
   type RoleWorkspaceShellProps,
 } from './features/session/role-shell';
-export {
-  AdminOverview,
-  AdminPeopleAccess,
-  AdminOfferings,
-  AdminAuditLog,
-  type AdminOverviewProps,
-} from './features/administration/components';
-export { InstitutionWorkspaceSwitcher } from './features/administration/institution-switcher';
 export { SavedNotice } from './features/administration/workspace';
-export type { OfferingRef } from './features/administration/quick-actions';
 export { CoordinatorDashboard } from './features/coordinator/components';
-export { UsersAccessAdmin } from './features/administration/users-page';
 export { RoleField, type RoleFieldProps } from './features/forms';
-export {
-  InstitutionsStoreProvider,
-  useInstitutionsStore,
-  useSelectedInstitution,
-  type InstitutionsStoreState,
-} from './features/institutions';
-export {
-  StatsStoreProvider,
-  useStatsStore,
-  useInstitutionDashboard,
-  type StatsStoreState,
-} from './features/stats';
