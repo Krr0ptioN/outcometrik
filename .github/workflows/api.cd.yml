@@ -66,7 +66,6 @@ jobs:
           push: true
           tags: |
             ghcr.io/krr0ption/outcometrik-api:sha-${{ github.event.workflow_run.head_sha }}
-            ghcr.io/krr0ption/outcometrik-api:latest
           cache-from: type=gha,scope=api
           cache-to: type=gha,scope=api,mode=max
 
@@ -86,8 +85,28 @@ jobs:
       - name: Deploy through Systems Manager
         env:
           AWS_INSTANCE_ID: ${{ vars.AWS_INSTANCE_ID }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          DJANGO_SECRET_PARAMETER_NAME: ${{ vars.AWS_DJANGO_SECRET_PARAMETER_NAME }}
+          DATABASE_URL_PARAMETER_NAME: ${{ vars.AWS_DATABASE_URL_PARAMETER_NAME }}
+          APP_LOG_GROUP: ${{ vars.AWS_APP_LOG_GROUP }}
           IMAGE_URI: ${{ steps.pinned-image.outputs.image }}
         run: |
+          for value in "$AWS_INSTANCE_ID" "$AWS_REGION" "$DJANGO_SECRET_PARAMETER_NAME" "$DATABASE_URL_PARAMETER_NAME" "$APP_LOG_GROUP" "$IMAGE_URI"; do
+            if [ -z "$value" ]; then
+              echo "AWS deployment variables and image digest must be configured." >&2
+              exit 1
+            fi
+          done
+          if [[ ! "$AWS_INSTANCE_ID" =~ ^i-[a-f0-9]+$ ||
+                ! "$AWS_REGION" =~ ^[a-z]{2}(-gov)?-[a-z]+-[0-9]+$ ||
+                ! "$IMAGE_URI" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[a-f0-9]{64}$ ||
+                ! "$DJANGO_SECRET_PARAMETER_NAME" =~ ^/[A-Za-z0-9_./-]+$ ||
+                ! "$DATABASE_URL_PARAMETER_NAME" =~ ^/[A-Za-z0-9_./-]+$ ||
+                ! "$APP_LOG_GROUP" =~ ^/[A-Za-z0-9_./-]+$ ]]; then
+            echo "AWS deployment settings or image digest are invalid." >&2
+            exit 1
+          fi
+
           for attempt in $(seq 1 60); do
             ping_status=$(aws ssm describe-instance-information \
               --filters "Key=InstanceIds,Values=$AWS_INSTANCE_ID" \
@@ -104,14 +123,16 @@ jobs:
             exit 1
           fi
 
+          remote_command="docker pull '$IMAGE_URI' && docker run --rm --entrypoint cat '$IMAGE_URI' /opt/outcometrik/deploy-api.sh | bash -s -- '$IMAGE_URI' '$AWS_REGION' '$DJANGO_SECRET_PARAMETER_NAME' '$DATABASE_URL_PARAMETER_NAME' '$APP_LOG_GROUP'"
           command_id=$(aws ssm send-command \
             --document-name AWS-RunShellScript \
             --instance-ids "$AWS_INSTANCE_ID" \
-            --parameters "$(jq -cn --arg command "sudo /usr/local/bin/deploy-outcometrik $IMAGE_URI" '{commands: [$command]}')" \
+            --timeout-seconds 900 \
+            --parameters "$(jq -cn --arg command "$remote_command" '{commands: [$command]}')" \
             --query 'Command.CommandId' \
             --output text)
 
-          for attempt in $(seq 1 60); do
+          for attempt in $(seq 1 180); do
             status=$(aws ssm get-command-invocation \
               --command-id "$command_id" \
               --instance-id "$AWS_INSTANCE_ID" \
@@ -119,7 +140,7 @@ jobs:
               --output text 2>/dev/null || true)
 
             case "$status" in
-              Success) exit 0 ;;
+              Success) break ;;
               Failed|TimedOut|Cancelled|Undeliverable|Terminated)
                 aws ssm get-command-invocation \
                   --command-id "$command_id" \
@@ -132,5 +153,18 @@ jobs:
             sleep 5
           done
 
-          echo "Timed out waiting for the SSM deployment command ($command_id)." >&2
-          exit 1
+          if [ "$status" != "Success" ]; then
+            echo "Timed out waiting for the SSM deployment command ($command_id)." >&2
+            exit 1
+          fi
+
+          deployed_image=$(aws ssm get-command-invocation \
+            --command-id "$command_id" \
+            --instance-id "$AWS_INSTANCE_ID" \
+            --query StandardOutputContent \
+            --output text)
+          if ! grep -Fxq "DEPLOYED_IMAGE=$IMAGE_URI" <<<"$deployed_image"; then
+            echo "Post-deployment image digest verification did not match the requested image." >&2
+            exit 1
+          fi
+          echo "Verified active API image digest after health-checked rollout."

@@ -31,5 +31,6 @@ COPY libs/modules/curriculum /workspace/libs/modules/curriculum
 COPY libs/modules/gradebook /workspace/libs/modules/gradebook
 COPY libs/modules/scoring /workspace/libs/modules/scoring
 COPY apps/api .
+COPY infra/scripts/deploy-api.sh /opt/outcometrik/deploy-api.sh
 EXPOSE 8000
 CMD ["sh", "-c", "python manage.py migrate && exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000}"]

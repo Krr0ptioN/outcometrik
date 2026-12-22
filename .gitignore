@@ -24,6 +24,7 @@ infra/terraform/.terraform/
 infra/terraform/*.tfstate*
 infra/terraform/terraform.tfvars
 infra/terraform/terraform.tfvars.json
+infra/terraform/terraform.local.env
 performance/results/
 performance/experiments/*/outputs/
 *.speedscope.json

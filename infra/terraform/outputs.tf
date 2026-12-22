@@ -13,6 +13,16 @@ output "database_url_parameter_name" {
   value       = local.database_url_parameter_name
 }
 
+output "django_secret_parameter_name" {
+  description = "SSM SecureString parameter name for the generated Django signing key."
+  value       = aws_ssm_parameter.django_secret.name
+}
+
+output "app_log_group_name" {
+  description = "CloudWatch log group used by the API container."
+  value       = aws_cloudwatch_log_group.app.name
+}
+
 output "github_deploy_role_arn" {
   description = "Set as the GitHub Actions variable AWS_DEPLOY_ROLE_ARN."
   value       = aws_iam_role.github_deploy.arn

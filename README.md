@@ -404,7 +404,9 @@ The web deployment target uses OpenNext and Cloudflare:
 pnpm nx run web:deploy
 ```
 
-The API demo runs as one container on a small EC2 instance. Terraform is in
+The API demo runs on a small EC2 instance. Deployments briefly start a second candidate container
+for a database-backed health check, switch Nginx gracefully, and retain the previous container
+during connection draining. Terraform is in
 [`infra/terraform/`](infra/terraform/README.md); it provisions the instance, a short-lived
 GitHub OIDC deploy role, and budget alerts. `CD/API` builds the API image on GitHub-hosted
 infrastructure only after successful CI for a `chore(release):` commit on `main`, publishes it
