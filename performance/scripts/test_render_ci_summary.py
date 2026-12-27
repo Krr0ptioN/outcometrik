@@ -279,6 +279,30 @@ def test_advisory_vs_strict_target_miss(tmp_path: Path) -> None:
     assert strict.has_failures
 
 
+def test_strict_target_gate_ignores_miss_already_present_in_main_baseline(tmp_path: Path) -> None:
+    py_curr = _write_json(tmp_path / "py-curr.json", _sample_python_json())
+    db_curr = _write_json(
+        tmp_path / "db-current.json",
+        _sample_db_json(p95=950.0, verdict_status="MISS", with_comparison=False),
+    )
+    db_base = _write_json(
+        tmp_path / "db-baseline.json",
+        _sample_db_json(p95=900.0, verdict_status="MISS", with_comparison=False),
+    )
+
+    report = aggregate_performance_summary(
+        python_json=py_curr,
+        db_json=db_curr,
+        db_baseline_json=db_base,
+        k6_status="skipped",
+        fail_on_target_miss=True,
+    )
+
+    assert report.overall_status == "PARTIAL"
+    assert not report.has_failures
+    assert "BASELINE MISS" in report.markdown
+
+
 def test_strict_gate_rejects_missing_targets_and_k6_regressions(tmp_path: Path) -> None:
     py_curr = _write_json(tmp_path / "py-curr.json", _sample_python_json())
     db_curr = _write_json(tmp_path / "db.json", _sample_db_json(with_comparison=False))

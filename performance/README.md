@@ -226,6 +226,12 @@ and k6 checks all pass, it publishes the run as `perf-baseline-main`; subsequent
 compare against that latest successful standard. A failed, regressed, or target-missing run
 cannot replace the baseline.
 
+Target enforcement is baseline-aware: a miss that already exists in the latest successful
+`main` baseline is reported as `BASELINE MISS` but does not fail a pull request. A newly
+introduced miss, missing target, regression, or reliability failure still fails the summary.
+This prevents legacy budgets from creating permanent false-positive PR failures while keeping
+new regressions blocking.
+
 For same-repository performance PRs, the summary job can promote a materially better p95 target
 automatically. A metric must improve against its baseline by at least 10% and 5 ms, and the
 current result must be at least 10% below its existing target. The new target keeps 10% headroom

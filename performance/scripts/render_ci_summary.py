@@ -88,6 +88,7 @@ def _badge(status: str) -> str:
         "FAIL": "❌ FAIL",
         "REGRESSION": "❌ REGRESSION",
         "MISS": "⚠️ MISS",
+        "BASELINE_MISS": "ℹ️ BASELINE MISS",
         "WARN": "⚠️ WARN",
         "ERROR": "❌ ERROR",
         "PARTIAL": "⚠️ PARTIAL",
@@ -399,6 +400,7 @@ def _evaluate_db_suite(
     targets: dict[str, dict[str, Any]],
     *,
     fail_on_target_miss: bool,
+    db_baseline: dict[str, Any] | None = None,
     job_status: str | None = None,
 ) -> tuple[SuiteSummary, list[str], bool]:
     """Build Markdown lines and summary for DB query-plan & budget JSON."""
@@ -431,6 +433,11 @@ def _evaluate_db_suite(
     comp_entries = (comparison or {}).get("comparisons") or []
     comp_by_name = {str(c["name"]): c for c in comp_entries if isinstance(c, dict) and "name" in c}
     has_baseline = bool(comp_by_name)
+    baseline_rows = {
+        (str(row.get("name")), int(row.get("concurrency", 1) or 1)): row
+        for row in (db_baseline or {}).get("latency", [])
+        if isinstance(row, dict) and "name" in row
+    }
 
     if not latency_rows:
         return (
@@ -499,6 +506,22 @@ def _evaluate_db_suite(
             else:
                 verdict_status = "NO_TARGET"
 
+        baseline_row = baseline_rows.get((name, conc))
+        if verdict_status == "MISS" and isinstance(baseline_row, dict):
+            baseline_p95 = baseline_row.get("p95")
+            baseline_queries = baseline_row.get("queries")
+            baseline_miss = (
+                target_p95 is not None
+                and baseline_p95 is not None
+                and float(baseline_p95) > float(target_p95)
+            ) or (
+                max_queries is not None
+                and baseline_queries is not None
+                and int(baseline_queries) > int(max_queries)
+            )
+            if baseline_miss:
+                verdict_status = "BASELINE_MISS"
+
         if regressed:
             regressions += 1
             row_status = "REGRESSION"
@@ -508,6 +531,8 @@ def _evaluate_db_suite(
         elif verdict_status == "MISS":
             misses += 1
             row_status = "MISS"
+        elif verdict_status == "BASELINE_MISS":
+            row_status = "BASELINE_MISS"
         elif verdict_status == "NO_TARGET":
             no_targets += 1
             row_status = "NO_TARGET"
@@ -629,6 +654,9 @@ def _evaluate_k6_suite(
     advisory_misses = 0
     no_targets = 0
     regressions = 0
+    baseline_metrics = (k6_baseline or {}).get("metrics") if k6_baseline else {}
+    if not isinstance(baseline_metrics, dict):
+        baseline_metrics = {}
 
     for metric_name in sorted(metrics.keys()):
         metric = metrics[metric_name]
@@ -668,8 +696,20 @@ def _evaluate_k6_suite(
                 expr = f"p(95)<{target_p95:g} (advisory)"
                 within = float(p95_val) <= float(target_p95)
                 if not within:
-                    advisory_misses += 1
-                    row_status = "FAIL" if fail_on_target_miss else "MISS"
+                    baseline_metric = baseline_metrics.get(metric_name)
+                    baseline_values = (
+                        baseline_metric.get("values") if isinstance(baseline_metric, dict) else None
+                    )
+                    baseline_p95 = (
+                        baseline_values.get("p(95)") if isinstance(baseline_values, dict) else None
+                    )
+                    if isinstance(baseline_p95, (int, float)) and float(baseline_p95) > float(
+                        target_p95
+                    ):
+                        row_status = "BASELINE_MISS"
+                    else:
+                        advisory_misses += 1
+                        row_status = "FAIL" if fail_on_target_miss else "MISS"
                 else:
                     row_status = "PASS"
                 lines.append(
@@ -677,17 +717,14 @@ def _evaluate_k6_suite(
                 )
             else:
                 no_targets += 1
-                lines.append(
-                    f"| `{metric_name}` | {col1} | {col2} | - | {_badge('NO_TARGET')} |"
-                )
+                lines.append(f"| `{metric_name}` | {col1} | {col2} | - | {_badge('NO_TARGET')} |")
 
-    baseline_metrics = (k6_baseline or {}).get("metrics") if k6_baseline else {}
-    if not isinstance(baseline_metrics, dict):
-        baseline_metrics = {}
     for metric_name, metric in metrics.items():
         current_values = metric.get("values") if isinstance(metric, dict) else None
         baseline_metric = baseline_metrics.get(metric_name)
-        baseline_values = baseline_metric.get("values") if isinstance(baseline_metric, dict) else None
+        baseline_values = (
+            baseline_metric.get("values") if isinstance(baseline_metric, dict) else None
+        )
         current_p95 = current_values.get("p(95)") if isinstance(current_values, dict) else None
         baseline_p95 = baseline_values.get("p(95)") if isinstance(baseline_values, dict) else None
         if not isinstance(current_p95, (int, float)) or not isinstance(baseline_p95, (int, float)):
@@ -743,6 +780,7 @@ def aggregate_performance_summary(
     python_json: Path | None = None,
     python_baseline_json: Path | None = None,
     db_json: Path | None = None,
+    db_baseline_json: Path | None = None,
     k6_json: Path | None = None,
     k6_baseline_json: Path | None = None,
     nextjs_json: Path | None = None,
@@ -763,6 +801,7 @@ def aggregate_performance_summary(
     py_data = _load_json(python_json)
     py_base = _load_json(python_baseline_json)
     db_data = _load_json(db_json)
+    db_baseline_data = _load_json(db_baseline_json)
     k6_data = _load_json(k6_json)
     k6_baseline_data = _load_json(k6_baseline_json)
     nextjs_data = _load_json(nextjs_json)
@@ -777,6 +816,7 @@ def aggregate_performance_summary(
         db_data,
         targets_clean,
         fail_on_target_miss=fail_on_target_miss,
+        db_baseline=db_baseline_data,
         job_status=db_status,
     )
     k6_suite, k6_lines = _evaluate_k6_suite(
@@ -855,6 +895,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--python-json", type=Path, default=None)
     parser.add_argument("--python-baseline-json", type=Path, default=None)
     parser.add_argument("--db-json", type=Path, default=None)
+    parser.add_argument("--db-baseline-json", type=Path, default=None)
     parser.add_argument("--k6-json", type=Path, default=None)
     parser.add_argument("--k6-baseline-json", type=Path, default=None)
     parser.add_argument("--nextjs-json", type=Path, default=None)
@@ -893,6 +934,7 @@ def main(argv: list[str] | None = None) -> int:
         python_json=args.python_json,
         python_baseline_json=args.python_baseline_json,
         db_json=args.db_json,
+        db_baseline_json=args.db_baseline_json,
         k6_json=args.k6_json,
         k6_baseline_json=args.k6_baseline_json,
         nextjs_json=args.nextjs_json,

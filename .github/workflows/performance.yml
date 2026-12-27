@@ -115,7 +115,9 @@ jobs:
           baseline_run_id: ${{ needs.gate.outputs.baseline_run_id }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           fail_on_regression: ${{ needs.gate.outputs.fail_on_regression }}
-          fail_on_target_miss: ${{ needs.gate.outputs.fail_on_target_miss }}
+          # The summary job compares target misses against the downloaded main
+          # baseline and fails only on newly introduced misses.
+          fail_on_target_miss: 'false'
 
   k6-smoke:
     name: k6 Smoke Load Test
@@ -130,7 +132,9 @@ jobs:
       - name: Run k6 smoke suite
         uses: ./.github/actions/k6-smoke-benchmark
         with:
-          fail_on_target_miss: ${{ needs.gate.outputs.fail_on_target_miss }}
+          # The summary job compares target misses against the downloaded main
+          # baseline and fails only on newly introduced misses.
+          fail_on_target_miss: 'false'
 
   summary:
     name: Performance Summary & Artifacts
