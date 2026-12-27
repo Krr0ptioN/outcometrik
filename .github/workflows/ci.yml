@@ -43,9 +43,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 1
+          fetch-depth: 0
       - uses: ./.github/actions/setup-workspace
       - uses: ./.github/actions/setup-db
+      - name: Lint newly added Django migrations
+        run: uv --directory apps/api run python ../../infra/scripts/lint_migrations.py --base "${{ github.event.pull_request.base.sha || github.event.before }}"
       - run: pnpm nx run-many -t test --parallel=3
       - name: Report Backend Tests
         uses: ./.github/actions/report-tests
