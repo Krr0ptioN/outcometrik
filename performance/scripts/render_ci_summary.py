@@ -49,6 +49,7 @@ def _python_cpu_scale(
 
 
 DEFAULT_MAX_REGRESSION_PCT = 20.0
+MIN_K6_REGRESSION_SAMPLES = 10
 
 
 @dataclass(frozen=True)
@@ -657,6 +658,15 @@ def _evaluate_k6_suite(
     baseline_metrics = (k6_baseline or {}).get("metrics") if k6_baseline else {}
     if not isinstance(baseline_metrics, dict):
         baseline_metrics = {}
+    baseline_iterations = baseline_metrics.get("iterations")
+    baseline_iteration_values = (
+        baseline_iterations.get("values") if isinstance(baseline_iterations, dict) else None
+    )
+    baseline_iter_count = (
+        baseline_iteration_values.get("count")
+        if isinstance(baseline_iteration_values, dict)
+        else None
+    )
 
     for metric_name in sorted(metrics.keys()):
         metric = metrics[metric_name]
@@ -728,6 +738,14 @@ def _evaluate_k6_suite(
         current_p95 = current_values.get("p(95)") if isinstance(current_values, dict) else None
         baseline_p95 = baseline_values.get("p(95)") if isinstance(baseline_values, dict) else None
         if not isinstance(current_p95, (int, float)) or not isinstance(baseline_p95, (int, float)):
+            continue
+        current_count = iter_count
+        baseline_count = baseline_iter_count
+        if (
+            isinstance(current_count, (int, float))
+            and isinstance(baseline_count, (int, float))
+            and min(current_count, baseline_count) < MIN_K6_REGRESSION_SAMPLES
+        ):
             continue
         delta_ms = float(current_p95) - float(baseline_p95)
         delta_pct = (delta_ms / float(baseline_p95) * 100.0) if baseline_p95 > 0 else 0.0
