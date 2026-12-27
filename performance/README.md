@@ -224,9 +224,14 @@ target misses on pull requests, scheduled runs, and relevant pushes to `main`.
 The performance workflow runs after every relevant merge to `main`. When Python, PostgreSQL,
 and k6 checks all pass, it publishes the run as `perf-baseline-main`; subsequent pull requests
 compare against that latest successful standard. A failed, regressed, or target-missing run
-cannot replace the baseline. Target budgets are intentionally not auto-tightened from one noisy
-run: promote a materially better target only after repeated evidence under the same workload and
-dataset, then update `targets.json` in the performance PR.
+cannot replace the baseline.
+
+For same-repository performance PRs, the summary job can promote a materially better p95 target
+automatically. A metric must improve against its baseline by at least 10% and 5 ms, and the
+current result must be at least 10% below its existing target. The new target keeps 10% headroom
+above the measured p95, then the action creates a separate
+`chore(perf/metric): bump <name> standard by <percent>% [skip ci]` commit. The skip marker prevents
+recursive workflow runs; failed or noisy runs leave `targets.json` unchanged.
 
 ## 7. Next.js Bundle Benchmark
 
