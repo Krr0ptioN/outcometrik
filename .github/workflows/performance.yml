@@ -3,6 +3,16 @@ name: Performance
 on:
   pull_request:
     types: [synchronize, reopened, edited, labeled]
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/**'
+      - 'apps/observe-perf/**'
+      - 'libs/generics/perf/**'
+      - 'libs/modules/**'
+      - 'performance/**'
+      - 'infra/compose.load.yaml'
+      - '.github/workflows/performance.yml'
   schedule:
     # Weekly baseline refresh on main (Mondays at 03:00 UTC)
     - cron: '0 3 * * 1'
@@ -19,10 +29,10 @@ on:
         required: false
         default: true
       fail_on_target_miss:
-        description: Fail when any DB workload exceeds its provisional p95/query budget in targets.json
+        description: Fail when any DB or k6 workload misses its p95/query budget in targets.json
         type: boolean
         required: false
-        default: false
+        default: true
 
 permissions:
   contents: read

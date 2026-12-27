@@ -215,11 +215,18 @@ docker compose -f infra/compose.yaml -f infra/compose.load.yaml \
 ./performance/scripts/toxiproxy-profiles.sh reset
 ```
 
-## 6. Threshold Configuration
+## 6. Threshold Configuration and Baseline Promotion
 
-Provisional budgets live in `performance/thresholds/targets.json`. Pass `--fail-on-target-miss`
-to `perf_measure` to enforce them in local runs or CI; k6 scenarios import the same file
-automatically.
+Canonical workload budgets live in `performance/thresholds/targets.json`; every measured DB
+workload and `sdk_*` k6 latency metric must have a p95 target. CI enforces target coverage and
+target misses on pull requests, scheduled runs, and relevant pushes to `main`.
+
+The performance workflow runs after every relevant merge to `main`. When Python, PostgreSQL,
+and k6 checks all pass, it publishes the run as `perf-baseline-main`; subsequent pull requests
+compare against that latest successful standard. A failed, regressed, or target-missing run
+cannot replace the baseline. Target budgets are intentionally not auto-tightened from one noisy
+run: promote a materially better target only after repeated evidence under the same workload and
+dataset, then update `targets.json` in the performance PR.
 
 ## 7. Next.js Bundle Benchmark
 

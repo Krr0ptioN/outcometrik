@@ -125,7 +125,8 @@ runs:
       if: >-
         inputs.is_main_baseline_run == 'true' &&
         inputs.python_status == 'success' &&
-        inputs.db_status == 'success'
+        inputs.db_status == 'success' &&
+        inputs.k6_status == 'success'
       uses: actions/upload-artifact@v6
       with:
         name: perf-baseline-main

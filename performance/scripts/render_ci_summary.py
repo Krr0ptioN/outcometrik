@@ -441,6 +441,7 @@ def _evaluate_db_suite(
 
     regressions = 0
     misses = 0
+    no_targets = 0
     errors = 0
 
     lines: list[str] = [
@@ -507,6 +508,9 @@ def _evaluate_db_suite(
         elif verdict_status == "MISS":
             misses += 1
             row_status = "MISS"
+        elif verdict_status == "NO_TARGET":
+            no_targets += 1
+            row_status = "NO_TARGET"
         else:
             row_status = verdict_status
 
@@ -519,6 +523,7 @@ def _evaluate_db_suite(
         errors > 0
         or regressions > 0
         or (fail_on_target_miss and misses > 0)
+        or (fail_on_target_miss and no_targets > 0)
         or job_status == "failure"
     ):
         parts = []
@@ -528,6 +533,8 @@ def _evaluate_db_suite(
             parts.append(f"{errors} errors")
         if misses:
             parts.append(f"{misses} target miss(es)")
+        if no_targets:
+            parts.append(f"{no_targets} workload(s) without a target")
         if not parts:
             parts.append("job failed")
         suite = SuiteSummary("DB Query Plans & Budgets", "FAIL", ", ".join(parts))
@@ -536,6 +543,12 @@ def _evaluate_db_suite(
             "DB Query Plans & Budgets",
             "WARN",
             f"{misses}/{len(latency_rows)} target miss(es) (advisory)",
+        )
+    elif no_targets > 0:
+        suite = SuiteSummary(
+            "DB Query Plans & Budgets",
+            "WARN",
+            f"{no_targets}/{len(latency_rows)} workload(s) without a target (advisory)",
         )
     else:
         baseline_note = "compared to main" if has_baseline else "no baseline"
@@ -553,6 +566,8 @@ def _evaluate_k6_suite(
     targets: dict[str, dict[str, Any]],
     *,
     fail_on_target_miss: bool = False,
+    k6_baseline: dict[str, Any] | None = None,
+    max_regression_pct: float = DEFAULT_MAX_REGRESSION_PCT,
     job_status: str | None = None,
 ) -> tuple[SuiteSummary, list[str]]:
     """Build Markdown lines and summary for k6 handleSummary JSON."""
@@ -612,6 +627,8 @@ def _evaluate_k6_suite(
     total_thresholds = 0
     failed_thresholds = 0
     advisory_misses = 0
+    no_targets = 0
+    regressions = 0
 
     for metric_name in sorted(metrics.keys()):
         metric = metrics[metric_name]
@@ -658,31 +675,58 @@ def _evaluate_k6_suite(
                 lines.append(
                     f"| `{metric_name}` | {col1} | {col2} | `{expr}` | {_badge(row_status)} |"
                 )
+            else:
+                no_targets += 1
+                lines.append(
+                    f"| `{metric_name}` | {col1} | {col2} | - | {_badge('NO_TARGET')} |"
+                )
 
-    if total_thresholds == 0 and advisory_misses == 0:
+    baseline_metrics = (k6_baseline or {}).get("metrics") if k6_baseline else {}
+    if not isinstance(baseline_metrics, dict):
+        baseline_metrics = {}
+    for metric_name, metric in metrics.items():
+        current_values = metric.get("values") if isinstance(metric, dict) else None
+        baseline_metric = baseline_metrics.get(metric_name)
+        baseline_values = baseline_metric.get("values") if isinstance(baseline_metric, dict) else None
+        current_p95 = current_values.get("p(95)") if isinstance(current_values, dict) else None
+        baseline_p95 = baseline_values.get("p(95)") if isinstance(baseline_values, dict) else None
+        if not isinstance(current_p95, (int, float)) or not isinstance(baseline_p95, (int, float)):
+            continue
+        delta_ms = float(current_p95) - float(baseline_p95)
+        delta_pct = (delta_ms / float(baseline_p95) * 100.0) if baseline_p95 > 0 else 0.0
+        if delta_pct > max_regression_pct and delta_ms >= 5.0:
+            regressions += 1
+
+    if total_thresholds == 0 and advisory_misses == 0 and no_targets == 0:
         lines.append("| _No thresholds configured_ | - | - | - | ➖ |")
 
     if (
         failed_thresholds > 0
+        or regressions > 0
         or dropped_count > 0
         or (fail_on_target_miss and advisory_misses > 0)
+        or (fail_on_target_miss and no_targets > 0)
         or job_status == "failure"
     ):
         reasons = []
         if failed_thresholds > 0:
             reasons.append(f"{failed_thresholds}/{total_thresholds} thresholds failed")
+        if regressions > 0:
+            reasons.append(f"{regressions} k6 metric(s) regressed (>{max_regression_pct:g}%)")
         if fail_on_target_miss and advisory_misses > 0:
             reasons.append(f"{advisory_misses} latency target miss(es)")
         if dropped_count > 0:
             reasons.append(f"{dropped_count} dropped iterations")
+        if fail_on_target_miss and no_targets > 0:
+            reasons.append(f"{no_targets} k6 metric(s) without a target")
         if not reasons:
             reasons.append("job failed")
         suite = SuiteSummary("k6 Smoke Load Test", "FAIL", ", ".join(reasons))
-    elif advisory_misses > 0:
+    elif advisory_misses > 0 or no_targets > 0:
         suite = SuiteSummary(
             "k6 Smoke Load Test",
             "WARN",
-            f"{total_thresholds}/{total_thresholds} thresholds passed, {advisory_misses} latency target miss(es) (advisory)",
+            f"{total_thresholds}/{total_thresholds} thresholds passed, {advisory_misses} latency target miss(es), {no_targets} missing target(s) (advisory)",
         )
     else:
         suite = SuiteSummary(
@@ -739,6 +783,8 @@ def aggregate_performance_summary(
         k6_data,
         targets_clean,
         fail_on_target_miss=fail_on_target_miss,
+        k6_baseline=k6_baseline_data,
+        max_regression_pct=max_regression_pct,
         job_status=k6_status,
     )
 

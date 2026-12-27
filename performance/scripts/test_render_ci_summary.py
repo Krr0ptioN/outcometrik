@@ -279,6 +279,30 @@ def test_advisory_vs_strict_target_miss(tmp_path: Path) -> None:
     assert strict.has_failures
 
 
+def test_strict_gate_rejects_missing_targets_and_k6_regressions(tmp_path: Path) -> None:
+    py_curr = _write_json(tmp_path / "py-curr.json", _sample_python_json())
+    db_curr = _write_json(tmp_path / "db.json", _sample_db_json(with_comparison=False))
+    k6_baseline = _sample_k6_json()
+    k6_current = _sample_k6_json()
+    k6_current["metrics"]["sdk_gradebook_full_ms"]["values"]["p(95)"] = 240.0
+    k6_current["metrics"]["sdk_unknown_ms"] = {
+        "type": "trend",
+        "values": {"med": 10.0, "p(95)": 20.0},
+    }
+
+    report = aggregate_performance_summary(
+        python_json=py_curr,
+        db_json=db_curr,
+        k6_json=_write_json(tmp_path / "k6-current.json", k6_current),
+        k6_baseline_json=_write_json(tmp_path / "k6-baseline.json", k6_baseline),
+        fail_on_target_miss=True,
+    )
+
+    assert report.overall_status == "FAIL"
+    assert "regressed" in report.markdown
+    assert "without a target" in report.markdown
+
+
 def test_cli_writes_markdown_and_step_summary(tmp_path: Path) -> None:
     py_curr = _write_json(tmp_path / "py.json", _sample_python_json())
     db_curr = _write_json(tmp_path / "db.json", _sample_db_json(with_comparison=False))
