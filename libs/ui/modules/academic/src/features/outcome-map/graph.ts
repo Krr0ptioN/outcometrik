@@ -15,6 +15,8 @@ export interface MapNode {
   kind: NodeKind;
   code: string;
   title: string;
+  /** Assessment kind (exam, homework…). Empty for outcomes. */
+  category: string;
   /** Empty for program outcomes, which courses share. */
   offeringId: string;
   course: string;
@@ -64,6 +66,7 @@ export function buildGraph(sources: CourseSource[]): OutcomeGraph {
         kind: 'po',
         code: po.code,
         title: po.title ?? '',
+        category: '',
         offeringId: '',
         course: '',
       });
@@ -73,6 +76,7 @@ export function buildGraph(sources: CourseSource[]): OutcomeGraph {
         kind: 'assessment',
         code: a.code,
         title: a.name ?? '',
+        category: a.kind,
         offeringId,
         course,
       });
@@ -82,6 +86,7 @@ export function buildGraph(sources: CourseSource[]): OutcomeGraph {
         kind: 'lo',
         code: lo.code,
         title: lo.title || lo.description,
+        category: '',
         offeringId,
         course,
       });
@@ -143,19 +148,13 @@ export function findGaps(graph: OutcomeGraph) {
 const LAYERS: NodeKind[] = ['assessment', 'lo', 'po'];
 
 /**
- * Column = layer. Rows are ordered by the average row of what feeds them,
- * which keeps lines from crossing. `depth` separates courses in 3D.
+ * Layer = kind, top to bottom. Items are ordered by the average position of
+ * what feeds them, which keeps lines from crossing. `offset` centres each layer.
  */
 export function layoutGraph(graph: OutcomeGraph) {
-  const courses = [
-    ...new Set(graph.nodes.map((n) => n.offeringId).filter(Boolean)),
-  ];
-  const position = new Map<
-    string,
-    { column: number; row: number; depth: number }
-  >();
+  const position = new Map<string, { layer: number; offset: number }>();
   const rank = new Map<string, number>();
-  LAYERS.forEach((kind, column) => {
+  LAYERS.forEach((kind, layerIndex) => {
     const layer = graph.nodes.filter((n) => n.kind === kind);
     const score = (node: MapNode, index: number) => {
       const feeds = graph.edges
@@ -166,7 +165,7 @@ export function layoutGraph(graph: OutcomeGraph) {
         : index;
     };
     const ordered =
-      column === 0
+      layerIndex === 0
         ? layer
         : layer
             .map((node, index) => ({ node, key: score(node, index) }))
@@ -174,16 +173,18 @@ export function layoutGraph(graph: OutcomeGraph) {
             .map((x) => x.node);
     ordered.forEach((node, index) => {
       rank.set(node.id, index);
-      const course = courses.indexOf(node.offeringId);
       position.set(node.id, {
-        column,
-        row: index - (ordered.length - 1) / 2,
-        depth: course < 0 ? 0 : course - (courses.length - 1) / 2,
+        layer: layerIndex,
+        offset: index - (ordered.length - 1) / 2,
       });
     });
   });
   return position;
 }
+
+/** What people read. The code is only a fallback for an item with no name. */
+export const nodeName = (node: Pick<MapNode, 'code' | 'title'>) =>
+  node.title.trim() || node.code;
 
 export const KIND_LABEL: Record<NodeKind, string> = {
   assessment: 'Assessment',

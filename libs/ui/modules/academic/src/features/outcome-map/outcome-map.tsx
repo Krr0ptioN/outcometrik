@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { Component, useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import {
   Button,
   ErrorState,
@@ -11,41 +11,16 @@ import {
 } from '@outcometrik/ui';
 import { useAverages } from './use-averages';
 import { DetailPanel } from './detail-panel';
-import { buildGraph, findGaps, tracePath } from './graph';
+import { buildGraph, findGaps, nodeName, tracePath } from './graph';
 import { KindMark } from './node-card';
 import { useOutcomeMap, type MapCourse } from './use-outcome-map';
 
 const loading = () => <Skeleton className="h-full w-full" />;
 // Heavy libraries load only when their view is opened.
-const Scene = dynamic(() => import('./scene'), { ssr: false, loading });
 const FlowView = dynamic(() => import('./flow-view'), { ssr: false, loading });
 const TableView = dynamic(() => import('./table-view'), { loading });
 
-type View = '3d' | 'flow' | 'table';
-
-function hasWebGL() {
-  try {
-    return Boolean(document.createElement('canvas').getContext('webgl2'));
-  } catch {
-    return false;
-  }
-}
-
-class SceneBoundary extends Component<
-  { onFail: () => void; children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch() {
-    this.props.onFail();
-  }
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
+type View = 'map' | 'table';
 
 export function OutcomeMap({
   offeringId,
@@ -57,10 +32,7 @@ export function OutcomeMap({
   courses: MapCourse[];
   programId?: string;
 }) {
-  const [webgl, setWebgl] = useState(hasWebGL);
-  const [view, setView] = useState<View>(() =>
-    webgl && window.matchMedia('(min-width: 640px)').matches ? '3d' : 'flow',
-  );
+  const [view, setView] = useState<View>('map');
   const [allCourses, setAllCourses] = useState(false);
   const [showAverages, setShowAverages] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -120,8 +92,7 @@ export function OutcomeMap({
     .filter((s) => s.syllabus.status === 'draft')
     .map((s) => s.course);
   const views: [View, string][] = [
-    ['3d', '3D map'],
-    ['flow', 'Flow'],
+    ['map', 'Map'],
     ['table', 'Table'],
   ];
 
@@ -156,7 +127,6 @@ export function OutcomeMap({
               size="sm"
               variant={view === id ? 'default' : 'outline'}
               aria-pressed={view === id}
-              disabled={id === '3d' && !webgl}
               onClick={() => setView(id)}
             >
               {label}
@@ -178,7 +148,7 @@ export function OutcomeMap({
             )
             .map((n) => (
               <NativeSelectOption key={n.id} value={n.id}>
-                {n.code} {n.title}
+                {nodeName(n)}
               </NativeSelectOption>
             ))}
         </NativeSelect>
@@ -217,11 +187,6 @@ export function OutcomeMap({
         </Button>
       </div>
 
-      {!webgl && (
-        <p className="text-sm">
-          3D is not available in this browser, so the flat flow map is shown.
-        </p>
-      )}
       {scores.loading && (
         <p role="status" className="text-sm">
           Calculating provisional averages…
@@ -250,7 +215,7 @@ export function OutcomeMap({
               variant="outline"
               onClick={() => setSelected(n.id)}
             >
-              {shown.length > 1 ? `${n.course}: ${n.code}` : n.code}
+              {shown.length > 1 ? `${n.course}: ${nodeName(n)}` : nodeName(n)}
             </Button>
           ))}
         </div>
@@ -278,18 +243,8 @@ export function OutcomeMap({
         }
       >
         <div className="min-w-0 space-y-2">
-          <div className="h-[32rem] max-h-[75vh] min-h-80 overflow-hidden rounded-lg border bg-card">
-            {view === '3d' && (
-              <SceneBoundary
-                onFail={() => {
-                  setWebgl(false);
-                  setView('flow');
-                }}
-              >
-                <Scene {...viewProps} resetKey={resetKey} />
-              </SceneBoundary>
-            )}
-            {view === 'flow' && (
+          <div className="h-[38rem] max-h-[80vh] min-h-80 overflow-hidden rounded-lg border bg-card">
+            {view === 'map' && (
               <FlowView
                 key={`${resetKey}-${allCourses}-${showUnreached}`}
                 {...viewProps}
@@ -308,7 +263,7 @@ export function OutcomeMap({
               <KindMark kind="po" /> Program outcome
             </span>
             {view !== 'table' && <span>Thicker line, larger weight.</span>}
-            {view === '3d' && <span>Drag to orbit, scroll to zoom.</span>}
+            {view === 'map' && <span>Drag to pan, scroll to zoom.</span>}
           </p>
         </div>
         {current && (

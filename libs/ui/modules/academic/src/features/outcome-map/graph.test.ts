@@ -3,6 +3,7 @@ import {
   buildGraph,
   findGaps,
   layoutGraph,
+  nodeName,
   tracePath,
   type CourseSource,
 } from './graph';
@@ -105,5 +106,12 @@ describe('outcome graph', () => {
         .sort(),
     ).toEqual(['po3', 'project']);
     expect(layoutGraph(graph).size).toBe(graph.nodes.length);
+  });
+
+  it('shows names, falling back to the code only when there is none', () => {
+    expect(nodeName({ code: 'PO3', title: 'System design' })).toBe(
+      'System design',
+    );
+    expect(nodeName({ code: 'PO3', title: '  ' })).toBe('PO3');
   });
 });

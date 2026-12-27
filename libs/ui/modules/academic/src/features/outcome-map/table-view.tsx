@@ -6,7 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from '@outcometrik/ui';
-import type { MapEdge, MapNode } from './graph';
+import { nodeName, type MapEdge, type MapNode } from './graph';
 import type { MapViewProps } from './view-props';
 
 interface Row {
@@ -87,7 +87,7 @@ export default function TableView(props: MapViewProps) {
         </TableHeader>
         <TableBody>
           {chainRows(props).map((r, index) => {
-            const cell = (n?: { id: string; code: string }) =>
+            const cell = (n?: MapNode) =>
               n ? (
                 <button
                   type="button"
@@ -95,7 +95,7 @@ export default function TableView(props: MapViewProps) {
                   className="rounded underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={() => onSelect(n.id)}
                 >
-                  {n.code}
+                  {nodeName(n)}
                 </button>
               ) : (
                 'Not mapped'

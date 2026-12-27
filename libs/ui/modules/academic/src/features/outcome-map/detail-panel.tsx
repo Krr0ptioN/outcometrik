@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Button } from '@outcometrik/ui';
 import {
   KIND_LABEL,
+  nodeName,
   type CourseSource,
   type MapNode,
   type OutcomeGraph,
@@ -35,10 +36,7 @@ function Feeds({ id, ...props }: Omit<Props, 'node'> & { id: string }) {
               className="flex w-full items-center gap-2 rounded py-1 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
             >
               <KindMark kind={node.kind} />
-              <span className="min-w-0 flex-1 truncate">
-                <strong>{node.code}</strong>{' '}
-                <span className="text-muted-foreground">{node.title}</span>
-              </span>
+              <span className="min-w-0 flex-1 truncate">{nodeName(node)}</span>
               <span className="tabular-nums">{edge.label}</span>
             </button>
             {averages.get(node.id) && (
@@ -77,8 +75,7 @@ export function DetailPanel(props: Props) {
           <p className="text-xs text-muted-foreground">
             {KIND_LABEL[node.kind]}
           </p>
-          <h3 className="text-section-title">{node.code}</h3>
-          {node.title && <p className="text-sm">{node.title}</p>}
+          <h3 className="text-section-title">{nodeName(node)}</h3>
           {averages.get(node.id) && (
             <p className="text-sm tabular-nums">{averages.get(node.id)}</p>
           )}
@@ -121,9 +118,10 @@ export function DetailPanel(props: Props) {
                     type="button"
                     variant="link"
                     size="sm"
+                    className="h-auto whitespace-normal text-left"
                     onClick={() => onSelect(edge.target)}
                   >
-                    {target?.code} ({edge.label})
+                    {target && nodeName(target)} ({edge.label})
                   </Button>
                 </li>
               );
