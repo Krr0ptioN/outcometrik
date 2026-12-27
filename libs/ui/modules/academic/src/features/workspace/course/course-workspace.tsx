@@ -27,12 +27,21 @@ import {
 } from '../instructor-home-api';
 import { resolveTab, TABS } from './course-data';
 import { OverviewTab } from './overview-tab';
+import { ProvisionalOutcomesTab } from './provisional-tab';
 import { StudentsTab } from './students-tab';
 
 const SyllabusWorkspace = dynamic(
   () =>
     import('../../syllabus/syllabus-workspace').then(
       (mod) => mod.SyllabusWorkspace,
+    ),
+  { loading: () => <Skeleton className="h-64 w-full" /> },
+);
+
+const SyllabusMappingWorkspace = dynamic(
+  () =>
+    import('../../syllabus/mapping-workspace').then(
+      (mod) => mod.SyllabusMappingWorkspace,
     ),
   { loading: () => <Skeleton className="h-64 w-full" /> },
 );
@@ -234,10 +243,14 @@ export function InstructorCourseWorkspace({
               {tab === 'gradebook' && (
                 <InstructorGradebook embedded defaultOfferingId={offeringId} />
               )}
-              {(tab === 'mapping' || tab === 'outcomes') && (
-                <p className="text-sm text-muted-foreground">
-                  This tab is not part of this change yet.
-                </p>
+              {tab === 'mapping' && (
+                <SyllabusMappingWorkspace
+                  offering={offeringId}
+                  canDraft={canDraft}
+                />
+              )}
+              {tab === 'outcomes' && (
+                <ProvisionalOutcomesTab offering={currentOffering} />
               )}
             </div>
           );

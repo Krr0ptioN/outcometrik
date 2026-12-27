@@ -1,8 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import { errorMessage } from '@outcometrik/access';
 import { Alert, AlertDescription, Badge, Button } from '@outcometrik/ui';
 import type { Syllabus } from './api';
+import { MappingDataTables } from './mapping-data-tables';
 import {
   ALoMatrixSection,
   LoPoMatrixSection,
@@ -32,6 +34,7 @@ export function SyllabusMappingStudio({
   initialLoPoOverrides?: Record<string, string>;
   onSaved: () => void;
 }) {
+  const [tableView, setTableView] = useState(false);
   const studio = useSyllabusMappingStudio({
     version,
     canDraft,
@@ -52,6 +55,15 @@ export function SyllabusMappingStudio({
           Curriculum mapping matrices (A→LO &amp; LO→PO)
         </h4>
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-pressed={tableView}
+            onClick={() => setTableView((on) => !on)}
+          >
+            {tableView ? 'Edit matrices' : 'Accessible data table'}
+          </Button>
           <Badge variant={studio.editable ? 'outline' : 'secondary'}>
             {studio.versionStateLabel}
           </Badge>
@@ -86,8 +98,8 @@ export function SyllabusMappingStudio({
           <AlertDescription>
             <strong>Locked / Read-Only:</strong> Approved syllabus versions are
             immutable to preserve historical evidence. Click{' '}
-            <strong>Create revision</strong> above to start a new editable draft
-            version.
+            <strong>Create draft revision</strong> above to start a new editable
+            draft version.
           </AlertDescription>
         </Alert>
       )}
@@ -169,35 +181,46 @@ export function SyllabusMappingStudio({
           <p role="alert">{errorMessage(studio.loPoMutation.error)}</p>
         )}
 
-      <ALoMatrixSection
-        version={version}
-        editable={studio.editable}
-        aLoDraft={studio.aLoDraft}
-        dirtyALoCount={studio.dirtyALoCount}
-        loDiagMap={studio.loDiagMap}
-        liveDiagnostics={studio.liveDiagnostics}
-        isSaving={studio.aLoMutation.isPending}
-        onUpdateCell={studio.updateALoCell}
-        onDiscard={studio.discardALoDraft}
-        onSubmit={studio.submitALo}
-        onKeyDown={studio.handleMatrixKeyDown}
-      />
+      {tableView ? (
+        <MappingDataTables
+          version={version}
+          programOutcomes={studio.programOutcomes}
+          aLoDraft={studio.aLoDraft}
+          loPoDraft={studio.loPoDraft}
+        />
+      ) : (
+        <>
+          <ALoMatrixSection
+            version={version}
+            editable={studio.editable}
+            aLoDraft={studio.aLoDraft}
+            dirtyALoCount={studio.dirtyALoCount}
+            loDiagMap={studio.loDiagMap}
+            liveDiagnostics={studio.liveDiagnostics}
+            isSaving={studio.aLoMutation.isPending}
+            onUpdateCell={studio.updateALoCell}
+            onDiscard={studio.discardALoDraft}
+            onSubmit={studio.submitALo}
+            onKeyDown={studio.handleMatrixKeyDown}
+          />
 
-      <LoPoMatrixSection
-        version={version}
-        programOutcomes={studio.programOutcomes}
-        editable={studio.editable}
-        loPoDraft={studio.loPoDraft}
-        dirtyLoPoCount={studio.dirtyLoPoCount}
-        loDiagMap={studio.loDiagMap}
-        poDiagMap={studio.poDiagMap}
-        liveDiagnostics={studio.liveDiagnostics}
-        isSaving={studio.loPoMutation.isPending}
-        onUpdateCell={studio.updateLoPoCell}
-        onDiscard={studio.discardLoPoDraft}
-        onSubmit={studio.submitLoPo}
-        onKeyDown={studio.handleMatrixKeyDown}
-      />
+          <LoPoMatrixSection
+            version={version}
+            programOutcomes={studio.programOutcomes}
+            editable={studio.editable}
+            loPoDraft={studio.loPoDraft}
+            dirtyLoPoCount={studio.dirtyLoPoCount}
+            loDiagMap={studio.loDiagMap}
+            poDiagMap={studio.poDiagMap}
+            liveDiagnostics={studio.liveDiagnostics}
+            isSaving={studio.loPoMutation.isPending}
+            onUpdateCell={studio.updateLoPoCell}
+            onDiscard={studio.discardLoPoDraft}
+            onSubmit={studio.submitLoPo}
+            onKeyDown={studio.handleMatrixKeyDown}
+          />
+        </>
+      )}
 
       <TraceabilitySummarySection
         liveDiagnostics={studio.liveDiagnostics}

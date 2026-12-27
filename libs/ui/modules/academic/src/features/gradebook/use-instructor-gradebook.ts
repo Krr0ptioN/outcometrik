@@ -27,6 +27,7 @@ import {
   validateGradeDraft,
   type GradeDraft,
 } from './gradebook-math';
+import { publicationsQueryKey } from './stale-publications-notice';
 
 /**
  * Custom hook encapsulating instructor gradebook queries, roster filtering/pagination,
@@ -211,8 +212,11 @@ export function useInstructorGradebook(defaultOfferingId = '') {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: boardKey }),
       queryClient.invalidateQueries({ queryKey: workspaceKey }),
+      queryClient.invalidateQueries({
+        queryKey: publicationsQueryKey(offeringId),
+      }),
     ]);
-  }, [queryClient, boardKey, workspaceKey]);
+  }, [queryClient, boardKey, workspaceKey, offeringId]);
 
   const refreshLatestGrades = useCallback(async () => {
     setConflictAlertMessage('');

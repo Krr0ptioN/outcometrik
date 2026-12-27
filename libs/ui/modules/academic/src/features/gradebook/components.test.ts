@@ -18,7 +18,11 @@ vi.mock('@outcometrik/access', () => ({
 }));
 vi.mock('@tanstack/react-query', () => ({
   useQuery: ({ queryKey }: { queryKey: string[] }) =>
-    queryKey[1] === 'instructor' ? mockState.workspace : mockState.board,
+    queryKey[1] === 'instructor'
+      ? mockState.workspace
+      : queryKey[1] === 'publications'
+        ? { data: [] }
+        : mockState.board,
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
   useMutation: () => ({
     isPending: false,
@@ -140,7 +144,7 @@ it('uses the saved grade limit and identifies each student input', () => {
   expect(markup).toContain('max="10"');
 });
 
-it('renders multi-assessment student×assessment matrix with distinct badges for Recorded zero, Missing, Exempt, Withdrawn, Released, and Unreleased', () => {
+it('renders multi-assessment student×assessment matrix with distinct badges for 0.0, ABSENT, EXEMPT, WITHDRAWN, Released, and Unreleased', () => {
   mockState.workspace = {
     data: {
       offerings: [
@@ -223,11 +227,11 @@ it('renders multi-assessment student×assessment matrix with distinct badges for
   expect(markup).toContain('Roster × assessment gradebook matrix');
   expect(markup).toContain('Midterm Exam');
   expect(markup).toContain('Course Project');
-  expect(markup).toContain('Recorded zero');
+  expect(markup).toContain('>0.0<');
   expect(markup).toContain('0.00 / 100.00');
-  expect(markup).toContain('Missing');
-  expect(markup).toContain('Exempt');
-  expect(markup).toContain('Withdrawn');
+  expect(markup).toContain('ABSENT');
+  expect(markup).toContain('EXEMPT');
+  expect(markup).toContain('WITHDRAWN');
   expect(markup).toContain('Unreleased (draft)');
   expect(markup).toContain('Released');
   expect(markup).toContain('Correction reason for Alan Turing');

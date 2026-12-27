@@ -47,23 +47,32 @@ function resolveStatusPill(
 ): {
   label: string;
   variant: 'secondary' | 'outline' | 'destructive' | 'warning';
+  className?: string;
 } | null {
   if (isInvalid) return { label: 'Invalid', variant: 'destructive' };
   if (dirty) return { label: 'Unsaved', variant: 'warning' };
   if (grade?.state === 'scored' && Number(grade.points_earned) === 0) {
-    return { label: 'Recorded zero', variant: 'warning' };
+    return {
+      label: '0.0',
+      variant: 'outline',
+      className: 'border-foreground/60 font-mono tabular-nums',
+    };
   }
   if (grade?.state === 'missing') {
-    return { label: 'Missing', variant: 'secondary' };
+    return { label: 'ABSENT', variant: 'destructive' };
   }
   if (grade?.state === 'exempt') {
-    return { label: 'Exempt', variant: 'outline' };
+    return {
+      label: 'EXEMPT',
+      variant: 'outline',
+      className: 'border-dashed',
+    };
   }
   if (grade?.state === 'withdrawn' || enrollmentStatus === 'withdrawn') {
-    return { label: 'Withdrawn', variant: 'secondary' };
+    return { label: 'WITHDRAWN', variant: 'secondary' };
   }
   if (grade?.state === 'incomplete') {
-    return { label: 'Incomplete', variant: 'secondary' };
+    return { label: 'INCOMPLETE', variant: 'secondary' };
   }
   return null;
 }
@@ -292,7 +301,10 @@ export const GradeMatrixCell = memo(function GradeMatrixCell({
           )}
 
           {statusPill && (
-            <Badge variant={statusPill.variant} className="shrink-0">
+            <Badge
+              variant={statusPill.variant}
+              className={`shrink-0 ${statusPill.className ?? ''}`}
+            >
               {statusPill.label}
             </Badge>
           )}
