@@ -46,6 +46,7 @@ def _collect_plan_nodes(node: dict, out: list[dict]) -> None:
 def _explain_with_seqscan_off(qs) -> list[dict]:
     with transaction.atomic(), connection.cursor() as cur:
         cur.execute("SET LOCAL enable_seqscan = off")
+        cur.execute("SET LOCAL enable_bitmapscan = off")
         raw = qs.explain(format="json")
     payload = json.loads(raw)
     nodes: list[dict] = []
@@ -138,10 +139,19 @@ def test_perf09_planner_index_usability_guards():
         for n in nodes
     ), nodes
 
-    # 3. Grade offering ordered list -> grade_offering_created_id_idx
-    qs_grades = Grade.objects.filter(offering_id=dummy_uuid).order_by("created_at", "id")[:50]
+    # 3. Grade offering ordered list -> Index Only Scan on grade_offering_created_id_idx (no Sort)
+    qs_grades = (
+        Grade.objects.filter(offering_id=dummy_uuid)
+        .order_by("created_at", "id")
+        .values_list("offering_id", "created_at", "id")[:50]
+    )
     nodes = _explain_with_seqscan_off(qs_grades)
-    assert any(n.get("Index Name") == "grade_offering_created_id_idx" for n in nodes), nodes
+    assert any(
+        n.get("Node Type") in {"Index Scan", "Index Only Scan"}
+        and n.get("Index Name") == "grade_offering_created_id_idx"
+        for n in nodes
+    ), nodes
+    assert not any(n.get("Node Type") == "Sort" for n in nodes), nodes
 
     # 4. RoleAssignment active lookup -> Index Only Scan on unique_active_role
     qs_roles = RoleAssignment.objects.filter(
