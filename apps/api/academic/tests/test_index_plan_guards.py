@@ -155,7 +155,7 @@ def test_perf09_planner_index_usability_guards():
 
     # 4. RoleAssignment active lookup -> Index Only Scan on unique_active_role
     qs_roles = RoleAssignment.objects.filter(
-        user_id=1, role_id="student", revoked_at__isnull=True
+        user_id=1, scope_id=dummy_uuid, role_id="student", revoked_at__isnull=True
     ).values_list("scope_id", flat=True)
     nodes = _explain_with_seqscan_off(qs_roles)
     assert any(
