@@ -17,9 +17,13 @@ test('shows the product story and role entry points', async ({ page }) => {
     'Instructor',
     'Student',
   ]) {
-    await expect(page.getByRole('heading', { name: role })).toBeVisible();
+    await expect(
+      page.locator('#roles').getByRole('heading', { name: role }),
+    ).toBeVisible();
   }
-  await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(4);
+  await expect(
+    page.locator('#roles').getByRole('link', { name: 'Sign in' }),
+  ).toHaveCount(4);
 });
 
 test('supports keyboard navigation', async ({ page }) => {
