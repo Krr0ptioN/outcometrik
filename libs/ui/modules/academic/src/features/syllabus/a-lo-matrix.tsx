@@ -14,6 +14,7 @@ import {
   TableRow,
 } from '@outcometrik/ui';
 import type { Syllabus } from './api';
+import { HIGHLIGHT_CLASS, useMatrixHighlight } from './use-matrix-highlight';
 import {
   formatWeightNumber,
   type LiveLODiagnostic,
@@ -55,6 +56,7 @@ export const ALoMatrixSection = memo(function ALoMatrixSection({
   onSubmit,
   onKeyDown,
 }: ALoMatrixSectionProps) {
+  const highlight = useMatrixHighlight();
   if (
     version.assessments.length === 0 ||
     version.learning_outcomes.length === 0
@@ -99,10 +101,16 @@ export const ALoMatrixSection = memo(function ALoMatrixSection({
         <TableHeader>
           <TableRow>
             <TableHead scope="col">Assessment</TableHead>
-            {version.learning_outcomes.map((lo) => {
+            {version.learning_outcomes.map((lo, colIndex) => {
               const diag = loDiagMap.get(lo.id);
               return (
-                <TableHead key={lo.id} scope="col">
+                <TableHead
+                  key={lo.id}
+                  scope="col"
+                  className={
+                    highlight.colActive(colIndex) ? HIGHLIGHT_CLASS : undefined
+                  }
+                >
                   <div className="flex flex-col gap-1">
                     <span>{lo.code}</span>
                     {diag && (
@@ -132,7 +140,9 @@ export const ALoMatrixSection = memo(function ALoMatrixSection({
             <TableRow key={assessment.id}>
               <th
                 scope="row"
-                className="p-2 text-left align-middle font-medium whitespace-nowrap"
+                className={`p-2 text-left align-middle font-medium whitespace-nowrap ${
+                  highlight.rowActive(rowIndex) ? HIGHLIGHT_CLASS : ''
+                }`}
               >
                 {assessment.code}{' '}
                 <span className="text-xs font-normal text-muted-foreground">
@@ -147,7 +157,16 @@ export const ALoMatrixSection = memo(function ALoMatrixSection({
                   liveDiagnostics.aLoValidation.errorByCell[cellKey];
                 const errorId = `alo-err-${version.id}-${assessment.id}-${lo.id}`;
                 return (
-                  <TableCell key={lo.id}>
+                  <TableCell
+                    key={lo.id}
+                    className={
+                      highlight.rowActive(rowIndex) ||
+                      highlight.colActive(colIndex)
+                        ? HIGHLIGHT_CLASS
+                        : undefined
+                    }
+                    {...highlight.cellProps(rowIndex, colIndex)}
+                  >
                     {editable ? (
                       <div>
                         <Input

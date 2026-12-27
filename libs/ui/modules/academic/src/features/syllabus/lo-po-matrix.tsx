@@ -14,6 +14,7 @@ import {
   TableRow,
 } from '@outcometrik/ui';
 import type { Syllabus } from './api';
+import { HIGHLIGHT_CLASS, useMatrixHighlight } from './use-matrix-highlight';
 import type {
   LiveLODiagnostic,
   LiveMappingDiagnostics,
@@ -59,6 +60,7 @@ export const LoPoMatrixSection = memo(function LoPoMatrixSection({
   onSubmit,
   onKeyDown,
 }: LoPoMatrixSectionProps) {
+  const highlight = useMatrixHighlight();
   if (version.learning_outcomes.length === 0 || programOutcomes.length === 0) {
     return null;
   }
@@ -100,10 +102,16 @@ export const LoPoMatrixSection = memo(function LoPoMatrixSection({
         <TableHeader>
           <TableRow>
             <TableHead scope="col">Learning Outcome</TableHead>
-            {programOutcomes.map((po) => {
+            {programOutcomes.map((po, colIndex) => {
               const diag = poDiagMap.get(po.id);
               return (
-                <TableHead key={po.id} scope="col">
+                <TableHead
+                  key={po.id}
+                  scope="col"
+                  className={
+                    highlight.colActive(colIndex) ? HIGHLIGHT_CLASS : undefined
+                  }
+                >
                   <div className="flex flex-col gap-1">
                     <span>{po.code}</span>
                     {diag && (
@@ -134,7 +142,9 @@ export const LoPoMatrixSection = memo(function LoPoMatrixSection({
               <TableRow key={lo.id}>
                 <th
                   scope="row"
-                  className="p-2 text-left align-middle font-medium whitespace-nowrap"
+                  className={`p-2 text-left align-middle font-medium whitespace-nowrap ${
+                    highlight.rowActive(rowIndex) ? HIGHLIGHT_CLASS : ''
+                  }`}
                 >
                   <div className="flex flex-wrap items-center gap-1">
                     <span>{lo.code}</span>
@@ -150,7 +160,16 @@ export const LoPoMatrixSection = memo(function LoPoMatrixSection({
                     liveDiagnostics.loPoValidation.errorByCell[cellKey];
                   const errorId = `lopo-err-${version.id}-${lo.id}-${po.id}`;
                   return (
-                    <TableCell key={po.id}>
+                    <TableCell
+                      key={po.id}
+                      className={
+                        highlight.rowActive(rowIndex) ||
+                        highlight.colActive(colIndex)
+                          ? HIGHLIGHT_CLASS
+                          : undefined
+                      }
+                      {...highlight.cellProps(rowIndex, colIndex)}
+                    >
                       {editable ? (
                         <div>
                           <Input
