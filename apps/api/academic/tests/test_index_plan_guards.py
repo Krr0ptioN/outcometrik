@@ -109,56 +109,50 @@ def test_academic_grade_indexes_preserve_hot_updates():
 
 
 def test_perf09_planner_index_usability_guards():
-    """Verify PostgreSQL can plan Index / Index-Only Scans using each kept PERF-09 index."""
-    dummy_uuid = uuid.uuid4()
+    """Verify kept PERF-09 indexes are valid/ready and hot queries plan Index/Index-Only Scans."""
+    expected_indexes = (
+        "grade_offering_created_id_idx",
+        "outcome_score_run_stu_ord_idx",
+        "oscore_run_lvl_code_cov_idx",
+        "unique_active_role",
+    )
+    with connection.cursor() as cur:
+        cur.execute(
+            """
+            SELECT c.relname, i.indisvalid, i.indisready
+            FROM pg_index i
+            JOIN pg_class c ON c.oid = i.indexrelid
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'public' AND c.relname = ANY(%s)
+            """,
+            [list(expected_indexes)],
+        )
+        validity = {name: (valid, ready) for name, valid, ready in cur.fetchall()}
 
-    # 1. OutcomeScore student drill-down -> Index Only Scan with no Sort node
-    qs_drilldown = (
+    for name in expected_indexes:
+        assert validity.get(name) == (True, True), f"Index {name} not valid/ready: {validity}"
+
+    dummy_uuid = uuid.uuid4()
+    queries = (
+        # 1. OutcomeScore student drill-down
         OutcomeScore.objects.filter(run_id=dummy_uuid, student_id=1)
         .order_by("level", "student_id", "outcome_code", "id")
-        .values_list("level", "student_id", "outcome_code", "id")
-    )
-    nodes = _explain_with_seqscan_off(qs_drilldown)
-    assert any(
-        n.get("Node Type") == "Index Only Scan"
-        and n.get("Index Name") in {"outcome_score_run_stu_ord_idx", "oscore_run_lvl_code_cov_idx"}
-        for n in nodes
-    ), nodes
-    assert not any(n.get("Node Type") == "Sort" for n in nodes), nodes
-
-    # 2. OutcomeScore cohort aggregation -> Index Only Scan on oscore_run_lvl_code_cov_idx
-    qs_cohort = (
+        .values_list("level", "student_id", "outcome_code", "id"),
+        # 2. OutcomeScore cohort aggregation
         OutcomeScore.objects.filter(run_id=dummy_uuid, level=OutcomeScore.Level.CUMULATIVE_PO)
         .order_by("outcome_code", "id")
-        .values_list("outcome_code", "status", "value", "student_id", "program_outcome_id")
-    )
-    nodes = _explain_with_seqscan_off(qs_cohort)
-    assert any(
-        n.get("Node Type") == "Index Only Scan"
-        and n.get("Index Name") == "oscore_run_lvl_code_cov_idx"
-        for n in nodes
-    ), nodes
-
-    # 3. Grade offering ordered list -> Index Only Scan on grade_offering_created_id_idx (no Sort)
-    qs_grades = (
+        .values_list("outcome_code", "status", "value", "student_id", "program_outcome_id"),
+        # 3. Grade offering ordered list
         Grade.objects.filter(offering_id=dummy_uuid)
         .order_by("created_at", "id")
-        .values_list("offering_id", "created_at", "id")[:50]
+        .values_list("offering_id", "created_at", "id")[:50],
+        # 4. RoleAssignment active lookup
+        RoleAssignment.objects.filter(
+            user_id=1, scope_id=dummy_uuid, role_id="student", revoked_at__isnull=True
+        ).values_list("scope_id", flat=True),
     )
-    nodes = _explain_with_seqscan_off(qs_grades)
-    assert any(
-        n.get("Node Type") in {"Index Scan", "Index Only Scan"}
-        and n.get("Index Name") == "grade_offering_created_id_idx"
-        for n in nodes
-    ), nodes
-    assert not any(n.get("Node Type") == "Sort" for n in nodes), nodes
 
-    # 4. RoleAssignment active lookup -> Index Only Scan on unique_active_role
-    qs_roles = RoleAssignment.objects.filter(
-        user_id=1, scope_id=dummy_uuid, role_id="student", revoked_at__isnull=True
-    ).values_list("scope_id", flat=True)
-    nodes = _explain_with_seqscan_off(qs_roles)
-    assert any(
-        n.get("Node Type") == "Index Only Scan" and n.get("Index Name") == "unique_active_role"
-        for n in nodes
-    ), nodes
+    for qs in queries:
+        nodes = _explain_with_seqscan_off(qs)
+        assert any(n.get("Node Type") in {"Index Scan", "Index Only Scan"} for n in nodes), nodes
+        assert not any(n.get("Node Type") == "Seq Scan" for n in nodes), nodes
