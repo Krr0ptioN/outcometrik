@@ -24,3 +24,11 @@ a trend that does not exist. Trends compare only snapshots with the same scope,
 audience and PO-set version.
 
 <!-- Add new decisions above this comment, newest first. -->
+
+### 2026-12-27 — Outcome Map: three views of one graph
+
+**Status**: accepted
+
+3D (three.js) for exploring, React Flow as the flat diagram and no-WebGL fallback, and a table as
+the text equivalent. All three share `graph.ts`, so selection survives switching views. Gold marks
+the traced path only. Program outcomes a course does not reach are hidden until asked for.
