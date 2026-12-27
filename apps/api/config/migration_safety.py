@@ -27,8 +27,20 @@ def migration_warnings(path: Path) -> list[str]:
             name = node.func.attr
             if name in RISKY_CALLS:
                 warnings.append(f"{path}:{node.lineno}: review potentially destructive {name}")
-            if name == "RunSQL" and node.args and isinstance(node.args[0], ast.Constant):
-                sql = str(node.args[0].value).upper()
+            if name == "RunSQL":
+                sql_values = [
+                    argument.value
+                    for argument in node.args
+                    if isinstance(argument, ast.Constant) and isinstance(argument.value, str)
+                ]
+                sql_values.extend(
+                    keyword.value.value
+                    for keyword in node.keywords
+                    if keyword.arg in {"sql", "reverse_sql"}
+                    and isinstance(keyword.value, ast.Constant)
+                    and isinstance(keyword.value.value, str)
+                )
+                sql = " ".join(sql_values).upper()
                 if any(fragment in sql for fragment in RISKY_SQL):
                     warnings.append(f"{path}:{node.lineno}: review potentially unsafe RunSQL")
     return warnings

@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "apps/api"))
-from config.migration_safety import migration_warnings  # noqa: E402
+from config.migration_safety import migration_warnings
 
 
 def main() -> int:
@@ -24,7 +24,11 @@ def main() -> int:
         capture_output=True,
         text=True,
     ).stdout.splitlines()
-    migrations = [Path(path) for path in changed if "/migrations/" in path and path.endswith(".py")]
+    migrations = [
+        Path(path)
+        for path in changed
+        if "migrations" in Path(path).parts and path.endswith(".py")
+    ]
     warnings = [warning for path in migrations for warning in migration_warnings(ROOT / path)]
     if warnings:
         print("Migration safety review required:")
