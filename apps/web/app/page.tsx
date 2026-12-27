@@ -2,43 +2,59 @@
 
 import Link from 'next/link';
 import { defaultDashboard, SessionMenu, useSession } from '@outcometrik/access';
-import { useHealthQuery } from '@outcometrik/system';
-import {
-  Badge,
-  BrandCrest,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  StatusDot,
-} from '@outcometrik/ui';
+import { BrandCrest, Button } from '@outcometrik/ui';
+
+const STORY = [
+  {
+    title: 'Grades in',
+    body: 'Instructors map assessments to learning outcomes and record every grade, including zero, absent, exempt and withdrawn.',
+  },
+  {
+    title: 'Scores out',
+    body: 'Coordinators approve syllabi and publish an immutable snapshot of PO1–PO11 attainment for the program.',
+  },
+  {
+    title: 'Every number traceable',
+    body: 'Any score opens down to its courses, learning outcomes, assessments and raw grades.',
+  },
+] as const;
+
+const ROLES = [
+  {
+    role: 'institution',
+    label: 'Institution administrator',
+    href: '/admin',
+    body: 'Manage people, roles, the academic catalog and the audit trail.',
+  },
+  {
+    role: 'program-coordinator',
+    label: 'Program coordinator',
+    href: '/coordinator',
+    body: 'Approve syllabi, publish results and review cohort attainment.',
+  },
+  {
+    role: 'instructor',
+    label: 'Instructor',
+    href: '/instructor',
+    body: 'Map assessments, enter grades and correct published scores.',
+  },
+  {
+    role: 'student',
+    label: 'Student',
+    href: '/student',
+    body: 'See your published PO profile and trace it to raw grades.',
+  },
+] as const;
 
 export default function Home() {
-  const health = useHealthQuery();
   const session = useSession();
-  const roles = new Set(
+  const data = session.data;
+  const user = data?.user;
+  const assigned = new Set<string>(
     session.data?.roles.map((assignment) => assignment.role),
   );
-  const dashboards = [
-    ...(session.data?.scopes.some((scope) => scope.kind === 'institution')
-      ? [{ label: 'Institution administrator', href: '/admin' }]
-      : []),
-    ...(roles.has('program-coordinator')
-      ? [{ label: 'Program coordinator', href: '/coordinator' }]
-      : []),
-    ...(roles.has('instructor')
-      ? [{ label: 'Instructor', href: '/instructor' }]
-      : []),
-    ...(roles.has('student') ? [{ label: 'Student', href: '/student' }] : []),
-  ];
-
-  const healthVariant = health.isFetching
-    ? 'info'
-    : health.isError
-      ? 'danger'
-      : 'success';
+  if (session.data?.scopes.some((scope) => scope.kind === 'institution'))
+    assigned.add('institution');
 
   return (
     <>
@@ -48,7 +64,7 @@ export default function Home() {
       <main
         id="main"
         tabIndex={-1}
-        className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 pb-20 outline-none sm:px-6"
+        className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 pt-6 pb-20 outline-none sm:px-6"
       >
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
           <BrandCrest linkComponent={Link} />
@@ -57,17 +73,17 @@ export default function Home() {
             className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground"
           >
             <a
-              href="#status"
+              href="#roles"
               className="transition-colors hover:text-foreground"
             >
-              System status
+              Choose your role
             </a>
             <SessionMenu />
           </nav>
         </header>
 
         <section
-          className="max-w-2xl py-8 sm:py-14"
+          className="max-w-2xl pt-6 sm:pt-12"
           aria-labelledby="page-title"
         >
           <p className="text-xs font-semibold tracking-wide text-primary">
@@ -80,95 +96,84 @@ export default function Home() {
             Outcometrik
           </h1>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            A role-aware workspace for your institution, courses, and learning
-            outcomes.
+            From a single grade to a program outcome score, with the evidence
+            one click away.
           </p>
         </section>
 
-        <Card id="status" aria-labelledby="status-title">
-          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-col gap-1">
-              <p className="text-xs font-semibold text-primary">Connection</p>
-              <CardTitle id="status-title" className="text-xl">
-                API availability
-              </CardTitle>
-            </div>
-            <div className="flex flex-wrap items-center gap-4">
-              <div className="flex items-center gap-2">
-                <StatusDot
-                  variant={healthVariant}
-                  label=""
-                  aria-hidden="true"
-                />
-                <p
-                  role="status"
-                  aria-live="polite"
-                  aria-busy={health.isFetching}
-                  className="text-sm font-medium text-foreground"
-                >
-                  {health.message}
+        <section aria-labelledby="story-title">
+          <h2 id="story-title" className="sr-only">
+            How it works
+          </h2>
+          <ol className="grid gap-6 sm:grid-cols-3">
+            {STORY.map((step, index) => (
+              <li key={step.title} className="flex flex-col gap-1.5">
+                <span className="text-xs font-semibold text-primary">
+                  Step {index + 1}
+                </span>
+                <h3 className="text-base font-semibold text-foreground">
+                  {step.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {step.body}
                 </p>
-              </div>
-              <Button
-                onClick={() => void health.refetch()}
-                disabled={health.isFetching}
-              >
-                {health.isFetching ? 'Checking…' : 'Check again'}
-              </Button>
-            </div>
-          </CardHeader>
-        </Card>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-        <Card id="workspace" aria-labelledby="workspace-title">
-          <CardHeader>
-            <p className="text-xs font-semibold text-primary">Your workspace</p>
+        <section id="roles" aria-labelledby="roles-title" className="space-y-4">
+          <div>
             <h2
-              id="workspace-title"
-              className="text-xl leading-snug font-semibold tracking-tight text-card-foreground"
+              id="roles-title"
+              className="text-xl leading-snug font-semibold tracking-tight text-foreground"
             >
-              {session.data?.user
-                ? `Welcome, ${session.data.user.first_name || session.data.user.username}.`
-                : 'Choose a dashboard to get started.'}
+              {user
+                ? `Welcome, ${user.first_name || user.username}.`
+                : 'Choose your role'}
             </h2>
-            <CardDescription>
-              {session.data?.user
-                ? 'Select an assigned role workspace below.'
-                : 'Sign in to access institution, coordinator, instructor, or student tools.'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {session.isPending ? (
-              <p role="status" className="text-sm text-muted-foreground">
-                Loading your roles…
-              </p>
-            ) : dashboards.length > 0 ? (
-              <nav
-                aria-label="Available dashboards"
-                className="flex flex-wrap gap-3"
-              >
-                {dashboards.map((dashboard) => (
-                  <Button asChild key={dashboard.href}>
-                    <Link href={dashboard.href}>{dashboard.label}</Link>
-                  </Button>
-                ))}
-              </nav>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {session.data?.user
-                  ? 'No dashboard is assigned to this account yet. Contact your institution administrator.'
-                  : 'Sign in to see the dashboards assigned to your account.'}
-              </p>
-            )}
-            {session.data?.user && (
-              <div className="flex items-center gap-2 pt-1 text-sm text-muted-foreground">
-                <span>Default view:</span>
-                <Badge variant="secondary">
-                  {defaultDashboard(session.data)}
-                </Badge>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {session.isPending
+                ? 'Loading your roles…'
+                : data
+                  ? `Your default view is ${defaultDashboard(data)}.`
+                  : 'Sign in to open the workspace assigned to your account.'}
+            </p>
+          </div>
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {ROLES.map((entry) => {
+              const available = !!user && assigned.has(entry.role);
+              return (
+                <li
+                  key={entry.role}
+                  className="flex flex-col items-start justify-between gap-4 rounded-lg border border-border bg-card p-5"
+                >
+                  <div className="space-y-1">
+                    <h3 className="text-base font-semibold text-card-foreground">
+                      {entry.label}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      {entry.body}
+                    </p>
+                  </div>
+                  {available ? (
+                    <Button asChild>
+                      <Link href={entry.href}>Open {entry.label}</Link>
+                    </Button>
+                  ) : user ? (
+                    <p className="text-sm text-muted-foreground">
+                      Not assigned to your account.
+                    </p>
+                  ) : (
+                    <Button asChild variant="outline">
+                      <Link href="/login">Sign in</Link>
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       </main>
     </>
   );
