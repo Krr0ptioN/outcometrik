@@ -7,6 +7,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  RecordStateBadge,
 } from '@outcometrik/ui';
 import type { CoordinatorDashboardData } from './api';
 import { scopedHref } from './helpers';
@@ -17,7 +18,7 @@ export function ReadinessMatrix({ data }: { data: CoordinatorDashboardData }) {
   return (
     <section aria-labelledby="matrix-h" className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="matrix-h" className="text-base font-semibold">
+        <h2 id="matrix-h" className="text-section-title">
           Offering readiness
         </h2>
         <Link
@@ -62,7 +63,14 @@ export function ReadinessMatrix({ data }: { data: CoordinatorDashboardData }) {
                   <ReleaseProgress grades={o.grades} label={o.label} />
                 </TableCell>
                 <TableCell className="tabular-nums">
-                  {o.grades.absent > 0 ? `⚠ ${o.grades.absent}` : '0'}
+                  {o.grades.absent > 0 ? (
+                    <RecordStateBadge
+                      state="absent"
+                      label={`${o.grades.absent} absent`}
+                    />
+                  ) : (
+                    '0'
+                  )}
                 </TableCell>
                 <TableCell>
                   <Link

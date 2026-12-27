@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { ArrowDownIcon } from 'lucide-react';
 import { NotAssessedText, StaleTag } from '../status-tags';
 import type { AttainmentOutcome, CoordinatorDashboardData } from './api';
 import { formatCoverage } from './helpers';
@@ -56,7 +57,8 @@ function OutcomeRow({
         )}
         {outcome.below_target && (
           <span className="ml-2 text-xs font-medium text-destructive">
-            ▼ Below target
+            <ArrowDownIcon className="mr-1 inline size-3" aria-hidden="true" />
+            Below target
           </span>
         )}
         {!outcome.mapped && (
@@ -79,7 +81,7 @@ export function AttainmentChart({ data }: { data: CoordinatorDashboardData }) {
   return (
     <section aria-labelledby="attainment-h" className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 id="attainment-h" className="text-base font-semibold">
+        <h2 id="attainment-h" className="text-section-title">
           Program outcome attainment
         </h2>
         {publication?.stale && <StaleTag label="Stale publication" />}

@@ -13,6 +13,8 @@ import {
   Input,
   NativeSelect,
   NativeSelectOption,
+  RecordStateBadge,
+  type RecordState,
 } from '@outcometrik/ui';
 import type {
   ApprovedAssessment,
@@ -44,32 +46,27 @@ function resolveStatusPill(
   enrollmentStatus: string,
   dirty: boolean,
   isInvalid: boolean,
-): {
-  label: string;
-  variant: 'secondary' | 'outline' | 'destructive' | 'warning';
-  className?: string;
-} | null {
+):
+  | { state: RecordState; label?: string }
+  | {
+      state?: never;
+      label: string;
+      variant: 'secondary' | 'destructive' | 'warning';
+    }
+  | null {
   if (isInvalid) return { label: 'Invalid', variant: 'destructive' };
   if (dirty) return { label: 'Unsaved', variant: 'warning' };
   if (grade?.state === 'scored' && Number(grade.points_earned) === 0) {
-    return {
-      label: '0.0',
-      variant: 'outline',
-      className: 'border-foreground/60 font-mono tabular-nums',
-    };
+    return { state: 'zero' };
   }
   if (grade?.state === 'missing') {
-    return { label: 'ABSENT', variant: 'destructive' };
+    return { state: 'absent' };
   }
   if (grade?.state === 'exempt') {
-    return {
-      label: 'EXEMPT',
-      variant: 'outline',
-      className: 'border-dashed',
-    };
+    return { state: 'exempt' };
   }
   if (grade?.state === 'withdrawn' || enrollmentStatus === 'withdrawn') {
-    return { label: 'WITHDRAWN', variant: 'secondary' };
+    return { state: 'withdrawn' };
   }
   if (grade?.state === 'incomplete') {
     return { label: 'INCOMPLETE', variant: 'secondary' };
@@ -300,11 +297,15 @@ export const GradeMatrixCell = memo(function GradeMatrixCell({
             </>
           )}
 
-          {statusPill && (
-            <Badge
-              variant={statusPill.variant}
-              className={`shrink-0 ${statusPill.className ?? ''}`}
-            >
+          {statusPill?.state && (
+            <RecordStateBadge
+              state={statusPill.state}
+              label={statusPill.label}
+              className="shrink-0"
+            />
+          )}
+          {statusPill && !statusPill.state && (
+            <Badge variant={statusPill.variant} className="shrink-0">
               {statusPill.label}
             </Badge>
           )}

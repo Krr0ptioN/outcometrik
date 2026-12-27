@@ -229,9 +229,9 @@ it('renders multi-assessment student×assessment matrix with distinct badges for
   expect(markup).toContain('Course Project');
   expect(markup).toContain('>0.0<');
   expect(markup).toContain('0.00 / 100.00');
-  expect(markup).toContain('ABSENT');
-  expect(markup).toContain('EXEMPT');
-  expect(markup).toContain('WITHDRAWN');
+  expect(markup).toContain('Absent');
+  expect(markup).toContain('Exempt');
+  expect(markup).toContain('Withdrawn');
   expect(markup).toContain('Unreleased (draft)');
   expect(markup).toContain('Released');
   expect(markup).toContain('Correction reason for Alan Turing');
@@ -438,7 +438,9 @@ it('renders CSV import dry-run row/column errors and enforces atomic apply enabl
       initialPreviewedCsvText: csvSample,
     }),
   );
-  expect(errorMarkup).toContain('CSV Grade Import (Dry-Run &amp; Atomic Apply)');
+  expect(errorMarkup).toContain(
+    'CSV Grade Import (Dry-Run &amp; Atomic Apply)',
+  );
   expect(errorMarkup).toContain(
     'Row 1 · Column points_earned: Points earned must be between 0 and 100.00.',
   );

@@ -11,6 +11,8 @@ import {
   DataTableHead,
   DataTableHeader,
   DataTableRow,
+  TableSkeleton,
+  ErrorState,
 } from '@outcometrik/ui';
 import { getStudentWorkspace } from '../workspace/api';
 import { getReleasedStudentGrades } from './api';
@@ -34,10 +36,18 @@ export function StudentGradeSummary() {
 
   if (!allowed) return null;
   if (grades.isPending || workspace.isPending)
-    return <p role="status">Loading your released grades…</p>;
-  if (grades.isError) return <p role="alert">{errorMessage(grades.error)}</p>;
-  if (workspace.isError)
-    return <p role="alert">{errorMessage(workspace.error)}</p>;
+    return <TableSkeleton label="Loading your released grades…" />;
+  if (grades.isError || workspace.isError)
+    return (
+      <ErrorState
+        title="Unable to load released grades"
+        message={errorMessage(grades.error ?? workspace.error)}
+        onRetry={() => {
+          void grades.refetch();
+          void workspace.refetch();
+        }}
+      />
+    );
 
   const courses = new Map(
     workspace.data.courses.map((course) => [course.offering_id, course]),
@@ -45,7 +55,7 @@ export function StudentGradeSummary() {
 
   return (
     <section aria-labelledby="released-grades-title">
-      <h2 id="released-grades-title" className="mb-3 text-xl font-semibold">
+      <h2 id="released-grades-title" className="mb-3 text-section-title">
         Released grades
       </h2>
       {grades.data.length > 0 ? (

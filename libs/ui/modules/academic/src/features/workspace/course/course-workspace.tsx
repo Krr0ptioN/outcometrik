@@ -12,6 +12,8 @@ import {
   NativeSelect,
   NativeSelectOption,
   Skeleton,
+  TableSkeleton,
+  ErrorState,
 } from '@outcometrik/ui';
 import { AcademicQuery } from '../../academic-query';
 import {
@@ -26,9 +28,16 @@ import {
   instructorHomeQueryKey,
 } from '../instructor-home-api';
 import { resolveTab, TABS } from './course-data';
+import { CourseScores } from './scores';
 import { OverviewTab } from './overview-tab';
 import { ProvisionalOutcomesTab } from './provisional-tab';
 import { StudentsTab } from './students-tab';
+
+const SyllabusMappingStudio = dynamic(() =>
+  import('../../syllabus/syllabus-mapping-studio').then(
+    (m) => m.SyllabusMappingStudio,
+  ),
+);
 
 const SyllabusWorkspace = dynamic(
   () =>
@@ -121,7 +130,9 @@ export function InstructorCourseWorkspace({
           if (!currentOffering) {
             return (
               <div role="alert" className="space-y-2">
-                <h1 className="text-xl font-semibold">Course not found</h1>
+                <h1 className="text-page-title text-foreground">
+                  Course not found
+                </h1>
                 <p className="text-sm text-muted-foreground">
                   This offering does not exist or is not assigned to you.
                 </p>
@@ -141,6 +152,15 @@ export function InstructorCourseWorkspace({
           const poVersion = [...(syllabi.data ?? [])]
             .sort((a, b) => b.version - a.version)
             .find((s) => s.po_set_version)?.po_set_version;
+          const programId = row?.programs.find(
+            (p) => p.title === currentOffering.program,
+          )?.id;
+          const versions = [...(syllabi.data ?? [])].sort(
+            (a, b) => b.version - a.version,
+          );
+          const approved = versions.find((s) => s.status === 'approved');
+          const mappingVersion =
+            versions.find((s) => s.status === 'draft') ?? approved;
           const canDraft = !(row && home.data?.read_only);
           const gradeData = board.data
             ? {
@@ -157,7 +177,7 @@ export function InstructorCourseWorkspace({
                   My courses
                 </Link>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h1 className="text-2xl font-semibold tracking-tight">
+                  <h1 className="text-page-title text-foreground">
                     {currentOffering.label}
                   </h1>
                   <NativeSelect
@@ -204,31 +224,19 @@ export function InstructorCourseWorkspace({
                   </Link>
                 ))}
               </nav>
-              {(tab === 'overview' || tab === 'students') && board.isPending && (
-                <p role="status" className="text-sm text-muted-foreground">
-                  Loading grades…
-                </p>
-              )}
+              {(tab === 'overview' || tab === 'students') &&
+                board.isPending && (
+                  <TableSkeleton label="Loading grades…" columns={5} />
+                )}
               {(tab === 'overview' || tab === 'students') && board.isError && (
-                <Alert variant="destructive" role="alert">
-                  <AlertTitle>Grades could not be loaded</AlertTitle>
-                  <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-                    <span>
-                      Unable to load assessments and grades for this offering.
-                    </span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void board.refetch()}
-                    >
-                      Try again
-                    </Button>
-                  </AlertDescription>
-                </Alert>
+                <ErrorState
+                  title="Grades could not be loaded"
+                  message="Unable to load assessments and grades for this offering."
+                  onRetry={() => void board.refetch()}
+                />
               )}
               {tab === 'overview' && gradeData && (
-                <OverviewTab {...gradeData} />
+                <OverviewTab {...gradeData} syllabus={approved} />
               )}
               {tab === 'students' && gradeData && (
                 <StudentsTab {...gradeData} />
@@ -236,6 +244,7 @@ export function InstructorCourseWorkspace({
               {tab === 'syllabus' && (
                 <SyllabusWorkspace
                   offering={offeringId}
+                  programId={programId}
                   canDraft={canDraft}
                   canApprove={false}
                 />
@@ -243,15 +252,21 @@ export function InstructorCourseWorkspace({
               {tab === 'gradebook' && (
                 <InstructorGradebook embedded defaultOfferingId={offeringId} />
               )}
-              {tab === 'mapping' && (
-                <SyllabusMappingWorkspace
-                  offering={offeringId}
-                  canDraft={canDraft}
-                />
-              )}
-              {tab === 'outcomes' && (
-                <ProvisionalOutcomesTab offering={currentOffering} />
-              )}
+              {tab === 'mapping' &&
+                (mappingVersion ? (
+                  <SyllabusMappingStudio
+                    key={mappingVersion.id}
+                    version={mappingVersion}
+                    canDraft={canDraft && mappingVersion.status === 'draft'}
+                    programId={programId}
+                    onSaved={() => syllabi.refetch()}
+                  />
+                ) : (
+                  <p className="text-sm">
+                    Create a syllabus draft to start mapping.
+                  </p>
+                ))}
+              {tab === 'outcomes' && <CourseScores offeringId={offeringId} />}
             </div>
           );
         }}

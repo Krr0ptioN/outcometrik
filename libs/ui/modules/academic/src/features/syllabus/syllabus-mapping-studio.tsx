@@ -2,7 +2,13 @@
 
 import { useState } from 'react';
 import { errorMessage } from '@outcometrik/access';
-import { Alert, AlertDescription, Badge, Button } from '@outcometrik/ui';
+import {
+  Alert,
+  AlertDescription,
+  Badge,
+  Button,
+  ErrorState,
+} from '@outcometrik/ui';
 import type { Syllabus } from './api';
 import { MappingDataTables } from './mapping-data-tables';
 import {
@@ -170,7 +176,11 @@ export function SyllabusMappingStudio({
         <p role="status">Validating mapping matrices…</p>
       )}
       {studio.validationQuery.isError && (
-        <p role="alert">{errorMessage(studio.validationQuery.error)}</p>
+        <ErrorState
+          title="Unable to validate the matrices"
+          message={errorMessage(studio.validationQuery.error)}
+          onRetry={() => void studio.validationQuery.refetch()}
+        />
       )}
       {studio.aLoMutation.isError &&
         !isVersionConflictError(studio.aLoMutation.error) && (
