@@ -11,5 +11,4 @@ urlpatterns = [
     path("api/access/", include("access.urls")),
     path("api/v1/", include("academic.urls")),
     path("api/v1/", include("reports.urls")),
-    path("api/v1/jobs/", include("jobs.urls")),
 ]

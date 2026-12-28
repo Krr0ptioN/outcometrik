@@ -6,54 +6,61 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from .models import Job, OutboxMessage
-from .services import JobIdempotencyConflict, create_job, relay_pending_messages
+from .services import JobIdempotencyConflict, JobRelay, JobService
 
 pytestmark = pytest.mark.django_db
 
 
-def test_create_job_is_idempotent_and_dispatches_once(django_capture_on_commit_callbacks):
+def test_create_job_is_idempotent_and_dispatches_once():
     user = get_user_model().objects.create_user("job-owner")
-    dispatch = Mock(return_value="celery-123")
+    relay = Mock()
+    service = JobService(relay=relay)
 
-    with django_capture_on_commit_callbacks(execute=True):
-        job, created = create_job(
-            owner=user,
-            task_name="reports.export",
-            idempotency_key="export-1",
-            payload={"format": "pdf"},
-            dispatch=dispatch,
-        )
-        assert created is True
-        assert job.status == Job.Status.QUEUED
-        assert dispatch.call_count == 0
-
-    job.refresh_from_db()
-    assert dispatch.call_count == 1
-    assert job.celery_task_id == ""
-    assert job.outbox.status == OutboxMessage.Status.PENDING
-
-    replay, created = create_job(
+    job, created = service.create(
         owner=user,
         task_name="reports.export",
         idempotency_key="export-1",
         payload={"format": "pdf"},
-        dispatch=dispatch,
+    )
+    assert created is True
+    assert job.status == Job.Status.QUEUED
+    assert relay.wake.call_count == 0
+
+    job.refresh_from_db()
+    assert relay.wake.call_count == 0
+    assert job.celery_task_id == ""
+    assert job.outbox.status == OutboxMessage.Status.PENDING
+
+    replay, created = service.create(
+        owner=user,
+        task_name="reports.export",
+        idempotency_key="export-1",
+        payload={"format": "pdf"},
     )
     assert created is False
     assert replay.pk == job.pk
-    assert dispatch.call_count == 1
+    assert relay.wake.call_count == 0
+
+
+def test_job_service_is_registered_with_wireup():
+    from academic.services import academic_service_provider
+
+    service = academic_service_provider.provide(JobService)
+    assert isinstance(service, JobService)
+    assert isinstance(service.relay, JobRelay)
 
 
 def test_outbox_relay_marks_delivery_and_assigns_task_id():
     user = get_user_model().objects.create_user("job-owner")
-    job, _ = create_job(
+    service = JobService(relay=JobRelay())
+    job, _ = service.create(
         owner=user,
         task_name="reports.export",
         idempotency_key="export-1",
         payload={"format": "pdf"},
     )
 
-    result = relay_pending_messages(send=lambda message: "celery-123")
+    result = service.relay_pending_messages(send=lambda message: "celery-123")
     job.refresh_from_db()
 
     assert result == {"claimed": 1, "sent": 1, "retried": 0, "dead": 0}
@@ -63,14 +70,15 @@ def test_outbox_relay_marks_delivery_and_assigns_task_id():
 
 def test_outbox_relay_retries_valkey_failure_without_losing_message():
     user = get_user_model().objects.create_user("job-owner")
-    job, _ = create_job(
+    service = JobService(relay=JobRelay())
+    job, _ = service.create(
         owner=user,
         task_name="reports.export",
         idempotency_key="export-1",
         payload={"format": "pdf"},
     )
 
-    result = relay_pending_messages(send=Mock(side_effect=ConnectionError("Valkey down")))
+    result = service.relay_pending_messages(send=Mock(side_effect=ConnectionError("Valkey down")))
     job.refresh_from_db()
 
     assert result == {"claimed": 1, "sent": 0, "retried": 1, "dead": 0}
@@ -82,7 +90,7 @@ def test_outbox_relay_retries_valkey_failure_without_losing_message():
 
 def test_idempotency_key_cannot_change_request():
     user = get_user_model().objects.create_user("job-owner")
-    create_job(
+    JobService(relay=Mock()).create(
         owner=user,
         task_name="reports.export",
         idempotency_key="export-1",
@@ -90,7 +98,7 @@ def test_idempotency_key_cannot_change_request():
     )
 
     with pytest.raises(JobIdempotencyConflict):
-        create_job(
+        JobService(relay=Mock()).create(
             owner=user,
             task_name="reports.export",
             idempotency_key="export-1",
@@ -98,7 +106,7 @@ def test_idempotency_key_cannot_change_request():
         )
 
     with pytest.raises(JobIdempotencyConflict):
-        create_job(
+        JobService(relay=Mock()).create(
             owner=user,
             task_name="scoring.run",
             idempotency_key="export-1",

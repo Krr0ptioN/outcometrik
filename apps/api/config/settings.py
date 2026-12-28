@@ -152,6 +152,7 @@ WIREUP = WireupSettings(
         "gradebook.services.roster_import",
         "academic.services.workspaces",
         "curriculum.services.policy_decisions",
+        "jobs.services",
     ],
     auto_inject_views=False,
 )
