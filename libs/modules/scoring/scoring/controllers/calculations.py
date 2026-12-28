@@ -108,8 +108,14 @@ class CalculationRunController(
                 idempotency_key=key,
                 payload=payload,
             )
-        except JobIdempotencyConflict as exc:
-            return Response({"code": "idempotency_conflict", "detail": str(exc)}, status=409)
+        except JobIdempotencyConflict as _exc:
+            return Response(
+                {
+                    "code": "idempotency_conflict",
+                    "detail": "A job with this idempotency key already exists.",
+                },
+                status=409,
+            )
         response = Response(
             {
                 "job_id": str(job.pk),
