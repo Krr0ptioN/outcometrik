@@ -18,4 +18,10 @@ if git diff --name-only "$BASE" "$HEAD" | rg -q '^(\.github/|nx\.json$|package\.
 fi
 
 echo "Running coverage for affected frontend projects between $BASE and $HEAD."
-pnpm nx affected -t test --projects="$PROJECTS" --base="$BASE" --head="$HEAD" --parallel=3 --skip-nx-cache -- --coverage
+AFFECTED_PROJECTS="$(pnpm nx show projects --affected --projects="$PROJECTS" --base="$BASE" --head="$HEAD")"
+if [[ -z "$AFFECTED_PROJECTS" ]]; then
+  echo "No frontend projects are affected; skipping frontend coverage."
+  exit 0
+fi
+
+pnpm nx run-many -t test --projects="$AFFECTED_PROJECTS" --parallel=3 --skip-nx-cache -- --coverage
