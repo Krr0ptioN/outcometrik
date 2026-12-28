@@ -69,7 +69,7 @@ function resolveStatusPill(
     return { state: 'withdrawn' };
   }
   if (grade?.state === 'incomplete') {
-    return { label: 'INCOMPLETE', variant: 'secondary' };
+    return { label: 'Incomplete', variant: 'secondary' };
   }
   return null;
 }

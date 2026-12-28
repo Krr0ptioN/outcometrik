@@ -227,7 +227,7 @@ it('renders multi-assessment student×assessment matrix with distinct badges for
   expect(markup).toContain('Roster × assessment gradebook matrix');
   expect(markup).toContain('Midterm Exam');
   expect(markup).toContain('Course Project');
-  expect(markup).toContain('>0.0<');
+  expect(markup).toContain('Recorded zero');
   expect(markup).toContain('0.00 / 100.00');
   expect(markup).toContain('Absent');
   expect(markup).toContain('Exempt');

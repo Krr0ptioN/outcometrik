@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -28,15 +29,21 @@ import {
   instructorHomeQueryKey,
 } from '../instructor-home-api';
 import { resolveTab, TABS } from './course-data';
-import { CourseScores } from './scores';
 import { OverviewTab } from './overview-tab';
 import { ProvisionalOutcomesTab } from './provisional-tab';
 import { StudentsTab } from './students-tab';
 
-const SyllabusMappingStudio = dynamic(() =>
-  import('../../syllabus/syllabus-mapping-studio').then(
-    (m) => m.SyllabusMappingStudio,
-  ),
+const SyllabusMappingWorkspace = dynamic(
+  () =>
+    import('../../syllabus/mapping-workspace').then(
+      (mod) => mod.SyllabusMappingWorkspace,
+    ),
+  { loading: () => <Skeleton className="h-64 w-full" /> },
+);
+
+const OutcomeMap = dynamic(
+  () => import('../../outcome-map/outcome-map').then((mod) => mod.OutcomeMap),
+  { ssr: false, loading: () => <Skeleton className="h-64 w-full" /> },
 );
 
 const SyllabusWorkspace = dynamic(
@@ -47,29 +54,24 @@ const SyllabusWorkspace = dynamic(
   { loading: () => <Skeleton className="h-64 w-full" /> },
 );
 
-const SyllabusMappingWorkspace = dynamic(
-  () =>
-    import('../../syllabus/mapping-workspace').then(
-      (mod) => mod.SyllabusMappingWorkspace,
-    ),
-  { loading: () => <Skeleton className="h-64 w-full" /> },
-);
-
-const InstructorGradebook = dynamic(
-  () =>
-    import('../../gradebook/instructor-gradebook').then(
-      (mod) => mod.InstructorGradebook,
-    ),
-  { loading: () => <Skeleton className="h-64 w-full" /> },
-);
-
 export function InstructorCourseWorkspace({
   offeringId,
 }: {
   offeringId: string;
 }) {
   const router = useRouter();
-  const tab = resolveTab(useSearchParams().get('tab'));
+  const searchParams = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const legacyGradebookTab = requestedTab === 'gradebook';
+  const tab = resolveTab(requestedTab);
+
+  useEffect(() => {
+    if (legacyGradebookTab) {
+      router.replace(
+        `/instructor/gradebook?offering=${encodeURIComponent(offeringId)}`,
+      );
+    }
+  }, [offeringId, router, legacyGradebookTab]);
 
   const workspace = useQuery({
     queryKey: ['academic', 'instructor'],
@@ -159,8 +161,6 @@ export function InstructorCourseWorkspace({
             (a, b) => b.version - a.version,
           );
           const approved = versions.find((s) => s.status === 'approved');
-          const mappingVersion =
-            versions.find((s) => s.status === 'draft') ?? approved;
           const canDraft = !(row && home.data?.read_only);
           const gradeData = board.data
             ? {
@@ -249,24 +249,30 @@ export function InstructorCourseWorkspace({
                   canApprove={false}
                 />
               )}
-              {tab === 'gradebook' && (
-                <InstructorGradebook embedded defaultOfferingId={offeringId} />
+              {tab === 'mapping' && (
+                <SyllabusMappingWorkspace
+                  offering={offeringId}
+                  programId={programId}
+                  canDraft={canDraft}
+                />
               )}
-              {tab === 'mapping' &&
-                (mappingVersion ? (
-                  <SyllabusMappingStudio
-                    key={mappingVersion.id}
-                    version={mappingVersion}
-                    canDraft={canDraft && mappingVersion.status === 'draft'}
-                    programId={programId}
-                    onSaved={() => syllabi.refetch()}
-                  />
-                ) : (
-                  <p className="text-sm">
-                    Create a syllabus draft to start mapping.
-                  </p>
-                ))}
-              {tab === 'outcomes' && <CourseScores offeringId={offeringId} />}
+              {tab === 'map' && (
+                <OutcomeMap
+                  key={offeringId}
+                  offeringId={offeringId}
+                  programId={programId}
+                  courses={offerings
+                    .filter(
+                      (o) =>
+                        o.program === currentOffering.program &&
+                        o.term === currentOffering.term,
+                    )
+                    .map((o) => ({ offeringId: o.id, label: o.label }))}
+                />
+              )}
+              {tab === 'outcomes' && (
+                <ProvisionalOutcomesTab offering={currentOffering} />
+              )}
             </div>
           );
         }}
