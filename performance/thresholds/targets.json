@@ -72,7 +72,7 @@
     "max_queries": 20
   },
   "export_student_csv": {
-    "p95_ms": 16,
+    "p95_ms": 13,
     "max_queries": 20
   },
   "export_student_pdf": {
