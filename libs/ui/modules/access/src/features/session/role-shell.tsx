@@ -70,7 +70,11 @@ export function buildDefaultRoleNav(
   // client URL while restoring a deep link. Keep route matching independent of
   // query strings and trailing slashes so the sidebar does not lose context.
   const [rawPathname, rawSearch = ''] = currentPath.split(/[?#]/, 2);
-  const pathname = rawPathname.replace(/\/+$/, '') || '/';
+  let pathname = rawPathname;
+  while (pathname.length > 1 && pathname.endsWith('/')) {
+    pathname = pathname.slice(0, -1);
+  }
+  if (!pathname) pathname = '/';
 
   if (role === 'admin') return [];
 
