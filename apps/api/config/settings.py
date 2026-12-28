@@ -315,6 +315,12 @@ CELERY_TASK_TIME_LIMIT = 2100
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_WORKER_SEND_TASK_EVENTS = True
 CELERY_WORKER_ENABLE_REMOTE_CONTROL = True
+CELERY_BEAT_SCHEDULE = {
+    "jobs.relay-outbox": {
+        "task": "jobs.relay_outbox",
+        "schedule": 5.0,
+    },
+}
 
 DJANGO_CACHE_URL = os.getenv("DJANGO_CACHE_URL", "").strip()
 _CACHE_KEY_PREFIX = os.getenv("DJANGO_CACHE_KEY_PREFIX", "outcometrik")

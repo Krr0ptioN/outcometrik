@@ -133,3 +133,33 @@ class Job(models.Model):
         if target not in allowed[self.status]:
             raise ValueError(f"Cannot transition job from {self.status} to {target}")
         self.status = target
+
+
+class OutboxMessage(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        PROCESSING = "processing", "Processing"
+        SENT = "sent", "Sent"
+        DEAD = "dead", "Dead"
+
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    job = models.OneToOneField(Job, on_delete=models.CASCADE, related_name="outbox")
+    task_name = models.CharField(max_length=200)
+    payload = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    attempt_count = models.PositiveIntegerField(default=0)
+    max_attempts = models.PositiveIntegerField(default=10)
+    available_at = models.DateTimeField(default=timezone.now)
+    locked_at = models.DateTimeField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=1000, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(
+                fields=("status", "available_at", "created_at"), name="outbox_pending_idx"
+            ),
+            models.Index(fields=("status", "locked_at"), name="outbox_locked_idx"),
+        ]

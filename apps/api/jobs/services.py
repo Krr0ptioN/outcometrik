@@ -4,15 +4,18 @@ import hashlib
 import json
 import logging
 from collections.abc import Callable
+from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, models, transaction
+from django.utils import timezone
 
-from .models import Job
+from .models import Job, OutboxMessage
 
-Dispatch = Callable[[UUID], str]
+RelayWakeup = Callable[[UUID], Any]
 logger = logging.getLogger(__name__)
+OUTBOX_CLAIM_TIMEOUT = timedelta(minutes=5)
 
 
 class JobIdempotencyConflict(ValueError):
@@ -35,13 +38,9 @@ def create_job(
     task_name: str,
     idempotency_key: str,
     payload: dict[str, Any] | None = None,
-    dispatch: Dispatch | None = None,
+    dispatch: RelayWakeup | None = None,
 ) -> tuple[Job, bool]:
-    """Create one durable job and dispatch it only after its transaction commits.
-
-    Repeating the same request returns the original record without dispatching it again.
-    A reused key with a different request is rejected deterministically.
-    """
+    """Create a durable job and outbox message in one transaction."""
     clean_task_name = task_name.strip()
     clean_key = idempotency_key.strip()
     if not clean_task_name or not clean_key:
@@ -61,6 +60,9 @@ def create_job(
                     request_fingerprint=fingerprint,
                     payload=request_payload,
                 )
+                OutboxMessage.objects.create(
+                    job=job, task_name=clean_task_name, payload=request_payload
+                )
         except IntegrityError:
             job = Job.objects.get(owner=owner, idempotency_key=clean_key)
             created = False
@@ -72,21 +74,119 @@ def create_job(
             created = True
 
         if created and dispatch is not None:
-            transaction.on_commit(lambda: _dispatch(job.pk, dispatch))
+            transaction.on_commit(lambda: _wake_relay(job.pk, dispatch))
     return job, created
 
 
-def _dispatch(job_id: UUID, dispatch: Dispatch) -> None:
+def _wake_relay(job_id: UUID, dispatch: RelayWakeup) -> None:
     try:
-        task_id = dispatch(job_id)
+        dispatch(job_id)
     except Exception:
-        logger.exception("Unable to dispatch durable job %s", job_id)
-        Job.objects.filter(pk=job_id, status=Job.Status.QUEUED).update(
-            error_code="dispatch_pending",
-            error_message="The job is awaiting queue delivery.",
+        logger.exception("Unable to wake outbox relay for job %s", job_id)
+
+
+def relay_pending_messages(
+    *, limit: int = 100, send: Callable[[OutboxMessage], str] | None = None
+) -> dict[str, int]:
+    """Relay committed outbox rows with retries and stale-claim recovery."""
+    sender = send or _send_to_celery
+    now = timezone.now()
+    claimed = _claim_outbox_messages(limit=limit, now=now)
+    sent = retried = dead = 0
+    for message in claimed:
+        try:
+            task_id = sender(message)
+        except Exception as exc:
+            logger.exception("Unable to relay outbox message %s", message.pk)
+            if message.attempt_count >= message.max_attempts:
+                _mark_outbox_dead(message, str(exc))
+                dead += 1
+            else:
+                _reschedule_outbox(message, str(exc), now=now)
+                retried += 1
+        else:
+            _mark_outbox_sent(message, task_id)
+            sent += 1
+    return {"claimed": len(claimed), "sent": sent, "retried": retried, "dead": dead}
+
+
+def _claim_outbox_messages(*, limit: int, now) -> list[OutboxMessage]:
+    stale_before = now - OUTBOX_CLAIM_TIMEOUT
+    with transaction.atomic():
+        messages = list(
+            OutboxMessage.objects.select_for_update(skip_locked=True)
+            .filter(
+                models.Q(status=OutboxMessage.Status.PENDING, available_at__lte=now)
+                | (
+                    models.Q(status=OutboxMessage.Status.PROCESSING)
+                    & models.Q(locked_at__lt=stale_before)
+                )
+            )
+            .order_by("created_at")[:limit]
         )
-        return
-    Job.objects.filter(pk=job_id, status=Job.Status.QUEUED).update(celery_task_id=task_id[:255])
+        for message in messages:
+            message.status = OutboxMessage.Status.PROCESSING
+            message.attempt_count += 1
+            message.locked_at = now
+            message.save(update_fields=("status", "attempt_count", "locked_at", "updated_at"))
+    return messages
+
+
+def _send_to_celery(message: OutboxMessage) -> str:
+    from config.celery import app
+
+    result = app.send_task(
+        message.task_name,
+        kwargs={"job_id": str(message.job_id), "payload": message.payload},
+        task_id=str(message.job_id),
+    )
+    return result.id
+
+
+def _mark_outbox_sent(message: OutboxMessage, task_id: str) -> None:
+    now = timezone.now()
+    with transaction.atomic():
+        updated = OutboxMessage.objects.filter(
+            pk=message.pk, status=OutboxMessage.Status.PROCESSING
+        ).update(
+            status=OutboxMessage.Status.SENT,
+            sent_at=now,
+            locked_at=None,
+            last_error="",
+            updated_at=now,
+        )
+        if updated:
+            Job.objects.filter(pk=message.job_id, status=Job.Status.QUEUED).update(
+                celery_task_id=task_id[:255], updated_at=now
+            )
+
+
+def _reschedule_outbox(message: OutboxMessage, error: str, *, now) -> None:
+    delay = min(300, 2 ** min(message.attempt_count, 8))
+    OutboxMessage.objects.filter(pk=message.pk, status=OutboxMessage.Status.PROCESSING).update(
+        status=OutboxMessage.Status.PENDING,
+        available_at=now + timedelta(seconds=delay),
+        locked_at=None,
+        last_error=error[:1000],
+        updated_at=now,
+    )
+
+
+def _mark_outbox_dead(message: OutboxMessage, error: str) -> None:
+    now = timezone.now()
+    OutboxMessage.objects.filter(pk=message.pk, status=OutboxMessage.Status.PROCESSING).update(
+        status=OutboxMessage.Status.DEAD,
+        locked_at=None,
+        last_error=error[:1000],
+        updated_at=now,
+    )
+    Job.objects.filter(pk=message.job_id, status=Job.Status.QUEUED).update(
+        status=Job.Status.FAILED,
+        error_code="delivery_failed",
+        error_message="The job could not be delivered to the worker queue.",
+        completed_at=now,
+        updated_at=now,
+    )
 
 
 def job_for_owner(job_id: UUID, owner: Any) -> Job | None:
