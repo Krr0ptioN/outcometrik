@@ -173,11 +173,7 @@ def compare_runs(
         base_p95_reliable = _p95_is_reliable(base_row)
         current_p95_reliable = _p95_is_reliable(row)
         latency_regression_eligible = base_p95_reliable and current_p95_reliable
-        if (
-            base_p95
-            and curr_p95 is not None
-            and base_p95 > 0
-        ):
+        if base_p95 and curr_p95 is not None and base_p95 > 0:
             delta_ms = curr_p95 - base_p95
             delta_pct = round((delta_ms / base_p95) * 100.0, 1)
             if (
