@@ -1,29 +1,64 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('shows the product story and role entry points', async ({ page }) => {
+const session = (user: object | null, roles: object[] = []) => ({
+  user,
+  scopes: [],
+  roles,
+});
+const mockSession = (page: Page, json: object) =>
+  page.route('**/api/auth/session/', (route) => route.fulfill({ json }));
+
+test('signed out: shows the story and an entry point per role', async ({
+  page,
+}) => {
+  await mockSession(page, session(null));
   await page.goto('/');
   await expect(
-    page.getByRole('heading', { name: 'Outcometrik' }),
+    page.getByRole('heading', { name: 'Outcometrik', level: 1 }),
   ).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Every number traceable' }),
+    page.getByRole('heading', {
+      name: 'How one grade becomes an outcome score',
+    }),
   ).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: 'Choose your role' }),
-  ).toBeVisible();
-  for (const role of [
-    'Institution administrator',
-    'Program coordinator',
-    'Instructor',
-    'Student',
-  ]) {
-    await expect(
-      page.locator('#roles').getByRole('heading', { name: role }),
-    ).toBeVisible();
-  }
-  await expect(
-    page.locator('#roles').getByRole('link', { name: 'Sign in' }),
-  ).toHaveCount(4);
+  const roles = page.locator('#roles');
+  await expect(roles.getByRole('link')).toHaveCount(4);
+  await expect(roles.getByRole('link', { name: /^Student/ })).toHaveAttribute(
+    'href',
+    '/login?next=%2Fstudent',
+  );
+});
+
+test('signed in: only assigned workspaces open', async ({ page }) => {
+  await mockSession(
+    page,
+    session(
+      {
+        id: 7,
+        username: 'deniz',
+        email: 'deniz@example.edu',
+        first_name: 'Deniz',
+        last_name: 'Aydın',
+        is_active: true,
+      },
+      [
+        {
+          role: 'student',
+          scope: {
+            id: 'o1',
+            kind: 'offering',
+            label: 'CSE 311',
+            parent_id: null,
+          },
+        },
+      ],
+    ),
+  );
+  await page.goto('/');
+  const roles = page.locator('#roles');
+  await expect(roles.getByRole('link')).toHaveCount(1);
+  await expect(roles.getByRole('link')).toHaveAttribute('href', '/student');
+  await expect(roles.getByText('Not assigned')).toHaveCount(3);
 });
 
 test('supports keyboard navigation', async ({ page }) => {
