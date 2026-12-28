@@ -66,6 +66,12 @@ export function buildDefaultRoleNav(
 ): ShellNavItem[] {
   void _currentHash;
 
+  // Next's pathname is normally query-free, but callers may provide a full
+  // client URL while restoring a deep link. Keep route matching independent of
+  // query strings and trailing slashes so the sidebar does not lose context.
+  const [rawPathname, rawSearch = ''] = currentPath.split(/[?#]/, 2);
+  const pathname = rawPathname.replace(/\/+$/, '') || '/';
+
   if (role === 'admin') return [];
 
   if (role === 'coordinator') {
@@ -76,7 +82,7 @@ export function buildDefaultRoleNav(
         label: 'Overview',
         href: '/coordinator',
         icon: <LayoutDashboardIcon />,
-        active: currentPath === '/coordinator' || currentPath === '',
+        active: pathname === '/coordinator' || pathname === '/',
       },
       {
         id: 'courses',
@@ -84,7 +90,7 @@ export function buildDefaultRoleNav(
         label: 'Program courses',
         href: '/coordinator/courses',
         icon: <BookOpenIcon />,
-        active: currentPath.startsWith('/coordinator/courses'),
+        active: pathname.startsWith('/coordinator/courses'),
       },
       {
         id: 'outcome-map',
@@ -92,7 +98,7 @@ export function buildDefaultRoleNav(
         label: 'Outcome map',
         href: '/coordinator/outcome-map',
         icon: <WorkflowIcon />,
-        active: currentPath.startsWith('/coordinator/outcome-map'),
+        active: pathname.startsWith('/coordinator/outcome-map'),
       },
       {
         id: 'analytics',
@@ -100,7 +106,7 @@ export function buildDefaultRoleNav(
         label: 'Cohort analytics & trends',
         href: '/coordinator/analytics',
         icon: <BarChart3Icon />,
-        active: currentPath.startsWith('/coordinator/analytics'),
+        active: pathname.startsWith('/coordinator/analytics'),
       },
       {
         id: 'approvals',
@@ -108,7 +114,7 @@ export function buildDefaultRoleNav(
         label: 'Approvals & PO weights',
         href: '/coordinator/approvals',
         icon: <ClipboardCheckIcon />,
-        active: currentPath.startsWith('/coordinator/approvals'),
+        active: pathname.startsWith('/coordinator/approvals'),
       },
       {
         id: 'po-sets',
@@ -116,7 +122,7 @@ export function buildDefaultRoleNav(
         label: 'PO1–PO11 set manager',
         href: '/coordinator/po-sets',
         icon: <LayersIcon />,
-        active: currentPath.startsWith('/coordinator/po-sets'),
+        active: pathname.startsWith('/coordinator/po-sets'),
       },
       {
         id: 'publications',
@@ -124,7 +130,7 @@ export function buildDefaultRoleNav(
         label: 'Calculations & publications',
         href: '/coordinator/publications',
         icon: <FileTextIcon />,
-        active: currentPath.startsWith('/coordinator/publications'),
+        active: pathname.startsWith('/coordinator/publications'),
       },
     ];
   }
@@ -137,7 +143,7 @@ export function buildDefaultRoleNav(
         label: 'Overview',
         href: '/instructor',
         icon: <BookOpenIcon />,
-        active: currentPath === '/instructor' || currentPath === '',
+        active: pathname === '/instructor' || pathname === '/',
       },
       {
         id: 'courses',
@@ -145,7 +151,7 @@ export function buildDefaultRoleNav(
         label: 'My courses',
         href: '/instructor/courses',
         icon: <BookOpenIcon />,
-        active: currentPath.startsWith('/instructor/courses'),
+        active: pathname === '/instructor/courses',
       },
       {
         id: 'gradebook',
@@ -153,22 +159,27 @@ export function buildDefaultRoleNav(
         label: 'Gradebook',
         href: '/instructor/gradebook',
         icon: <ClipboardCheckIcon />,
-        active: currentPath.startsWith('/instructor/gradebook'),
+        active: pathname.startsWith('/instructor/gradebook'),
       },
     ];
 
     const match = /^\/instructor\/courses\/([^/]+)(?:\/([^/]+))?$/.exec(
-      currentPath,
+      pathname,
     );
-    if (!match) return baseNav;
+    const offeringFromGradebook =
+      pathname === '/instructor/gradebook'
+        ? new URLSearchParams(rawSearch).get('offering')
+        : null;
+    const offeringId = match
+      ? decodeURIComponent(match[1])
+      : offeringFromGradebook;
+    if (!offeringId) return baseNav;
 
-    const offeringId = decodeURIComponent(match[1]);
-    const currentSection = match[2] ?? 'overview';
+    const currentSection =
+      match?.[2] ?? (offeringFromGradebook ? 'gradebook' : 'overview');
     return [
       ...baseNav.map((item) =>
-        item.id === 'courses'
-          ? { ...item, active: currentPath === '/instructor/courses' }
-          : item,
+        item.id === 'courses' ? { ...item, active: false } : item,
       ),
       {
         id: 'course-overview',
@@ -217,6 +228,14 @@ export function buildDefaultRoleNav(
         href: `/instructor/courses/${offeringId}/outcomes`,
         icon: <EyeIcon />,
         active: currentSection === 'outcomes',
+      },
+      {
+        id: 'course-gradebook',
+        section: 'Current course',
+        label: 'Gradebook',
+        href: `/instructor/gradebook?offering=${encodeURIComponent(offeringId)}`,
+        icon: <ClipboardCheckIcon />,
+        active: currentSection === 'gradebook',
       },
     ];
   }
