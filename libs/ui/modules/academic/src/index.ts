@@ -76,6 +76,9 @@ export type {
   InstructorAction,
 } from './features/workspace/instructor-home-api';
 export { CoordinatorCommandCenter } from './features/coordinator/command-center';
+export { CoordinatorOutcomeMap } from './features/coordinator/outcome-map-view';
 export { CoordinatorCourseDirectory } from './features/coordinator/course-directory';
 export type { CoordinatorScope } from './features/coordinator/api';
 export { InstructorCourseWorkspace } from './features/workspace/course/course-workspace';
+export { StudentOutcomeMap } from './features/outcome-map/student-outcome-map';
+export type { StudentMapOutcome } from './features/outcome-map/student-graph';
