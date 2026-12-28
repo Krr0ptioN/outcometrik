@@ -232,6 +232,11 @@ introduced miss, missing target, regression, or reliability failure still fails 
 This prevents legacy budgets from creating permanent false-positive PR failures while keeping
 new regressions blocking.
 
+Baseline p95 regression gating also requires both the baseline and current workload to have at
+least 20 observations and `p95_reliable: true`. Smaller samples remain visible in the report,
+but their percentile delta is marked `not gated` because a single timing observation can create
+a large, non-actionable percentage change. Query-count regressions remain enforced independently.
+
 For same-repository performance PRs, the summary job can promote a materially better p95 target
 automatically. A metric must improve against its baseline by at least 10% and 5 ms, and the
 current result must be at least 10% below its existing target. The new target keeps 10% headroom
