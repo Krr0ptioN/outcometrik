@@ -351,7 +351,9 @@ describe('unauthorized redirect and role access', () => {
   it('keeps the current course sidebar for deep links with a trailing slash or query', () => {
     const nav = buildDefaultRoleNav(
       'instructor',
-      '/instructor/courses/cse301/syllabus/?preview=1',
+      '/instructor/courses/cse301/syllabus/',
+      '',
+      'preview=1',
     );
 
     expect(nav.find((item) => item.id === 'course-syllabus')).toMatchObject({
@@ -365,7 +367,9 @@ describe('unauthorized redirect and role access', () => {
   it('restores the current course sidebar from an offering-scoped gradebook link', () => {
     const nav = buildDefaultRoleNav(
       'instructor',
-      '/instructor/gradebook?offering=cse301',
+      '/instructor/gradebook',
+      '',
+      'offering=cse301',
     );
 
     expect(nav.find((item) => item.id === 'course-gradebook')).toMatchObject({
@@ -374,6 +378,15 @@ describe('unauthorized redirect and role access', () => {
     expect(nav.find((item) => item.id === 'course-overview')?.href).toBe(
       '/instructor/courses/cse301',
     );
+  });
+
+  it('does not confuse similarly prefixed routes with instructor routes', () => {
+    const nav = buildDefaultRoleNav(
+      'coordinator',
+      '/coordinator/courses-archive',
+    );
+
+    expect(nav.find((item) => item.id === 'courses')?.active).toBe(false);
   });
 
   it('builds coordinator governance nav items and marks active route', () => {

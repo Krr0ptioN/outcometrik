@@ -22,8 +22,7 @@ export function RoleLayoutShell({
   const searchParams = useSearchParams();
   const router = useRouter();
   const [hash, setHash] = useState('');
-  const search = searchParams.toString();
-  const navigationPath = search ? `${pathname}?${search}` : pathname;
+  const currentSearch = searchParams.toString();
 
   useEffect(() => {
     if (!trackHash) return;
@@ -44,7 +43,8 @@ export function RoleLayoutShell({
     <RoleWorkspaceShell
       role={role}
       brandSubtitle="Acıbadem CSE"
-      currentPath={navigationPath}
+      currentPath={pathname}
+      currentSearch={currentSearch}
       currentHash={hash}
       workspaceSwitcher={workspaceSwitcher}
       navItems={navItems}
