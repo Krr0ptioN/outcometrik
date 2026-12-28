@@ -113,6 +113,7 @@ INSTALLED_APPS = [
     "scoring.apps.ScoringConfig",
     "academic",
     "reports",
+    "jobs.apps.JobsConfig",
 ]
 
 MIDDLEWARE = [
