@@ -68,7 +68,7 @@
     "max_queries": 20
   },
   "export_cohort_pdf": {
-    "p95_ms": 5000,
+    "p95_ms": 40,
     "max_queries": 20
   },
   "export_student_csv": {
