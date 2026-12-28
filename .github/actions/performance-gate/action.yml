@@ -52,7 +52,7 @@ runs:
         script: |
           const eventName = context.eventName;
           const inputs = context.payload.inputs || {};
-          const runK6 = eventName === 'workflow_dispatch'
+          const runK6Smoke = eventName === 'workflow_dispatch'
             ? String(inputs.run_k6_smoke ?? 'true')
             : 'true';
           const failOnRegression = eventName === 'workflow_dispatch'
@@ -66,7 +66,7 @@ runs:
             (eventName === 'push' && context.ref === 'refs/heads/main') ||
             (eventName === 'workflow_dispatch' && context.ref === 'refs/heads/main');
 
-          core.setOutput('run_k6_smoke', runK6);
+          core.setOutput('run_k6_smoke', runK6Smoke);
           for (const output of ['run_nextjs', 'run_python', 'run_db', 'run_k6']) {
             core.setOutput(output, 'false');
           }
@@ -122,21 +122,21 @@ runs:
             'performance/scripts/run-db-',
             'performance/scripts/compare_db',
           ], ['infra/compose.load.yaml']);
-          const runK6 = hasPath([
+          const runK6Suite = hasPath([
             'apps/api/',
             'apps/observe-perf/',
             'libs/modules/',
             'performance/scripts/run-k6-',
             'performance/scripts/compare_k6',
           ], ['infra/compose.load.yaml']);
-          const shouldRun = runNextjs || runPython || runDb || runK6;
+          const shouldRun = runNextjs || runPython || runDb || runK6Suite;
           const shouldComment = isPerfPr && Boolean(isSameRepo);
-          const canPromote = Boolean(isSameRepo) && runDb && runK6;
+          const canPromote = Boolean(isSameRepo) && runDb && runK6Suite;
           core.setOutput('run_nextjs', String(runNextjs));
           core.setOutput('run_python', String(runPython));
           core.setOutput('run_db', String(runDb));
-          core.setOutput('run_k6', String(runK6));
-          core.info(`PR #${pr.number}: isPerfPr=${isPerfPr}, files=${changed.length}, runNextjs=${runNextjs}, runPython=${runPython}, runDb=${runDb}, runK6=${runK6}, shouldRun=${shouldRun}, shouldComment=${shouldComment}`);
+          core.setOutput('run_k6', String(runK6Suite));
+          core.info(`PR #${pr.number}: isPerfPr=${isPerfPr}, files=${changed.length}, runNextjs=${runNextjs}, runPython=${runPython}, runDb=${runDb}, runK6=${runK6Suite}, shouldRun=${shouldRun}, shouldComment=${shouldComment}`);
           core.setOutput('should_run', String(shouldRun));
           core.setOutput('should_comment', String(shouldComment));
           core.setOutput('can_promote', String(canPromote));
