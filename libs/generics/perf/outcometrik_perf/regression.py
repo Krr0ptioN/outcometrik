@@ -143,13 +143,15 @@ def compare_runs(
     *,
     max_regression_pct: float = 20.0,
     min_delta_ms: float = 5.0,
+    targets: dict[str, dict[str, Any]] | None = None,
 ) -> RegressionReport:
     """Compare current measurement results against a baseline run to detect regressions.
 
     Latency regressions are only actionable when both p95 measurements have a
-    reliable sample size.  Small benchmark samples can move a nearest-rank p95
-    by one observation, which is useful diagnostic data but not a trustworthy
-    release gate. Query-count regressions remain enforced independently.
+    reliable sample size and the current run also misses its absolute p95
+    budget. Small benchmark samples can move a nearest-rank p95 by one
+    observation, which is useful diagnostic data but not a trustworthy release
+    gate. Query-count regressions remain enforced independently.
     """
     baseline_by_key = {
         _row_key(row): row for row in baseline.get("latency", []) if "error" not in row
@@ -176,8 +178,11 @@ def compare_runs(
         if base_p95 and curr_p95 is not None and base_p95 > 0:
             delta_ms = curr_p95 - base_p95
             delta_pct = round((delta_ms / base_p95) * 100.0, 1)
+            target = (targets or {}).get(name, {}).get("p95_ms")
+            exceeds_absolute_budget = target is None or curr_p95 > target
             if (
                 latency_regression_eligible
+                and exceeds_absolute_budget
                 and delta_pct > max_regression_pct
                 and delta_ms >= min_delta_ms
             ):
