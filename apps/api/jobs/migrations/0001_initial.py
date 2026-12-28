@@ -65,6 +65,12 @@ class Migration(migrations.Migration):
                     ),
                 ),
             ],
+            options={
+                "indexes": [
+                    models.Index(fields=["owner", "created_at"], name="job_owner_created_idx"),
+                    models.Index(fields=["status", "created_at"], name="job_status_created_idx"),
+                ],
+            },
         ),
         migrations.CreateModel(
             name="OutboxMessage",
@@ -113,14 +119,15 @@ class Migration(migrations.Migration):
                     ),
                 ),
             ],
-        ),
-        migrations.AddIndex(
-            model_name="job",
-            index=models.Index(fields=["owner", "created_at"], name="job_owner_created_idx"),
-        ),
-        migrations.AddIndex(
-            model_name="job",
-            index=models.Index(fields=["status", "created_at"], name="job_status_created_idx"),
+            options={
+                "indexes": [
+                    models.Index(
+                        fields=["status", "available_at", "created_at"],
+                        name="outbox_pending_idx",
+                    ),
+                    models.Index(fields=["status", "locked_at"], name="outbox_locked_idx"),
+                ],
+            },
         ),
         migrations.AddConstraint(
             model_name="job",
@@ -144,16 +151,5 @@ class Migration(migrations.Migration):
                 ),
                 name="job_terminal_has_completed_at",
             ),
-        ),
-        migrations.AddIndex(
-            model_name="outboxmessage",
-            index=models.Index(
-                fields=["status", "available_at", "created_at"],
-                name="outbox_pending_idx",
-            ),
-        ),
-        migrations.AddIndex(
-            model_name="outboxmessage",
-            index=models.Index(fields=["status", "locked_at"], name="outbox_locked_idx"),
         ),
     ]
