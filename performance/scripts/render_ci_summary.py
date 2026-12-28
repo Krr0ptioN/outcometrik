@@ -432,8 +432,12 @@ def _evaluate_db_suite(
 
     comparison = db_data.get("comparison") if isinstance(db_data.get("comparison"), dict) else None
     comp_entries = (comparison or {}).get("comparisons") or []
-    comp_by_name = {str(c["name"]): c for c in comp_entries if isinstance(c, dict) and "name" in c}
-    has_baseline = bool(comp_by_name)
+    comp_by_key = {
+        (str(c["name"]), int(c.get("concurrency", 1) or 1)): c
+        for c in comp_entries
+        if isinstance(c, dict) and "name" in c
+    }
+    has_baseline = bool(comp_by_key)
     baseline_rows = {
         (str(row.get("name")), int(row.get("concurrency", 1) or 1)): row
         for row in (db_baseline or {}).get("latency", [])
@@ -467,7 +471,7 @@ def _evaluate_db_suite(
             if len(verdicts_raw) == len(latency_rows) and isinstance(verdicts_raw[idx], dict)
             else verdicts_by_name.get(name)
         )
-        c = comp_by_name.get(name) if conc <= 1 else None
+        c = comp_by_key.get((name, conc))
 
         if "error" in row:
             errors += 1

@@ -249,3 +249,27 @@ def test_compare_runs_suppresses_unreliable_p95_regressions():
     assert comparison.comparisons[0].latency_regression_eligible is False
     assert comparison.comparisons[0].regressed is False
     assert "p95 n<20; not gated" in render_markdown(current, {}, comparison=comparison)
+
+
+def test_compare_runs_keeps_serial_and_concurrent_rows_separate():
+    baseline = {
+        "latency": [
+            {"name": "workload", "concurrency": 1, "n": 20, "p95": 10.0},
+            {"name": "workload", "concurrency": 8, "n": 20, "p95": 100.0},
+        ]
+    }
+    current = {
+        "latency": [
+            {"name": "workload", "concurrency": 1, "n": 20, "p95": 11.0},
+            {"name": "workload", "concurrency": 8, "n": 20, "p95": 130.0},
+        ]
+    }
+
+    comparison = compare_runs(baseline, current)
+
+    assert [(c.name, c.concurrency, c.delta_pct) for c in comparison.comparisons] == [
+        ("workload", 1, 10.0),
+        ("workload", 8, 30.0),
+    ]
+    assert comparison.comparisons[0].regressed is False
+    assert comparison.comparisons[1].regressed is True

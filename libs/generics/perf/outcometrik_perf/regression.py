@@ -31,6 +31,7 @@ class ComparisonEntry:
     """Baseline vs current comparison for a single workload."""
 
     name: str
+    concurrency: int
     baseline_p95_ms: float | None
     current_p95_ms: float | None
     delta_pct: float | None
@@ -150,17 +151,18 @@ def compare_runs(
     by one observation, which is useful diagnostic data but not a trustworthy
     release gate. Query-count regressions remain enforced independently.
     """
-    baseline_by_name = {
-        str(row["name"]): row for row in baseline.get("latency", []) if "error" not in row
+    baseline_by_key = {
+        _row_key(row): row for row in baseline.get("latency", []) if "error" not in row
     }
     comparisons: list[ComparisonEntry] = []
     any_regressed = False
 
     for row in current.get("latency", []):
         name = str(row["name"])
-        if "error" in row or name not in baseline_by_name:
+        key = _row_key(row)
+        if "error" in row or key not in baseline_by_key:
             continue
-        base_row = baseline_by_name[name]
+        base_row = baseline_by_key[key]
         base_p95 = base_row.get("p95")
         curr_p95 = row.get("p95")
         base_q = base_row.get("queries")
@@ -193,6 +195,7 @@ def compare_runs(
         comparisons.append(
             ComparisonEntry(
                 name=name,
+                concurrency=key[1],
                 baseline_p95_ms=base_p95,
                 current_p95_ms=curr_p95,
                 delta_pct=delta_pct,
@@ -219,3 +222,8 @@ def _p95_is_reliable(row: dict[str, Any]) -> bool:
         and sample_count >= MIN_SAMPLES_FOR_P95
         and row.get("p95_reliable", True) is not False
     )
+
+
+def _row_key(row: dict[str, Any]) -> tuple[str, int]:
+    """Identify a workload without conflating serial and concurrent measurements."""
+    return (str(row["name"]), int(row.get("concurrency", 1) or 1))
