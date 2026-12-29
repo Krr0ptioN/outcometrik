@@ -193,6 +193,7 @@ class OutboxMessage(models.Model):
     last_error = models.CharField(max_length=1000, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    replayed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         indexes = [
@@ -200,4 +201,44 @@ class OutboxMessage(models.Model):
                 fields=("status", "available_at", "created_at"), name="outbox_pending_idx"
             ),
             models.Index(fields=("status", "locked_at"), name="outbox_locked_idx"),
+        ]
+
+
+class SchedulerLease(models.Model):
+    """PostgreSQL fence for a scheduled relay execution owner."""
+
+    name = models.CharField(max_length=100, unique=True)
+    owner_token = models.UUIDField()
+    generation = models.PositiveIntegerField(default=1)
+    expires_at = models.DateTimeField()
+    heartbeat_at = models.DateTimeField()
+
+    class Meta:
+        indexes = [models.Index(fields=("name", "expires_at"), name="scheduler_lease_expiry_idx")]
+
+
+class WorkerFailure(models.Model):
+    """Durable operator record for a terminal task or delivery failure."""
+
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="worker_failures")
+    task_name = models.CharField(max_length=200)
+    queue_name = models.CharField(max_length=100)
+    celery_task_id = models.CharField(max_length=255, blank=True)
+    attempt_count = models.PositiveIntegerField(default=0)
+    max_attempts = models.PositiveIntegerField(default=0)
+    failure_code = models.CharField(max_length=100)
+    failure_kind = models.CharField(max_length=50)
+    safe_message = models.CharField(max_length=1000)
+    correlation_id = models.CharField(max_length=128, blank=True)
+    trace_id = models.CharField(max_length=32, blank=True)
+    span_id = models.CharField(max_length=16, blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    replayed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=("created_at", "failure_kind"), name="worker_failure_created_idx"),
+            models.Index(fields=("job", "created_at"), name="worker_failure_job_idx"),
         ]

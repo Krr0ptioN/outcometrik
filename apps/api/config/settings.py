@@ -281,6 +281,7 @@ CELERY_TASK_ROUTES = {
     "reports.tasks.*": {"queue": "reports", "routing_key": "reports"},
     "maintenance.tasks.*": {"queue": "maintenance", "routing_key": "maintenance"},
 }
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
 
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
@@ -309,7 +310,6 @@ CELERY_BROKER_POOL_LIMIT = 10
 # Conservative defaults for the first worker-backed jobs.  Individual tasks
 # still own their retryable exception set and may tighten these limits.
 CELERY_TASK_ACKS_LATE = True
-CELERY_TASK_REJECT_ON_WORKER_LOST = True
 CELERY_TASK_TRACK_STARTED = True
 CELERY_TASK_SEND_SENT_EVENT = True
 CELERY_TASK_DEFAULT_RETRY_DELAY = 30

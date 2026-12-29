@@ -12,12 +12,18 @@ same PostgreSQL transaction. The outbox row is the delivery source of truth;
 the best-effort relay wake-up is only an optimization and may fail without
 losing the job.
 
-Celery Beat runs `jobs.relay_outbox` every five seconds. The relay claims rows
-with PostgreSQL row locks, publishes them with the job UUID as the deterministic
-Celery task ID, and marks them sent only after publish succeeds. Failed
+Celery Beat runs `jobs.relay_outbox` every five seconds. Relay execution is
+fenced by the PostgreSQL `jobs.relay_outbox` lease: only one owner token may
+run at a time, and a lease expires after 15 seconds so a stopped owner can be
+replaced. The relay claims rows with PostgreSQL row locks, publishes them with
+the job UUID as the deterministic Celery task ID, and marks them sent only after publish succeeds. Failed
 publishes return to `pending` with exponential backoff. A stale processing
 claim is recoverable after five minutes; rows that exceed ten attempts become
-`dead` and the job becomes terminally failed for operator recovery.
+`dead`, the job becomes terminally failed, and a durable `WorkerFailure` record
+captures task, queue, attempt, and correlation metadata. Staff operators may
+replay a dead message after the task-family authorization and idempotency
+checks pass; replay returns the job to `queued` without using Celery result
+state.
 
 Delivery is at-least-once: a relay crash after publishing and before marking
 the outbox row sent can publish a duplicate. Every consumer must therefore be
@@ -31,9 +37,11 @@ and `maintenance`. Celery will not auto-declare unknown queues
 (`CELERY_TASK_CREATE_MISSING_QUEUES=false`), so a task must be routed to one of
 the declared queues before deployment. This is a Celery topology guard, not a
 broker-level rejection of arbitrary Redis list keys.
-Task names under `scoring.tasks.*`, `imports.tasks.*`, `reports.tasks.*`, and
-`maintenance.tasks.*` are reserved for their matching queues. No domain tasks
-are registered by this configuration.
+The job submission service uses an explicit allowlist for registered task names
+and queue ownership: report exports, scoring calculation/publication, and the
+two gradebook import tasks. Unknown task names are rejected before the durable
+job/outbox transaction. Relay publishes include the explicit queue and carry
+`traceparent` plus `x-correlation-id` headers.
 
 Workers should be specialized with `-Q` when isolation is needed, for example:
 
