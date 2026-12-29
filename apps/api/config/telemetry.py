@@ -60,6 +60,18 @@ def current_trace_ids() -> tuple[str | None, str | None]:
     return f"{ctx.trace_id:032x}", f"{ctx.span_id:016x}"
 
 
+def extract_trace_context(headers: dict[str, Any] | None):
+    """Extract a W3C parent context from broker headers when OTel is available."""
+    traceparent = (headers or {}).get("traceparent")
+    if not traceparent:
+        return None
+    try:
+        from opentelemetry.propagate import extract
+    except ImportError:
+        return None
+    return extract({"traceparent": str(traceparent)})
+
+
 class JsonTraceFormatter(logging.Formatter):
     """Structured JSON log formatter with OpenTelemetry trace_id/span_id correlation."""
 
@@ -263,6 +275,7 @@ def configure_pyroscope() -> bool:
 def traced_span(
     name: str,
     attributes: dict[str, Any] | None = None,
+    parent_context: Any = None,
 ) -> Iterator[Any]:
     """Emit a lightweight OpenTelemetry span when OTEL_ENABLED=true; no-op otherwise.
 
@@ -279,7 +292,7 @@ def traced_span(
         return
 
     tracer = trace.get_tracer("outcometrik")
-    with tracer.start_as_current_span(name) as span:
+    with tracer.start_as_current_span(name, context=parent_context) as span:
         if attributes:
             for key, value in attributes.items():
                 if value is not None:

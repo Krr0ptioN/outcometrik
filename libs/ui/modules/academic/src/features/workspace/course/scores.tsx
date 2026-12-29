@@ -6,8 +6,12 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-  AttainmentChart,
   Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  OutcomeBarChart,
   Skeleton,
 } from '@outcometrik/ui';
 import { AcademicQuery } from '../../academic-query';
@@ -66,23 +70,25 @@ export function averageByOutcome(scores: Score[]) {
 function Bars({ title, scores }: { title: string; scores: Score[] }) {
   const rows = averageByOutcome(scores);
   return (
-    <section className="space-y-2">
-      <h3 className="text-section-title">{title}</h3>
-      {rows.length === 0 && <p className="text-sm">No scores yet.</p>}
-      {rows.length > 0 && (
-        <AttainmentChart
-          label={`${title}: class average, 0 to 100`}
-          rows={rows.map((r) => ({
-            id: r.code,
-            code: r.code,
-            value: r.mean,
-            display: r.mean === null ? '' : r.mean.toFixed(1),
-            coverage: `${r.count} of ${scores.filter((s) => s.outcome_code === r.code).length} students`,
-          }))}
-          threshold={null}
-        />
-      )}
-    </section>
+    <Card className="gap-0 overflow-hidden">
+      <CardHeader className="border-b border-border/70 bg-muted/25 py-4">
+        <CardTitle className="text-base">{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="pt-5">
+        {rows.length === 0 && <p className="text-sm">No scores yet.</p>}
+        {rows.length > 0 && (
+          <OutcomeBarChart
+            label={`${title}: class average, 0 to 100`}
+            rows={rows.map((r) => ({
+              id: r.code,
+              code: r.code,
+              value: r.mean,
+              detail: `${r.count} students scored`,
+            }))}
+          />
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

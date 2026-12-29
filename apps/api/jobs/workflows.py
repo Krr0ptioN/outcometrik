@@ -20,9 +20,10 @@ from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import DatabaseError, transaction
 from django.utils import timezone
 
-from config.telemetry import traced_span
+from config.telemetry import extract_trace_context, traced_span
 
 from .models import Job
+from .services import record_worker_failure
 
 logger = logging.getLogger(__name__)
 RUNNING_CLAIM_TIMEOUT = timedelta(minutes=45)
@@ -63,11 +64,113 @@ def claim_job(job_id: str) -> Job | None:
         return job
 
 
+def persist_claim_failure(job_id: str, *, task: Any) -> bool:
+    """Terminally record an exhausted claim failure without exposing DB details."""
+    try:
+        with transaction.atomic():
+            job = Job.objects.select_for_update().get(pk=job_id)
+            if job.status != Job.Status.QUEUED:
+                return True
+            job.status = Job.Status.FAILED
+            job.error_code = "claim_failed"
+            job.error_message = "The job could not be claimed by a worker."
+            job.completed_at = timezone.now()
+            job.save(
+                update_fields=(
+                    "status",
+                    "error_code",
+                    "error_message",
+                    "completed_at",
+                    "updated_at",
+                )
+            )
+            record_worker_failure(
+                job,
+                task_name=job.task_name,
+                failure_code="claim_failed",
+                failure_kind="claim_retry_exhausted",
+                safe_message="The job could not be claimed by a worker.",
+                attempt_count=task.request.retries + 1,
+                max_attempts=task.max_retries + 1,
+                metadata={"error_type": "DatabaseError"},
+            )
+    except DatabaseError:
+        logger.exception("Unable to persist exhausted claim failure for job %s", job_id)
+        return False
+    return True
+
+
+def persist_context_failure(job: Job, *, task: Any) -> bool:
+    """Terminally record a context-write failure only for the current claim."""
+    try:
+        with transaction.atomic():
+            updated = Job.objects.filter(
+                pk=job.pk,
+                status=Job.Status.RUNNING,
+                execution_token=job.execution_token,
+            ).update(
+                status=Job.Status.FAILED,
+                error_code="context_failed",
+                error_message="The worker could not persist task correlation context.",
+                completed_at=timezone.now(),
+                updated_at=timezone.now(),
+            )
+            if not updated:
+                return False
+            record_worker_failure(
+                job,
+                task_name=job.task_name,
+                failure_code="context_failed",
+                failure_kind="context_persistence_failure",
+                safe_message="The worker could not persist task correlation context.",
+                attempt_count=task.request.retries + 1,
+                max_attempts=task.max_retries + 1,
+                metadata={"error_type": "DatabaseError"},
+            )
+    except DatabaseError:
+        logger.exception("Unable to persist task context failure for job %s", job.pk)
+        return False
+    return True
+
+
+def apply_task_context(job: Job, task: Any):
+    """Persist broker correlation headers and return their extracted trace context."""
+    headers = getattr(task.request, "headers", None) or {}
+    payload = dict(job.payload or {})
+    traceparent = headers.get("traceparent")
+    correlation_id = headers.get("x-correlation-id")
+    if traceparent and not payload.get("traceparent"):
+        payload["traceparent"] = str(traceparent)
+        parts = str(traceparent).split("-")
+        if len(parts) == 4 and len(parts[1]) == 32 and len(parts[2]) == 16:
+            payload.setdefault("trace_id", parts[1])
+            payload.setdefault("span_id", parts[2])
+    if correlation_id and not payload.get("correlation_id"):
+        payload["correlation_id"] = str(correlation_id)[:128]
+    if payload != (job.payload or {}):
+        updated = Job.objects.filter(pk=job.pk, execution_token=job.execution_token).update(
+            payload=payload, updated_at=timezone.now()
+        )
+        if updated != 1:
+            raise DatabaseError("Job execution claim is no longer valid")
+        job.payload = payload
+    return extract_trace_context(headers)
+
+
 def requeue_job(job: Job) -> None:
     """Release a claim only when the caller still owns its fencing token."""
     Job.objects.filter(
         pk=job.pk, status=Job.Status.RUNNING, execution_token=job.execution_token
     ).update(status=Job.Status.QUEUED, execution_token=None, updated_at=timezone.now())
+
+
+def retry_after_context_failure(job: Job, *, task: Any, exc: DatabaseError) -> None:
+    """Attempt to release the claim, but never let recovery block Celery retry."""
+    try:
+        requeue_job(job)
+    except DatabaseError:
+        logger.exception("Unable to requeue job %s after context persistence failure", job.pk)
+    raise task.retry(exc=exc, countdown=retry_countdown(task))
 
 
 def retry_countdown(task: Any) -> int:
@@ -90,50 +193,66 @@ class DurableJobWorkflow(ABC):
     start_message: str
 
     def run(self, *, task: Any, job_id: str) -> str:
-        job = claim_job(job_id)
+        try:
+            job = claim_job(job_id)
+        except DatabaseError as exc:
+            if task.request.retries < task.max_retries:
+                raise task.retry(exc=exc, countdown=retry_countdown(task))
+            persist_claim_failure(job_id, task=task)
+            return str(job_id)
         if job is None:
             return str(job_id)
 
-        with traced_span(self.name, self.span_attributes(job)):
+        try:
+            parent_context = apply_task_context(job, task)
+        except DatabaseError as exc:
+            if task.request.retries < task.max_retries:
+                retry_after_context_failure(job, task=task, exc=exc)
+            persist_context_failure(job, task=task)
+            return str(job_id)
+        with traced_span(self.name, self.span_attributes(job), parent_context=parent_context):
             job.update_progress(10, self.start_message, execution_token=job.execution_token)
             try:
                 result = self.execute(job)
             except WorkflowFailure as exc:
-                job.mark_failed(
-                    exc.code, exc.detail, exc.payload, execution_token=job.execution_token
-                )
+                self._mark_failed(job, task, exc.code, exc.detail, exc.payload)
             except ValidationError as exc:
-                job.mark_failed(
+                self._mark_failed(
+                    job,
+                    task,
                     "validation_error",
                     "The workflow failed validation.",
                     validation_payload(exc),
-                    execution_token=job.execution_token,
                 )
             except (ObjectDoesNotExist, KeyError, TypeError, ValueError) as exc:
-                job.mark_failed(
+                self._mark_failed(
+                    job,
+                    task,
                     self.failure_code,
                     self.failure_message,
                     {"error": type(exc).__name__},
-                    execution_token=job.execution_token,
                 )
             except DatabaseError as exc:
                 if task.request.retries >= task.max_retries:
-                    job.mark_failed(
+                    self._mark_failed(
+                        job,
+                        task,
                         self.failure_code,
                         self.failure_message,
                         {"error": type(exc).__name__, "retries_exhausted": True},
-                        execution_token=job.execution_token,
+                        failure_kind="retry_exhausted",
                     )
                     return str(job.pk)
                 requeue_job(job)
                 raise task.retry(exc=exc, countdown=retry_countdown(task))
             except Exception as exc:
                 logger.exception("Durable workflow %s failed for job %s", self.name, job.pk)
-                job.mark_failed(
+                self._mark_failed(
+                    job,
+                    task,
                     self.failure_code,
                     self.failure_message,
                     {"error": type(exc).__name__},
-                    execution_token=job.execution_token,
                 )
             else:
                 if result.progress_message:
@@ -145,6 +264,28 @@ class DurableJobWorkflow(ABC):
                     execution_token=job.execution_token,
                 )
         return str(job.pk)
+
+    def _mark_failed(
+        self,
+        job: Job,
+        task: Any,
+        code: str,
+        message: str,
+        payload: dict[str, Any],
+        *,
+        failure_kind: str = "task_terminal_failure",
+    ) -> None:
+        job.mark_failed(code, message, payload, execution_token=job.execution_token)
+        record_worker_failure(
+            job,
+            task_name=job.task_name,
+            failure_code=code,
+            failure_kind=failure_kind,
+            safe_message=message,
+            attempt_count=task.request.retries + 1,
+            max_attempts=task.max_retries + 1,
+            metadata={"error_type": payload.get("error", "")},
+        )
 
     @property
     @abstractmethod

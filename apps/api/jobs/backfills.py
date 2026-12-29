@@ -80,13 +80,14 @@ class BackfillService:
         if batch_size < 1:
             raise ValueError("batch_size must be positive")
         try:
-            operation = BackfillOperation.objects.create(
-                operation_key=key,
-                definition_name=definition.name,
-                definition_version=definition.version,
-                batch_size=batch_size,
-                total_items=total_items,
-            )
+            with transaction.atomic():
+                operation = BackfillOperation.objects.create(
+                    operation_key=key,
+                    definition_name=definition.name,
+                    definition_version=definition.version,
+                    batch_size=batch_size,
+                    total_items=total_items,
+                )
         except IntegrityError:
             operation = BackfillOperation.objects.get(operation_key=key)
             if (

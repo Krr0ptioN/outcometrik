@@ -4,7 +4,7 @@ import pytest
 from access.models import AuditEvent
 from rest_framework.test import APIClient
 
-from jobs.models import Job
+from jobs.models import Job, WorkerFailure
 
 from . import services
 from .controllers import ReportExportController
@@ -81,3 +81,63 @@ def test_download_rechecks_authorization_after_job_completion(
     artifact = ReportExportArtifact.objects.filter(job=job).first()
     if artifact:
         artifact.file.delete()
+
+
+def test_export_report_marks_poison_payload_failed_and_records_worker_failure(world):
+    job = Job.objects.create(
+        owner=world["coord_a"],
+        task_name="reports.tasks.export",
+        idempotency_key="poison-export-1",
+        request_fingerprint="fingerprint",
+        payload={"publication_id": "not-a-uuid", "format": "csv", "scope": "cohort"},
+    )
+
+    assert export_report.apply(
+        kwargs={"job_id": str(job.pk), "payload": job.payload}, throw=True
+    ).result == str(job.pk)
+
+    job.refresh_from_db()
+    assert job.status == Job.Status.FAILED
+    assert job.error_code == "export_failed"
+    assert job.error_message == "The report export payload is invalid."
+    assert job.result_payload == {"error": "ValueError"}
+
+    failure = WorkerFailure.objects.get(job=job)
+    assert failure.failure_code == "export_failed"
+    assert failure.failure_kind == "poison_message"
+    assert failure.safe_message == "The report export payload is invalid."
+    assert failure.metadata == {"error_type": "ValueError"}
+
+
+def test_export_report_marks_unexpected_exception_failed_without_leaking_details(
+    world, published, monkeypatch
+):
+    job = Job.objects.create(
+        owner=world["coord_a"],
+        task_name="reports.tasks.export",
+        idempotency_key="unexpected-export-1",
+        request_fingerprint="fingerprint",
+        payload=_payload(published, world),
+    )
+
+    def explode(*args, **kwargs):
+        raise RuntimeError("sensitive internal backend error")
+
+    monkeypatch.setattr(services.ReportExportService, "export", explode)
+
+    assert export_report.apply(
+        kwargs={"job_id": str(job.pk), "payload": job.payload}, throw=True
+    ).result == str(job.pk)
+
+    job.refresh_from_db()
+    assert job.status == Job.Status.FAILED
+    assert job.error_code == "export_failed"
+    assert job.error_message == "The report could not be generated."
+    assert job.result_payload == {"error": "RuntimeError"}
+    assert "sensitive internal backend error" not in job.error_message
+
+    failure = WorkerFailure.objects.get(job=job)
+    assert failure.failure_code == "export_failed"
+    assert failure.failure_kind == "task_terminal_failure"
+    assert failure.safe_message == "The report could not be generated."
+    assert failure.metadata == {"error_type": "RuntimeError"}

@@ -76,7 +76,11 @@ export const ALoMatrixSection = memo(function ALoMatrixSection({
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
+    <form
+      onSubmit={onSubmit}
+      className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-[var(--hairline,var(--border))] bg-[var(--surface-panel,var(--card))] p-5 shadow-[var(--elevation-raised,var(--shadow-sm))]"
+      noValidate
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h5 className="text-sm font-medium">
           1. Assessment → Learning Outcome (A→LO) relative weights

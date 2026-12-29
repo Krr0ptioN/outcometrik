@@ -1,7 +1,25 @@
+'use client';
+
+import { Suspense, lazy } from 'react';
 import { cn } from '../../utils/cn';
 import { RecordStateBadge } from '../record-state-badge';
 import { ChartFrame } from './chart-frame';
+import type { OutcomeBarRow } from './distribution-charts-canvas';
 import { SCORE_BANDS, type BandCounts } from './scale';
+
+export type { OutcomeBarRow };
+
+const OutcomeBarCanvas = lazy(() =>
+  import('./distribution-charts-canvas').then((mod) => ({
+    default: mod.OutcomeBarCanvas,
+  })),
+);
+
+const GradeDistributionCanvas = lazy(() =>
+  import('./distribution-charts-canvas').then((mod) => ({
+    default: mod.GradeDistributionCanvas,
+  })),
+);
 
 const total = (counts: BandCounts) =>
   SCORE_BANDS.reduce((sum, band) => sum + counts[band.key], 0);
@@ -30,6 +48,43 @@ export interface BandDistributionRow {
   code: string;
   label?: string;
   counts: BandCounts;
+}
+
+/** Responsive class-average bars for the instructor course overview. */
+export function OutcomeBarChart({
+  label,
+  rows,
+}: {
+  label: string;
+  rows: readonly OutcomeBarRow[];
+}) {
+  return (
+    <ChartFrame
+      table={{
+        caption: `${label}.`,
+        columns: ['Outcome', 'Class average', 'Coverage'],
+        rows: rows.map((row) => ({
+          id: row.id,
+          cells: [
+            row.label ? `${row.code} · ${row.label}` : row.code,
+            row.value === null ? '—' : row.value.toFixed(1),
+            row.detail ?? '—',
+          ],
+        })),
+      }}
+    >
+      <Suspense
+        fallback={
+          <div
+            data-slot="chart"
+            className="h-[min(28rem,70vh)] w-full min-w-0 rounded-md bg-muted/20"
+          />
+        }
+      >
+        <OutcomeBarCanvas rows={rows} />
+      </Suspense>
+    </ChartFrame>
+  );
 }
 
 /** One stacked bar per outcome: how many students fall in each of the four bands. */
@@ -86,6 +141,7 @@ export function BandDistributionChart({
                             style={{
                               flexGrow: row.counts[band.key],
                               flexBasis: 0,
+                              backgroundColor: band.color,
                             }}
                           />
                         ),
@@ -117,7 +173,6 @@ export function GradeDistributionChart({
   excluded: ReadonlyArray<{ label: string; count: number }>;
 }) {
   const scored = total(counts);
-  const tallest = Math.max(1, ...SCORE_BANDS.map((b) => counts[b.key]));
   const rest = excluded.filter((item) => item.count > 0);
   return (
     <ChartFrame
@@ -144,27 +199,16 @@ export function GradeDistributionChart({
             className="w-fit"
           />
         ) : (
-          <ul className="grid max-w-md grid-cols-4 items-end gap-2">
-            {SCORE_BANDS.map((band) => (
-              <li
-                key={band.key}
-                className="flex flex-col items-center gap-1 text-xs"
-              >
-                <span className="font-semibold tabular-nums">
-                  {counts[band.key]}
-                </span>
-                <span aria-hidden="true" className="flex h-24 w-full items-end">
-                  <span
-                    className={cn('w-full rounded-t-sm', band.fill)}
-                    style={{ height: `${(counts[band.key] / tallest) * 100}%` }}
-                  />
-                </span>
-                <span className="border-t border-border pt-1 text-muted-foreground">
-                  {band.label}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <Suspense
+            fallback={
+              <div
+                data-slot="chart"
+                className="h-48 w-full max-w-lg rounded-md bg-muted/20"
+              />
+            }
+          >
+            <GradeDistributionCanvas counts={counts} />
+          </Suspense>
         )}
         <p className="text-xs text-muted-foreground">
           {scored} scored

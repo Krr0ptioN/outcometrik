@@ -1,3 +1,7 @@
+import os
+import socket
+from uuid import NAMESPACE_DNS, UUID, uuid4, uuid5
+
 from celery import shared_task
 from django.utils import timezone
 
@@ -8,6 +12,12 @@ from .services import JobService
 
 BACKFILL_DEFINITIONS = {}
 
+RELAY_OWNER_TOKEN = (
+    UUID(os.environ["CELERY_RELAY_OWNER_TOKEN"])
+    if os.getenv("CELERY_RELAY_OWNER_TOKEN")
+    else uuid5(NAMESPACE_DNS, f"{socket.gethostname()}:{os.getpid()}:{uuid4()}")
+)
+
 
 def register_backfill(definition) -> None:
     """Register a domain-owned definition during worker startup."""
@@ -15,8 +25,10 @@ def register_backfill(definition) -> None:
 
 
 @shared_task(name="jobs.relay_outbox", ignore_result=True)
-def relay_outbox() -> None:
-    academic_service_provider.provide(JobService).relay_pending_messages()
+def relay_outbox() -> dict[str, int]:
+    return academic_service_provider.provide(JobService).relay_pending_messages(
+        owner_token=RELAY_OWNER_TOKEN
+    )
 
 
 @shared_task(bind=True, name="jobs.run_backfill", ignore_result=True)

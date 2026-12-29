@@ -2,13 +2,12 @@
 
 import uuid
 
-import django.db.models.deletion
 import django.utils.timezone
 from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-    dependencies = [("jobs", "0003_job_execution_token")]
+    dependencies = [("jobs", "0004_async_reliability")]
 
     operations = [
         migrations.CreateModel(
