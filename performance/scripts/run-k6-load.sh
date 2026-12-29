@@ -3,7 +3,7 @@
 # production-equivalent Gunicorn + isolated PostgreSQL load stack.
 #
 # Usage:
-#   ./performance/scripts/run-k6-load.sh --scenario <smoke|load|stress|spike|soak> \
+#   ./performance/scripts/run-k6-load.sh --scenario <smoke|load|stress|spike|soak|async> \
 #     [--seed] [--with-observability] [--base-url http://localhost:8000] [--skip-stack]
 set -euo pipefail
 
@@ -21,7 +21,7 @@ usage() {
 Usage: ./performance/scripts/run-k6-load.sh [options]
 
 Options:
-  --scenario <name>       Scenario to run: smoke | load | stress | spike | soak (default: smoke)
+  --scenario <name>       Scenario to run: smoke | load | stress | spike | soak | async (default: smoke)
   --seed                  Seed isolated benchmark DB via observe_perf.seed --publish
   --with-observability    Start Prometheus + Grafana + postgres_exporter and stream k6 metrics
   --base-url <url>        Target API base URL (default: http://localhost:${API_HOST_PORT:-8000})
@@ -73,9 +73,9 @@ while [ $# -gt 0 ]; do
 done
 
 case "$SCENARIO" in
-  smoke|load|stress|spike|soak) ;;
+  smoke|load|stress|spike|soak|async) ;;
   *)
-    echo "Invalid --scenario '$SCENARIO'. Expected one of: smoke, load, stress, spike, soak." >&2
+    echo "Invalid --scenario '$SCENARIO'. Expected one of: smoke, load, stress, spike, soak, async." >&2
     exit 2
     ;;
 esac
@@ -106,6 +106,9 @@ fi
 
 COMPOSE_FILES=(-f infra/compose.yaml -f infra/compose.load.yaml)
 COMPOSE_SERVICES=(db-perf valkey valkey-cache api)
+if [ "$SCENARIO" = "async" ]; then
+  COMPOSE_SERVICES+=(worker)
+fi
 if [ "$WITH_OBSERVABILITY" = true ]; then
   COMPOSE_FILES+=(-f infra/observability/compose.observability.yaml)
   COMPOSE_SERVICES+=(postgres-exporter prometheus grafana)
@@ -162,6 +165,11 @@ K6_ENV=(
   "PERF_ENFORCE_LATENCY_TARGETS=${PERF_ENFORCE_LATENCY_TARGETS:-true}"
   "K6_SUMMARY_PATH=${SUMMARY_REL}"
 )
+for var in ASYNC_PEAK_VUS ASYNC_POLL_LIMIT ASYNC_WARMUP ASYNC_PRESSURE_RAMP ASYNC_PRESSURE_HOLD ASYNC_RECOVERY; do
+  if [ -n "${!var+x}" ]; then
+    K6_ENV+=("${var}=${!var}")
+  fi
+done
 
 if [ "$WITH_OBSERVABILITY" = true ]; then
   PROM_RW_URL="${K6_PROMETHEUS_RW_SERVER_URL:-http://localhost:${PROMETHEUS_HOST_PORT}/api/v1/write}"
