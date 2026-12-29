@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from uuid import UUID
 
 from celery import shared_task
@@ -16,11 +17,14 @@ from jobs.workflows import (
     persist_claim_failure,
     persist_context_failure,
     requeue_job,
+    retry_after_context_failure,
     retry_countdown,
 )
 
 from .models import ReportExportArtifact
 from .services import ExportNotFound, ExportTooLarge, ReportExportService, ReportGenerationError
+
+logger = logging.getLogger(__name__)
 
 
 @shared_task(
@@ -47,8 +51,7 @@ def export_report(self, *, job_id: str, payload: dict) -> str:
         parent_context = apply_task_context(job, self)
     except DatabaseError as exc:
         if self.request.retries < self.max_retries:
-            requeue_job(job)
-            raise self.retry(exc=exc, countdown=retry_countdown(self))
+            retry_after_context_failure(job, task=self, exc=exc)
         persist_context_failure(job, task=self)
         return str(job_id)
     job.update_progress(10, "Preparing report export", execution_token=job.execution_token)
@@ -127,7 +130,7 @@ def export_report(self, *, job_id: str, payload: dict) -> str:
             default_storage.delete(stored_name)
         if self.request.retries < self.max_retries:
             requeue_job(job)
-            raise self.retry(exc=exc)
+            raise self.retry(exc=exc, countdown=retry_countdown(self))
         job.mark_failed(
             "export_failed",
             "The report could not be generated.",
@@ -138,6 +141,45 @@ def export_report(self, *, job_id: str, payload: dict) -> str:
             task_name=job.task_name,
             failure_code="export_failed",
             failure_kind="retry_exhausted",
+            safe_message="The report could not be generated.",
+            attempt_count=self.request.retries + 1,
+            max_attempts=self.max_retries + 1,
+            metadata={"error_type": type(exc).__name__},
+        )
+    except (KeyError, TypeError, ValueError) as exc:
+        if stored_name and not ReportExportArtifact.objects.filter(file=stored_name).exists():
+            default_storage.delete(stored_name)
+        job.mark_failed(
+            "export_failed",
+            "The report export payload is invalid.",
+            {"error": type(exc).__name__},
+            execution_token=job.execution_token,
+        )
+        record_worker_failure(
+            job,
+            task_name=job.task_name,
+            failure_code="export_failed",
+            failure_kind="poison_message",
+            safe_message="The report export payload is invalid.",
+            attempt_count=self.request.retries + 1,
+            max_attempts=self.max_retries + 1,
+            metadata={"error_type": type(exc).__name__},
+        )
+    except Exception as exc:
+        logger.exception("Report export task failed for job %s", job.pk)
+        if stored_name and not ReportExportArtifact.objects.filter(file=stored_name).exists():
+            default_storage.delete(stored_name)
+        job.mark_failed(
+            "export_failed",
+            "The report could not be generated.",
+            {"error": type(exc).__name__},
+            execution_token=job.execution_token,
+        )
+        record_worker_failure(
+            job,
+            task_name=job.task_name,
+            failure_code="export_failed",
+            failure_kind="task_terminal_failure",
             safe_message="The report could not be generated.",
             attempt_count=self.request.retries + 1,
             max_attempts=self.max_retries + 1,

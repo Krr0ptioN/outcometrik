@@ -9,7 +9,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.db import DatabaseError
+from django.db import DatabaseError, IntegrityError
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -601,3 +601,13 @@ def test_retry_after_context_failure_still_retries_when_requeue_raises_database_
         retry_after_context_failure(claimed, task=task, exc=original_error)
 
     assert retry_calls == [(original_error, 15)]
+
+
+def test_acquire_scheduler_lease_handles_cold_start_unique_constraint_race(monkeypatch):
+    monkeypatch.setattr(
+        SchedulerLease.objects,
+        "create",
+        Mock(side_effect=IntegrityError("duplicate key value violates unique constraint")),
+    )
+
+    assert JobRelay.acquire_scheduler_lease(uuid4()) is False

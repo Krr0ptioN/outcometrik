@@ -14,6 +14,7 @@ from jobs.workflows import (
     persist_claim_failure,
     persist_context_failure,
     requeue_job,
+    retry_after_context_failure,
     retry_countdown,
     validation_payload,
 )
@@ -41,8 +42,7 @@ def _run_import(*, job_id: str, kind: str, task: Any) -> str:
         parent_context = apply_task_context(job, task)
     except DatabaseError as exc:
         if task.request.retries < task.max_retries:
-            requeue_job(job)
-            raise task.retry(exc=exc, countdown=retry_countdown(task))
+            retry_after_context_failure(job, task=task, exc=exc)
         persist_context_failure(job, task=task)
         return str(job_id)
     payload = job.payload

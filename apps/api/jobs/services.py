@@ -178,12 +178,16 @@ class JobRelay:
                 SchedulerLease.objects.select_for_update().filter(name="jobs.relay_outbox").first()
             )
             if lease is None:
-                SchedulerLease.objects.create(
-                    name="jobs.relay_outbox",
-                    owner_token=owner_token,
-                    expires_at=expires_at,
-                    heartbeat_at=now,
-                )
+                try:
+                    with transaction.atomic():
+                        SchedulerLease.objects.create(
+                            name="jobs.relay_outbox",
+                            owner_token=owner_token,
+                            expires_at=expires_at,
+                            heartbeat_at=now,
+                        )
+                except IntegrityError:
+                    return False
                 return True
             if lease.owner_token != owner_token and lease.expires_at > now:
                 return False
