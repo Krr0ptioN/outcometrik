@@ -1,0 +1,236 @@
+{
+  "uid": "outcometrik-general-ops",
+  "title": "Outcometrik — General Health, Analytics & Active Load",
+  "tags": ["application", "operations", "health", "analytics"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Web UI Health (/)",
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "probe_success", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "API Health (/api/health/status)",
+      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "probe_success", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "PostgreSQL 17 Status",
+      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "pg_up", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Ready Pods (ns: outcometrik)",
+      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum(kube_pod_status_ready{namespace=\"outcometrik\",condition=\"true\"})", "refId": "A" }]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Pod Restarts (Total)",
+      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum(kube_pod_container_status_restarts_total{namespace=\"outcometrik\"})", "refId": "A" }]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "PG17 Cache Hit Ratio (outcometrik)",
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 2 } },
+      "targets": [
+        {
+          "expr": "100 * pg_stat_database_blks_hit{datname=\"outcometrik\"} / clamp_min(pg_stat_database_blks_hit{datname=\"outcometrik\"} + pg_stat_database_blks_read{datname=\"outcometrik\"}, 1)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Active Load — Live Component Log & Request Activity (Loki)",
+      "gridPos": { "x": 0, "y": 4, "w": 8, "h": 7 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        { "expr": "sum by (container) (rate({namespace=\"outcometrik\"}[1m]))", "legendFormat": "{{container}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Active Load — PG17 Connections & Commits/sec (outcometrik)",
+      "gridPos": { "x": 8, "y": 4, "w": 8, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "pg_stat_database_numbackends{datname=\"outcometrik\"}", "legendFormat": "Active Connections", "refId": "A" },
+        { "expr": "rate(pg_stat_database_xact_commit{datname=\"outcometrik\"}[1m])", "legendFormat": "Commits / sec", "refId": "B" }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Live End-to-End Blackbox Response Time (Web vs. API)",
+      "gridPos": { "x": 16, "y": 4, "w": 8, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "targets": [
+        { "expr": "probe_duration_seconds", "legendFormat": "Probe", "refId": "A" }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Application Error & Exception Rate (Loki)",
+      "gridPos": { "x": 0, "y": 11, "w": 8, "h": 7 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        { "expr": "sum(rate({namespace=\"outcometrik\"} |~ \"(?i)(error|exception|traceback| 50[0-9] )\" [1m]))", "legendFormat": "Errors / sec", "refId": "A" }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Celery Durable Outbox Relay Rate (jobs.relay_outbox)",
+      "gridPos": { "x": 8, "y": 11, "w": 8, "h": 7 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        { "expr": "sum(rate({namespace=\"outcometrik\"} |= \"jobs.relay_outbox\" |= \"succeeded\" [1m]))", "legendFormat": "Outbox Relays / sec", "refId": "A" }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "PG17 Tuple Analytics (Fetched / Inserted / Updated / Deleted)",
+      "gridPos": { "x": 16, "y": 11, "w": 8, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "rate(pg_stat_database_tup_fetched{datname=\"outcometrik\"}[1m])", "legendFormat": "Fetched/s", "refId": "A" },
+        { "expr": "rate(pg_stat_database_tup_inserted{datname=\"outcometrik\"}[1m])", "legendFormat": "Inserted/s", "refId": "B" },
+        { "expr": "rate(pg_stat_database_tup_updated{datname=\"outcometrik\"}[1m])", "legendFormat": "Updated/s", "refId": "C" },
+        { "expr": "rate(pg_stat_database_tup_deleted{datname=\"outcometrik\"}[1m])", "legendFormat": "Deleted/s", "refId": "D" }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "PG17 Database Size (outcometrik)",
+      "gridPos": { "x": 0, "y": 18, "w": 6, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "bytes" } },
+      "targets": [{ "expr": "pg_database_size_bytes{datname=\"outcometrik\"}", "refId": "A" }]
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "PG17 Rollbacks, Deadlocks & Temp Spills",
+      "gridPos": { "x": 6, "y": 18, "w": 9, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "rate(pg_stat_database_xact_rollback{datname=\"outcometrik\"}[1m])", "legendFormat": "Rollbacks/s", "refId": "A" },
+        { "expr": "pg_stat_database_deadlocks{datname=\"outcometrik\"}", "legendFormat": "Deadlocks (total)", "refId": "B" },
+        { "expr": "rate(pg_stat_database_temp_bytes{datname=\"outcometrik\"}[1m])", "legendFormat": "Temp Bytes/s", "refId": "C" }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Kubernetes Workload Availability (ns: outcometrik)",
+      "gridPos": { "x": 15, "y": 18, "w": 9, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "kube_deployment_status_replicas_available{namespace=\"outcometrik\"}", "legendFormat": "{{deployment}}", "refId": "A" },
+        { "expr": "sum(kube_pod_status_ready{namespace=\"outcometrik\",pod=~\"outcometrik-api-.*\",condition=\"true\"})", "legendFormat": "outcometrik-api (Rollout)", "refId": "B" }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Host CPU Utilization & 1m Load Average",
+      "gridPos": { "x": 0, "y": 24, "w": 12, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } },
+      "targets": [
+        {
+          "expr": "100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\",instance=~\".*:9100\"}[2m])) * 100)",
+          "legendFormat": "CPU {{instance}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Host Memory Utilization & 10G Network Throughput",
+      "gridPos": { "x": 12, "y": 24, "w": 12, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } },
+      "targets": [
+        {
+          "expr": "100 * (1 - node_memory_MemAvailable_bytes{instance=~\".*:9100\"} / node_memory_MemTotal_bytes{instance=~\".*:9100\"})",
+          "legendFormat": "Mem % {{instance}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "logs",
+      "title": "Outcometrik Errors & Warnings Stream (Loki)",
+      "gridPos": { "x": 0, "y": 31, "w": 12, "h": 8 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        { "expr": "{namespace=\"outcometrik\"} |~ \"(?i)(error|exception|traceback|warn)\"", "refId": "A" }
+      ],
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending" }
+    },
+    {
+      "id": 19,
+      "type": "logs",
+      "title": "Outcometrik Live Application & Worker Stream (Loki)",
+      "gridPos": { "x": 12, "y": 31, "w": 12, "h": 8 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        { "expr": "{namespace=\"outcometrik\"}", "refId": "A" }
+      ],
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending" }
+    }
+  ]
+}

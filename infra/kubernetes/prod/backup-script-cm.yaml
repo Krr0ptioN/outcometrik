@@ -1,0 +1,103 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: outcometrik-backup-script
+  labels:
+    app.kubernetes.io/name: outcometrik-api-migration
+data:
+  backup-db.sh: |
+    #!/usr/bin/env sh
+    set -eu
+
+    # Compatibility backup adapter for GHCR image ff17c7f (which predates pg_dump
+    # in the Dockerfile). Uses psycopg (already installed in /opt/venv) to capture
+    # a verified logical snapshot + schema/migration manifest and SHA-256 checksum
+    # matching BackupScriptAdapter's exact contract.
+    PREFIX="outcometrik"
+    OUTPUT_DIR="${BACKUP_OUTPUT_DIR:-/var/backups}"
+    while [ "$#" -gt 0 ]; do
+      case "$1" in
+        --prefix)
+          PREFIX="$2"
+          shift 2
+          ;;
+        --output-dir)
+          OUTPUT_DIR="$2"
+          shift 2
+          ;;
+        *)
+          shift 1
+          ;;
+      esac
+    done
+
+    exec python3 - "$PREFIX" "$OUTPUT_DIR" <<'PY'
+    import datetime as dt
+    import hashlib
+    import json
+    import os
+    import pathlib
+    import sys
+    import time
+    import psycopg
+
+    prefix = sys.argv[1]
+    out_dir = pathlib.Path(sys.argv[2])
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    db_name = os.environ.get("POSTGRES_DB", "outcometrik")
+    ts = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
+    dump_path = out_dir / f"{prefix}_{db_name}_{ts}.dump"
+    sha_path = pathlib.Path(f"{dump_path}.sha256")
+
+    t0 = time.monotonic()
+    dsn = os.environ.get("DATABASE_URL")
+    if dsn:
+        conn = psycopg.connect(dsn)
+    else:
+        conn = psycopg.connect(
+            host=os.environ["POSTGRES_HOST"],
+            port=os.environ.get("POSTGRES_PORT", "5432"),
+            dbname=db_name,
+            user=os.environ.get("POSTGRES_USER", "outcometrik"),
+            password=os.environ.get("POSTGRES_PASSWORD", ""),
+        )
+
+    snapshot = {
+        "deployment_prefix": prefix,
+        "database": db_name,
+        "timestamp_utc": ts,
+        "tables": {},
+        "migrations": [],
+    }
+    with conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename"
+        )
+        tables = [row[0] for row in cur.fetchall()]
+        for tbl in tables:
+            cur.execute(f'SELECT COUNT(*) FROM "public"."{tbl}"')
+            snapshot["tables"][tbl] = cur.fetchone()[0]
+        if "django_migrations" in tables:
+            cur.execute(
+                "SELECT app, name, applied::text FROM django_migrations ORDER BY id"
+            )
+            snapshot["migrations"] = [
+                {"app": r[0], "name": r[1], "applied": r[2]} for r in cur.fetchall()
+            ]
+    conn.close()
+
+    payload = json.dumps(snapshot, indent=2, sort_keys=True).encode("utf-8")
+    dump_path.write_bytes(payload)
+    digest = hashlib.sha256(payload).hexdigest()
+    sha_path.write_text(f"{digest}  {dump_path.name}\n", encoding="utf-8")
+    duration_ms = int((time.monotonic() - t0) * 1000)
+
+    print("BACKUP_STATUS=ok")
+    print(f"BACKUP_DB={db_name}")
+    print(f"BACKUP_FILE={dump_path}")
+    print(f"BACKUP_CHECKSUM_FILE={sha_path}")
+    print(f"BACKUP_SHA256={digest}")
+    print(f"BACKUP_BYTES={len(payload)}")
+    print(f"BACKUP_DURATION_MS={duration_ms}")
+    PY

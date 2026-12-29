@@ -1,0 +1,147 @@
+{
+  "database": {
+    "datname": "outcometrik",
+    "numbackends": 14,
+    "xact_commit": 1686820,
+    "xact_rollback": 65,
+    "blks_read": 224,
+    "blks_hit": 17025376,
+    "cache_hit_pct": 99.9987,
+    "tup_returned": 187153313,
+    "tup_fetched": 9527487,
+    "tup_inserted": 10915,
+    "tup_updated": 1161,
+    "tup_deleted": 105,
+    "deadlocks": 0,
+    "temp_files": 0,
+    "temp_bytes": 0
+  },
+  "top_tables": [
+    {
+      "relname": "access_scope",
+      "seq_scan": 187122,
+      "idx_scan": 387881,
+      "n_live_tup": 11,
+      "n_dead_tup": 0,
+      "total_bytes": 40960
+    },
+    {
+      "relname": "academic_courseoffering",
+      "seq_scan": 368559,
+      "idx_scan": 120130,
+      "n_live_tup": 8,
+      "n_dead_tup": 0,
+      "total_bytes": 147456
+    },
+    {
+      "relname": "academic_program",
+      "seq_scan": 327100,
+      "idx_scan": 93885,
+      "n_live_tup": 2,
+      "n_dead_tup": 0,
+      "total_bytes": 114688
+    },
+    {
+      "relname": "access_roleassignment",
+      "seq_scan": 321395,
+      "idx_scan": 93811,
+      "n_live_tup": 242,
+      "n_dead_tup": 0,
+      "total_bytes": 172032
+    },
+    {
+      "relname": "academic_programoutcome",
+      "seq_scan": 40755,
+      "idx_scan": 330358,
+      "n_live_tup": 33,
+      "n_dead_tup": 0,
+      "total_bytes": 114688
+    },
+    {
+      "relname": "access_role",
+      "seq_scan": 152,
+      "idx_scan": 368982,
+      "n_live_tup": 4,
+      "n_dead_tup": 0,
+      "total_bytes": 40960
+    },
+    {
+      "relname": "access_role_capabilities",
+      "seq_scan": 12,
+      "idx_scan": 368765,
+      "n_live_tup": 38,
+      "n_dead_tup": 0,
+      "total_bytes": 106496
+    },
+    {
+      "relname": "auth_user",
+      "seq_scan": 350486,
+      "idx_scan": 5488,
+      "n_live_tup": 48,
+      "n_dead_tup": 9,
+      "total_bytes": 106496
+    },
+    {
+      "relname": "django_session",
+      "seq_scan": 278,
+      "idx_scan": 316135,
+      "n_live_tup": 144,
+      "n_dead_tup": 10,
+      "total_bytes": 294912
+    },
+    {
+      "relname": "academic_academicterm",
+      "seq_scan": 35070,
+      "idx_scan": 280541,
+      "n_live_tup": 3,
+      "n_dead_tup": 0,
+      "total_bytes": 57344
+    },
+    {
+      "relname": "academic_calculationrun",
+      "seq_scan": 35073,
+      "idx_scan": 195852,
+      "n_live_tup": 8,
+      "n_dead_tup": 8,
+      "total_bytes": 278528
+    },
+    {
+      "relname": "access_directcapabilitygrant",
+      "seq_scan": 15,
+      "idx_scan": 192956,
+      "n_live_tup": 3,
+      "n_dead_tup": 0,
+      "total_bytes": 122880
+    },
+    {
+      "relname": "academic_publication",
+      "seq_scan": 52646,
+      "idx_scan": 122383,
+      "n_live_tup": 7,
+      "n_dead_tup": 0,
+      "total_bytes": 221184
+    },
+    {
+      "relname": "academic_outcomescore",
+      "seq_scan": 19,
+      "idx_scan": 174719,
+      "n_live_tup": 3452,
+      "n_dead_tup": 0,
+      "total_bytes": 4325376
+    },
+    {
+      "relname": "academic_enrollment",
+      "seq_scan": 58903,
+      "idx_scan": 72003,
+      "n_live_tup": 231,
+      "n_dead_tup": 1,
+      "total_bytes": 212992
+    }
+  ],
+  "outbox": {
+    "total": 0,
+    "pending": 0,
+    "dead": 0
+  },
+  "db_size_bytes": 18246803
+}

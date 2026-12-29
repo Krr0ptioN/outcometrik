@@ -1,0 +1,134 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: outcometrik-worker
+  labels:
+    app.kubernetes.io/name: outcometrik-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: outcometrik-worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: outcometrik-worker
+    spec:
+      serviceAccountName: outcometrik-api
+      automountServiceAccountToken: false
+      priorityClassName: tier-1-apps
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          image: ghcr.io/krr0ption/outcometrik-api:release
+          imagePullPolicy: IfNotPresent
+          command: ["celery"]
+          args:
+            - -A
+            - config
+            - worker
+            - --loglevel=INFO
+            - -Q
+            - default,scoring,imports,reports,maintenance
+            - --concurrency=4
+          env:
+            - name: DJANGO_DEBUG
+              value: "false"
+            - name: MEDIA_ROOT
+              value: /tmp/media
+            - name: HOME
+              value: /tmp
+          envFrom:
+            - secretRef:
+                name: outcometrik-runtime
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: outcometrik-beat
+  labels:
+    app.kubernetes.io/name: outcometrik-beat
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: outcometrik-beat
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: outcometrik-beat
+    spec:
+      serviceAccountName: outcometrik-api
+      automountServiceAccountToken: false
+      priorityClassName: tier-1-apps
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: beat
+          image: ghcr.io/krr0ption/outcometrik-api:release
+          imagePullPolicy: IfNotPresent
+          command: ["celery"]
+          args:
+            - -A
+            - config
+            - beat
+            - --loglevel=INFO
+            - --schedule=/tmp/celerybeat-schedule
+          env:
+            - name: DJANGO_DEBUG
+              value: "false"
+            - name: MEDIA_ROOT
+              value: /tmp/media
+            - name: HOME
+              value: /tmp
+          envFrom:
+            - secretRef:
+                name: outcometrik-runtime
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

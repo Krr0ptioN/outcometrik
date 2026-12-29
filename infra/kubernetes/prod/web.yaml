@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: outcometrik-web
+  labels:
+    app.kubernetes.io/name: outcometrik-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: outcometrik-web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: outcometrik-web
+    spec:
+      automountServiceAccountToken: false
+      priorityClassName: tier-1-apps
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: outcometrik-registry
+      containers:
+        - name: web
+          image: localhost:30500/outcometrik-web:055c983
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: PORT
+              value: "3000"
+            - name: HOSTNAME
+              value: 0.0.0.0
+            - name: API_UPSTREAM
+              value: http://outcometrik-api.outcometrik.svc.cluster.local:80
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            failureThreshold: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            failureThreshold: 3
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: outcometrik-web
+  labels:
+    app.kubernetes.io/name: outcometrik-web
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: outcometrik-web
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: 30800

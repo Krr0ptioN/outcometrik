@@ -1,0 +1,78 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: outcometrik-default-deny
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: outcometrik-allow-internal-and-egress
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector: {}
+  egress:
+    # Intra-namespace communication (web -> api, api/worker/beat -> valkey, migration -> api-preview)
+    - to:
+        - podSelector: {}
+    # Cluster DNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # External PostgreSQL 17; replace the documentation-safe address for deployment.
+    - to:
+        - ipBlock:
+            cidr: 192.0.2.10/32
+      ports:
+        - protocol: TCP
+          port: 5432
+    # External observability endpoint; replace the documentation-safe address for deployment.
+    - to:
+        - ipBlock:
+            cidr: 192.0.2.21/32
+      ports:
+        - protocol: TCP
+          port: 4318
+        - protocol: TCP
+          port: 4040
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: outcometrik-allow-nodeport-ingress
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - outcometrik-web
+          - outcometrik-registry
+  policyTypes:
+    - Ingress
+  ingress:
+    # Allow NodePort traffic (including Cilium cross-node remote-node forwarding)
+    # strictly on the exposed web (3000) and temporary registry (5000) ports.
+    - ports:
+        - protocol: TCP
+          port: 3000
+        - protocol: TCP
+          port: 5000

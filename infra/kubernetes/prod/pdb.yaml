@@ -1,0 +1,19 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: outcometrik-api
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: outcometrik-api
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: outcometrik-web
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: outcometrik-web

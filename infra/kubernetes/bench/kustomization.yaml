@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Outcometrik SUT Benchmark Namespace (ns: outcometrik-bench)
+# Pinning and storage classes are deployment-specific. Configure them in the target cluster.
+namespace: outcometrik-bench
+resources:
+  - namespace.yaml

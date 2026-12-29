@@ -1,0 +1,177 @@
+{
+  "uid": "outcometrik-observability",
+  "title": "Outcometrik — Load, Resilience & Observability",
+  "tags": ["application", "k6", "kubernetes"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Outcometrik Blackbox Health",
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "probe_success",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "k6 Active VUs",
+      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "max(k6_vus)", "refId": "A" }]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "k6 Throughput (RPS)",
+      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum(rate(k6_http_reqs_total[30s]))", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "reqps" } }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "k6 Error Rate",
+      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "avg(k6_http_req_failed_rate)", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "percentunit" } }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Outcometrik Ready Pods",
+      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum(kube_pod_status_ready{namespace=\"outcometrik\",condition=\"true\"})", "refId": "A" }]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Outcometrik Pod Restarts",
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum(kube_pod_container_status_restarts_total{namespace=\"outcometrik\"})", "refId": "A" }]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "k6 Request Rate (RPS) & Active VUs",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "sum(rate(k6_http_reqs_total[15s]))", "legendFormat": "RPS", "refId": "A" },
+        { "expr": "max(k6_vus)", "legendFormat": "VUs", "refId": "B" }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "k6 HTTP Latency (p50 / p95 / p99)",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "targets": [
+        { "expr": "max(k6_http_req_duration_p99)", "legendFormat": "p99", "refId": "A" },
+        { "expr": "max(k6_http_req_duration_p95)", "legendFormat": "p95", "refId": "B" },
+        { "expr": "max(k6_http_req_duration_p50)", "legendFormat": "p50", "refId": "C" }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Per-Workflow Latency Trends (p95 ms)",
+      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ms" } },
+      "targets": [
+        { "expr": "max(k6_sdk_gradebook_full_ms_p95)", "legendFormat": "gradebook_full p95", "refId": "A" },
+        { "expr": "max(k6_sdk_evidence_student_drilldown_ms_p95)", "legendFormat": "evidence_drilldown p95", "refId": "B" },
+        { "expr": "max(k6_sdk_publication_list_staff_ms_p95)", "legendFormat": "publications_staff p95", "refId": "C" },
+        { "expr": "max(k6_sdk_analytics_cohort_program_ms_p95)", "legendFormat": "analytics_cohort p95", "refId": "D" },
+        { "expr": "max(k6_sdk_export_cohort_csv_ms_p95)", "legendFormat": "export_csv p95", "refId": "E" }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Cluster Host CPU Utilization",
+      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } },
+      "targets": [
+        {
+          "expr": "100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\",instance=~\".*:9100\"}[2m])) * 100)",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Kubernetes Deployment Replicas (ns: outcometrik)",
+      "gridPos": { "x": 0, "y": 20, "w": 12, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "kube_deployment_status_replicas_available{namespace=\"outcometrik\"}",
+          "legendFormat": "{{deployment}}",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(kube_pod_status_ready{namespace=\"outcometrik\",pod=~\"outcometrik-api-.*\",condition=\"true\"})",
+          "legendFormat": "outcometrik-api (Rollout)",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Network Throughput",
+      "gridPos": { "x": 12, "y": 20, "w": 12, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "Bps" } },
+      "targets": [
+        {
+          "expr": "sum by (instance) (rate(node_network_receive_bytes_total{instance=~\".*:9100\",device!~\"lo|veth.*|docker.*\"}[30s]))",
+          "legendFormat": "rx {{instance}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "logs",
+      "title": "Outcometrik Live Application & Worker Logs (Loki)",
+      "gridPos": { "x": 0, "y": 27, "w": 24, "h": 9 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [
+        { "expr": "{namespace=\"outcometrik\"}", "refId": "A" }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "live_counts": {
+    "auth_user": 48,
+    "academic_grade": 504,
+    "academic_enrollment": 231,
+    "jobs_job": 1,
+    "jobs_outboxmessage": 1
+  },
+  "d1_backup": {
+    "raw_sql_bytes": 6298286,
+    "full_duration_ms": 698,
+    "full_data_added_bytes": 1261,
+    "full_snapshot_id": "bbdab049ce81255bcf5824a116342bba3c68b6d27655d87c248f871a1cadf448",
+    "incr_duration_ms": 210,
+    "incr_data_added_bytes": 366
+  },
+  "d2_under_load": {
+    "backup_wall_s": 0.9,
+    "rps": 272.0,
+    "p50_ms": 34.5,
+    "p95_ms": 98.7,
+    "err_pct": 0.035
+  },
+  "d3_restore": {
+    "rto_s": 2.17,
+    "rpo_s": 0,
+    "restored_counts": {
+      "auth_user": 48,
+      "academic_grade": 504,
+      "academic_enrollment": 231,
+      "jobs_job": 1,
+      "jobs_outboxmessage": 1
+    },
+    "row_parity_100pct": true
+  },
+  "d4_crypto": {
+    "wrong_key_rejected": true,
+    "append_only_delete_rejected": true
+  }
+}

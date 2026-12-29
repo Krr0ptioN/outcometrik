@@ -1,0 +1,4 @@
+{
+  "raw": "",
+  "stderr": "ERROR:  column \"database\" does not exist\nLINE 3:       database, (\n              ^"
+}

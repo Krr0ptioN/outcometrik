@@ -1,0 +1,28 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: outcometrik
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: outcometrik
+
+resources:
+  - service-account.yaml
+  - backup-storage.yaml
+  - backup-script-cm.yaml
+  - valkey.yaml
+  - services.yaml
+  - analysis-template.yaml
+  - rollout.yaml
+  - celery.yaml
+  - registry.yaml
+  - web.yaml
+  - pdb.yaml
+  - networkpolicy.yaml
+
+images:
+  - name: ghcr.io/krr0ption/outcometrik-api
+    newTag: "055c983a1dc24061e98036d130d22b5d9ca07ba6"
+  - name: localhost:30500/outcometrik-web
+    newTag: "055c983"

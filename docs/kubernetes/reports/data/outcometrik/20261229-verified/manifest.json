@@ -1,0 +1,6 @@
+{
+  "run_id": "20261229-verified",
+  "base_url": "https://app.example.invalid",
+  "soak_duration": "3m",
+  "completed_utc": "2026-12-29T03:47:11.731648+00:00"
+}

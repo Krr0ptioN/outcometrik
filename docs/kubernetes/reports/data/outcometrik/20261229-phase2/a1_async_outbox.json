@@ -1,0 +1,18 @@
+{
+  "killed_worker_pod": "outcometrik-worker-74f665c959-9txsf",
+  "worker_ttr_s": 1.18,
+  "jobs_submitted": 3,
+  "jobs_results": {
+    "3a37eb5f-3d46-44dd-8794-5090ed53c6a4": {
+      "status": "succeeded",
+      "completion_s": 2.92
+    }
+  },
+  "succeeded_count": 1,
+  "outbox_pg17": {
+    "total": 1,
+    "sent": 1,
+    "pending": 0,
+    "dead": 0
+  }
+}

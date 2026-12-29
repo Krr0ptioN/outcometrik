@@ -1,0 +1,43 @@
+# Multi-stage Next.js production container for Krr0ptioN/outcometrik apps/web
+FROM node:22-slim AS builder
+
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV NX_DAEMON=false
+
+RUN npm install -g pnpm@12.16.1
+
+WORKDIR /workspace
+
+# Copy workspace manifests first for layer caching
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml nx.json tsconfig.base.json .npmrc ./
+COPY apps/web/package.json ./apps/web/package.json
+COPY libs/ui ./libs/ui
+
+RUN pnpm install --frozen-lockfile --filter @outcometrik/web...
+
+COPY apps/web ./apps/web
+
+ARG API_UPSTREAM=http://outcometrik-api.outcometrik.svc.cluster.local:80
+ENV API_UPSTREAM=${API_UPSTREAM}
+
+RUN pnpm --filter @outcometrik/web exec next build
+
+FROM node:22-slim AS runner
+
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
+
+WORKDIR /workspace
+
+COPY --from=builder --chown=node:node /workspace/package.json /workspace/pnpm-workspace.yaml ./
+COPY --from=builder --chown=node:node /workspace/node_modules ./node_modules
+COPY --from=builder --chown=node:node /workspace/apps/web ./apps/web
+COPY --from=builder --chown=node:node /workspace/libs/ui ./libs/ui
+
+USER node
+WORKDIR /workspace/apps/web
+EXPOSE 3000
+
+CMD ["node", "/workspace/node_modules/next/dist/bin/next", "start", "-H", "0.0.0.0", "-p", "3000"]

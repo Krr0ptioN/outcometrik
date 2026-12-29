@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: outcometrik-bench
+  labels:
+    example.invalid/domain: compute
+    example.invalid/workload: benchmark
