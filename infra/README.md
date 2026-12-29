@@ -2,20 +2,37 @@
 
 Local Docker Compose definitions and infrastructure automation. Database-specific setup is in `db`.
 
+## Kubernetes deployment owner
+
+The Kubernetes deployment integration lives in `infra/kubernetes/base`. Argo CD
+owns synchronization, and the Argo Rollouts controller owns the blue/green
+cutover. The new ReplicaSet is exposed through `outcometrik-api-preview` while
+the active `outcometrik-api` Service remains on the current version.
+
+Argo Rollouts runs the existing `pre_cutover_migrate` command as a
+pre-promotion Analysis Job. The Job performs plan, backup, advisory-lock,
+bounded migration, system-health, and preview-health gates. Only a successful
+AnalysisRun lets the controller switch the active Service selector. Failed
+gates leave the current version serving traffic.
+
+The cluster must provide Argo Rollouts, the `outcometrik-runtime` secret through
+the cluster secret manager, and encrypted retained storage for the
+`outcometrik-db-backups` PVC. See [`infra/kubernetes/README.md`](kubernetes/README.md)
+for the release, backup, and rollback contract.
+
 ## API deployment inventory
 
-The deployment owner is GitHub Actions, through `.github/workflows/api.cd.yml`.
-After the `CI` workflow succeeds for a push to `main`, that workflow builds and
-publishes the immutable commit-tagged API image to GHCR and invokes the Render
-deploy hook with the image URL. Render owns the `outcometrik-api` web service
-declared in `infra/render.yaml`; its health URL is
-`https://outcometrik.mardin.cc/api/health/status`.
+The Kubernetes deployment owner is Argo CD, with Argo Rollouts owning the
+`outcometrik-api` blue/green Service selector switch. GitHub Actions remains the
+artifact builder and publishes immutable commit-tagged API images to GHCR. The
+GitOps release updates the pinned image tag in `infra/kubernetes/base` and Argo
+CD reconciles that commit into the cluster.
 
-The current Render integration is a single-service, replace-in-place deployment:
-it has no second candidate service, candidate URL, or traffic-switch API. The
-Render deploy hook therefore cannot truthfully provide the candidate identity
-and traffic-switch caller required for a blue/green cutover. This repository
-does not fabricate those resources.
+`infra/render.yaml` and the Render deploy step in `.github/workflows/api.cd.yml`
+are the legacy single-service deployment path. Render has no second candidate
+service or traffic-switch API, so it cannot satisfy this guarded blue/green
+contract. It must not be treated as the owner once the Kubernetes application
+is promoted.
 
 ## Guarded migration contract seam
 
@@ -31,11 +48,13 @@ passes:
 CUTOVER_ALLOWED=true deployment=<deployment-id>
 ```
 
-`infra/scripts/guarded-cutover.sh` is the tested deployment-owner seam. A
-future platform caller must pipe the complete command output into that script
-and place the traffic-switch command after `--`; the script consumes the exact
+`infra/scripts/guarded-cutover.sh` remains a tested local/portable contract
+adapter. A non-Kubernetes caller can pipe the complete command output into that
+script and place the traffic-switch command after `--`; it consumes the exact
 authorization and refuses to invoke the command for missing, false, or
-different-deployment authorization. For example:
+different-deployment authorization. For Kubernetes, the Rollouts AnalysisRun
+consumes the command's exit status directly and the Rollouts controller owns
+the Service selector switch.
 
 ```sh
 set -o pipefail
@@ -47,12 +66,12 @@ python manage.py pre_cutover_migrate \
       --deployment-id "$DEPLOYMENT_ID" -- ./switch-traffic "$CANDIDATE_URL"
 ```
 
-The current Render owner does not execute this seam because it cannot supply a
-candidate URL or a traffic-switch command. Connecting it to Render requires a
-platform change that provides both, plus an operator-approved backup identity
-and success signal. Until then, the existing container entrypoint keeps
-`safe_migrate` in place; it must remain until the replacement deployment-owned
-guard is operational.
+The Kubernetes replacement uses the preview Service as the candidate URL and a
+retained backup PVC as the current backup artifact store. The cluster owner must
+replace that PVC with the approved encrypted snapshot/PITR adapter when one is
+available. The existing container entrypoint keeps `safe_migrate` for legacy
+and local paths; it must remain until the Kubernetes Job has been installed,
+exercised, and accepted.
 
 Schema rollback is forward-only: failed or completed migrations are not
 automatically reversed. Deployments must use a compatible forward fix and a
