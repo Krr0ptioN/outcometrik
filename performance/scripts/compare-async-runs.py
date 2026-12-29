@@ -109,7 +109,7 @@ def main() -> int:
     else:
         baseline = [run["throughput"] for run in runs if run["revision"] == "baseline"]
         treatment = [run["throughput"] for run in runs if run["revision"] == "treatment"]
-        result = compare(baseline, treatment)
+        result = compare(baseline, treatment, higher_is_better=True)
         result.update({"runs": runs, "alternation_required": True, "minimum_repetitions": args.minimum_repetitions})
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

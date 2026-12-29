@@ -33,7 +33,11 @@ def summarize(values: Iterable[float]) -> dict[str, float | int | None]:
     }
 
 
-def compare(baseline: Iterable[float], treatment: Iterable[float]) -> dict[str, object]:
+def compare(
+    baseline: Iterable[float],
+    treatment: Iterable[float],
+    higher_is_better: bool = False,
+) -> dict[str, object]:
     """Compare samples and suppress a performance claim when noise dominates.
 
     A positive claim is only returned when both sides have five observations and
@@ -56,8 +60,9 @@ def compare(baseline: Iterable[float], treatment: Iterable[float]) -> dict[str, 
     relative_delta = median_delta / float(before_summary["median"]) if before_summary["median"] else None
     comparable = len(before) >= 5 and len(after) >= 5
     meaningful = comparable and relative_delta is not None and abs(relative_delta) > 0.05 and abs(median_delta) > standard_error
+    improved = median_delta > 0 if higher_is_better else median_delta < 0
     return {
-        "verdict": "TREATMENT_FASTER" if meaningful and median_delta < 0 else "TREATMENT_SLOWER" if meaningful else "NO_CLAIM",
+        "verdict": "TREATMENT_FASTER" if meaningful and improved else "TREATMENT_SLOWER" if meaningful else "NO_CLAIM",
         "baseline": before_summary,
         "treatment": after_summary,
         "median_delta": median_delta,

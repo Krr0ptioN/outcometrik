@@ -70,7 +70,12 @@ function submit(path: string, payload: Json, key: string): string | null {
   );
   check(response, { [`async ${path} accepted`]: (r) => r.status === 202 });
   if (response.status !== 202) return null;
-  const responsePayload = JSON.parse(String(response.body)) as Json;
+  let responsePayload: Json;
+  try {
+    responsePayload = JSON.parse(String(response.body)) as Json;
+  } catch {
+    return null;
+  }
   return typeof responsePayload.job_id === 'string'
     ? responsePayload.job_id
     : null;
@@ -108,7 +113,7 @@ async function runAsyncWorkload(): Promise<void> {
   const csv = template?.sample_csv;
   if (typeof csv !== 'string') return;
   if (__VU === 1 && __ITER === 0) {
-    submit(
+    const importJob = submit(
       '/api/v1/grades/import/apply/',
       {
         offering: offering.id,
@@ -120,6 +125,7 @@ async function runAsyncWorkload(): Promise<void> {
       },
       `perf-async-import-${suffix}`,
     );
+    if (importJob) waitForJob(importJob);
   }
 
   const scoreJob = submit(

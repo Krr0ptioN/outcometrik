@@ -11,11 +11,15 @@ mkdir -p "$(dirname "$OUTPUT_FILE")"
 
 while :; do
   timestamp="$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)"
-  depth="$(docker compose -f infra/compose.yaml -f infra/compose.load.yaml exec -T valkey sh -c \
-    'redis-cli --scan | while IFS= read -r key; do redis-cli llen "$key" 2>/dev/null || true; done' 2>/dev/null \
-    | awk 'BEGIN { max=0 } $1 ~ /^[0-9]+$/ && $1 > max { max=$1 } END { print max }' || true)"
-  if [[ "$depth" =~ ^[0-9]+$ ]]; then
-    printf '{"timestamp":"%s","depth":%s}\n' "$timestamp" "$depth" >> "$OUTPUT_FILE"
+  if raw="$(docker compose -f infra/compose.yaml -f infra/compose.load.yaml exec -T valkey sh -c \
+    'cli=$(command -v valkey-cli || command -v redis-cli) || exit 1
+     "$cli" ping >/dev/null || exit 1
+     echo 0
+     "$cli" --scan | while IFS= read -r key; do "$cli" llen "$key" 2>/dev/null || true; done' 2>/dev/null)" && [ -n "$raw" ]; then
+    depth="$(printf '%s\n' "$raw" | awk 'BEGIN { max=0 } $1 ~ /^[0-9]+$/ && $1 > max { max=$1 } END { print max }')"
+    if [[ "$depth" =~ ^[0-9]+$ ]]; then
+      printf '{"timestamp":"%s","depth":%s}\n' "$timestamp" "$depth" >> "$OUTPUT_FILE"
+    fi
   fi
   sleep "$INTERVAL_SECONDS"
 done

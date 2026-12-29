@@ -38,3 +38,25 @@ def test_comparison_requires_pressure_and_valid_gates(tmp_path):
     result = compare._load_run(run, "baseline")
     assert result["valid"] is False
     assert "pressure" in result["reason"]
+
+
+def test_compare_higher_is_better_improvement_and_regression():
+    from .statistics import compare
+
+    improvement = compare([10.0, 10.2, 9.8, 10.1, 9.9], [14.0, 14.2, 13.8, 14.1, 13.9], higher_is_better=True)
+    assert improvement["verdict"] == "TREATMENT_FASTER"
+    assert improvement["median_delta"] > 0
+
+    regression = compare([14.0, 14.2, 13.8, 14.1, 13.9], [10.0, 10.2, 9.8, 10.1, 9.9], higher_is_better=True)
+    assert regression["verdict"] == "TREATMENT_SLOWER"
+    assert regression["median_delta"] < 0
+
+
+def test_compare_lower_is_better_default_direction():
+    from .statistics import compare
+
+    improvement = compare([14.0, 14.2, 13.8, 14.1, 13.9], [10.0, 10.2, 9.8, 10.1, 9.9])
+    assert improvement["verdict"] == "TREATMENT_FASTER"
+
+    regression = compare([10.0, 10.2, 9.8, 10.1, 9.9], [14.0, 14.2, 13.8, 14.1, 13.9])
+    assert regression["verdict"] == "TREATMENT_SLOWER"
