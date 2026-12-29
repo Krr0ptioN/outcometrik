@@ -201,3 +201,62 @@ class OutboxMessage(models.Model):
             ),
             models.Index(fields=("status", "locked_at"), name="outbox_locked_idx"),
         ]
+
+
+class BackfillOperation(models.Model):
+    """Durable control-plane state for a worker-driven online backfill.
+
+    The domain adapter owns the row selection and idempotent mutation. This
+    model owns the resumability contract and is deliberately independent from
+    application startup or migration execution.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        RUNNING = "running", "Running"
+        SUCCEEDED = "succeeded", "Succeeded"
+        FAILED = "failed", "Failed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    operation_key = models.CharField(max_length=200, unique=True)
+    definition_name = models.CharField(max_length=200)
+    definition_version = models.CharField(max_length=64)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    checkpoint = models.JSONField(default=dict, blank=True)
+    batch_size = models.PositiveIntegerField(default=500)
+    total_items = models.PositiveIntegerField(null=True, blank=True)
+    processed_items = models.PositiveIntegerField(default=0)
+    progress = models.PositiveSmallIntegerField(default=0)
+    progress_message = models.CharField(max_length=500, blank=True)
+    cancel_requested = models.BooleanField(default=False)
+    lease_token = models.UUIDField(null=True, blank=True, editable=False)
+    lease_expires_at = models.DateTimeField(null=True, blank=True)
+    available_at = models.DateTimeField(default=timezone.now)
+    error_code = models.CharField(max_length=100, blank=True)
+    error_message = models.CharField(max_length=1000, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(batch_size__gt=0), name="backfill_batch_size_gt_0"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(progress__lte=100), name="backfill_progress_lte_100"
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(status__in=("pending", "running"))
+                    | models.Q(completed_at__isnull=False)
+                ),
+                name="backfill_terminal_has_completed_at",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=("status", "available_at"), name="backfill_claim_idx"),
+            models.Index(fields=("status", "lease_expires_at"), name="backfill_lease_idx"),
+        ]
