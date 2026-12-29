@@ -20,6 +20,7 @@ from .models import Job, OutboxMessage, SchedulerLease, WorkerFailure
 logger = logging.getLogger(__name__)
 OUTBOX_CLAIM_TIMEOUT = timedelta(minutes=5)
 SCHEDULER_LEASE_DURATION = timedelta(seconds=15)
+DELIVERY_ERROR_SUMMARY = "The broker did not accept the job for delivery."
 
 
 @dataclass(frozen=True)
@@ -122,29 +123,37 @@ class JobRelay:
         claimed = self._claim_outbox_messages(limit=limit, now=now)
         sent = retried = dead = 0
         for message in claimed:
+            if owner_token is not None and not self.renew_scheduler_lease(owner_token):
+                break
             try:
                 task_id = sender(message)
             except Exception as exc:
                 logger.exception("Unable to relay outbox message %s", message.pk)
+                if owner_token is not None and not self.lease_is_valid(owner_token):
+                    break
                 if message.attempt_count >= message.max_attempts:
-                    self._mark_outbox_dead(message, str(exc))
-                    record_worker_failure(
-                        message.job,
-                        task_name=message.task_name,
-                        failure_code="delivery_failed",
-                        failure_kind="outbox_dead_letter",
-                        safe_message="The job could not be delivered to the worker queue.",
-                        attempt_count=message.attempt_count,
-                        max_attempts=message.max_attempts,
-                        metadata={"error_type": type(exc).__name__},
-                    )
-                    dead += 1
+                    if self._mark_outbox_dead(message, DELIVERY_ERROR_SUMMARY, owner_token):
+                        record_worker_failure(
+                            message.job,
+                            task_name=message.task_name,
+                            failure_code="delivery_failed",
+                            failure_kind="outbox_dead_letter",
+                            safe_message="The job could not be delivered to the worker queue.",
+                            attempt_count=message.attempt_count,
+                            max_attempts=message.max_attempts,
+                            metadata={"error_type": type(exc).__name__},
+                        )
+                        dead += 1
                 else:
-                    self._reschedule_outbox(message, str(exc), now=now)
-                    retried += 1
+                    if self._reschedule_outbox(
+                        message, DELIVERY_ERROR_SUMMARY, now=now, owner_token=owner_token
+                    ):
+                        retried += 1
             else:
-                self._mark_outbox_sent(message, task_id)
-                sent += 1
+                if owner_token is not None and not self.lease_is_valid(owner_token):
+                    break
+                if self._mark_outbox_sent(message, task_id, owner_token):
+                    sent += 1
         return {"claimed": len(claimed), "sent": sent, "retried": retried, "dead": dead}
 
     @staticmethod
@@ -171,6 +180,24 @@ class JobRelay:
             lease.heartbeat_at = now
             lease.save(update_fields=("owner_token", "generation", "expires_at", "heartbeat_at"))
             return True
+
+    @staticmethod
+    def renew_scheduler_lease(owner_token: UUID, *, now=None) -> bool:
+        now = now or timezone.now()
+        updated = SchedulerLease.objects.filter(
+            name="jobs.relay_outbox", owner_token=owner_token, expires_at__gt=now
+        ).update(
+            expires_at=now + SCHEDULER_LEASE_DURATION,
+            heartbeat_at=now,
+        )
+        return updated == 1
+
+    @staticmethod
+    def lease_is_valid(owner_token: UUID, *, now=None) -> bool:
+        now = now or timezone.now()
+        return SchedulerLease.objects.filter(
+            name="jobs.relay_outbox", owner_token=owner_token, expires_at__gt=now
+        ).exists()
 
     @staticmethod
     def _claim_outbox_messages(*, limit: int, now) -> list[OutboxMessage]:
@@ -211,9 +238,18 @@ class JobRelay:
         return result.id
 
     @staticmethod
-    def _mark_outbox_sent(message: OutboxMessage, task_id: str) -> None:
+    def _mark_outbox_sent(
+        message: OutboxMessage, task_id: str, owner_token: UUID | None = None
+    ) -> bool:
         now = timezone.now()
         with transaction.atomic():
+            if (
+                owner_token is not None
+                and not SchedulerLease.objects.select_for_update()
+                .filter(name="jobs.relay_outbox", owner_token=owner_token, expires_at__gt=now)
+                .exists()
+            ):
+                return False
             updated = OutboxMessage.objects.filter(
                 pk=message.pk, status=OutboxMessage.Status.PROCESSING
             ).update(
@@ -227,34 +263,67 @@ class JobRelay:
                 Job.objects.filter(pk=message.job_id, status=Job.Status.QUEUED).update(
                     celery_task_id=task_id[:255], updated_at=now
                 )
+        return bool(updated)
 
     @staticmethod
-    def _reschedule_outbox(message: OutboxMessage, error: str, *, now) -> None:
+    def _reschedule_outbox(
+        message: OutboxMessage,
+        safe_error: str,
+        *,
+        now,
+        owner_token: UUID | None = None,
+    ) -> bool:
         delay = min(300, 2 ** min(message.attempt_count, 8))
-        OutboxMessage.objects.filter(pk=message.pk, status=OutboxMessage.Status.PROCESSING).update(
-            status=OutboxMessage.Status.PENDING,
-            available_at=now + timedelta(seconds=delay),
-            locked_at=None,
-            last_error=error[:1000],
-            updated_at=now,
-        )
+        with transaction.atomic():
+            lease_now = timezone.now()
+            if (
+                owner_token is not None
+                and not SchedulerLease.objects.select_for_update()
+                .filter(name="jobs.relay_outbox", owner_token=owner_token, expires_at__gt=lease_now)
+                .exists()
+            ):
+                return False
+            updated = OutboxMessage.objects.filter(
+                pk=message.pk, status=OutboxMessage.Status.PROCESSING
+            ).update(
+                status=OutboxMessage.Status.PENDING,
+                available_at=now + timedelta(seconds=delay),
+                locked_at=None,
+                last_error=safe_error[:1000],
+                updated_at=now,
+            )
+        return updated == 1
 
     @staticmethod
-    def _mark_outbox_dead(message: OutboxMessage, error: str) -> None:
+    def _mark_outbox_dead(
+        message: OutboxMessage, safe_error: str, owner_token: UUID | None = None
+    ) -> bool:
         now = timezone.now()
-        OutboxMessage.objects.filter(pk=message.pk, status=OutboxMessage.Status.PROCESSING).update(
-            status=OutboxMessage.Status.DEAD,
-            locked_at=None,
-            last_error=error[:1000],
-            updated_at=now,
-        )
-        Job.objects.filter(pk=message.job_id, status=Job.Status.QUEUED).update(
-            status=Job.Status.FAILED,
-            error_code="delivery_failed",
-            error_message="The job could not be delivered to the worker queue.",
-            completed_at=now,
-            updated_at=now,
-        )
+        with transaction.atomic():
+            if (
+                owner_token is not None
+                and not SchedulerLease.objects.select_for_update()
+                .filter(name="jobs.relay_outbox", owner_token=owner_token, expires_at__gt=now)
+                .exists()
+            ):
+                return False
+            updated = OutboxMessage.objects.filter(
+                pk=message.pk, status=OutboxMessage.Status.PROCESSING
+            ).update(
+                status=OutboxMessage.Status.DEAD,
+                locked_at=None,
+                last_error=safe_error[:1000],
+                updated_at=now,
+            )
+            if updated:
+                Job.objects.filter(pk=message.job_id, status=Job.Status.QUEUED).update(
+                    status=Job.Status.FAILED,
+                    error_code="delivery_failed",
+                    error_message="The job could not be delivered to the worker queue.",
+                    completed_at=now,
+                    updated_at=now,
+                )
+        return updated == 1
 
     def replay_dead_message(self, *, message_id: UUID, operator: Any) -> OutboxMessage:
         if not getattr(operator, "is_staff", False):
@@ -269,6 +338,7 @@ class JobRelay:
             message.status = OutboxMessage.Status.PENDING
             message.available_at = timezone.now()
             message.locked_at = None
+            message.attempt_count = 0
             message.replayed_at = timezone.now()
             message.last_error = ""
             message.save(
@@ -276,6 +346,7 @@ class JobRelay:
                     "status",
                     "available_at",
                     "locked_at",
+                    "attempt_count",
                     "replayed_at",
                     "last_error",
                     "updated_at",

@@ -59,7 +59,10 @@ def _run_import(*, job_id: str, kind: str, task: Any) -> str:
             )
     except ValidationError as exc:
         job.mark_failed(
-            "validation_error", "The import failed validation.", validation_payload(exc)
+            "validation_error",
+            "The import failed validation.",
+            validation_payload(exc),
+            execution_token=job.execution_token,
         )
         record_worker_failure(
             job,

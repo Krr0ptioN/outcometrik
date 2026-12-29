@@ -7,18 +7,12 @@ from django.core.exceptions import PermissionDenied
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import DatabaseError, transaction
-from django.utils import timezone
 
-from jobs.models import Job
 from jobs.services import record_worker_failure
+from jobs.workflows import claim_job, requeue_job, retry_countdown
 
 from .models import ReportExportArtifact
 from .services import ExportNotFound, ExportTooLarge, ReportExportService, ReportGenerationError
-
-# Must exceed CELERY_TASK_TIME_LIMIT (35 minutes) so an active worker cannot be
-# reclaimed while rendering. The outbox/worker redelivery path can recover a
-# worker that disappeared after this lease expires.
-RUNNING_CLAIM_TIMEOUT_SECONDS = 45 * 60
 
 
 @shared_task(
@@ -32,20 +26,15 @@ RUNNING_CLAIM_TIMEOUT_SECONDS = 45 * 60
 def export_report(self, *, job_id: str, payload: dict) -> str:
     """Render one export once, keeping PostgreSQL job state authoritative."""
     del payload  # The persisted job payload is the source of truth, not task arguments.
-    with transaction.atomic():
-        job = Job.objects.select_for_update().select_related("owner").get(pk=job_id)
-        artifact = ReportExportArtifact.objects.filter(job_id=job.pk).first()
-        if artifact is not None and job.status == Job.Status.SUCCEEDED:
-            return str(job.pk)
-        if job.status not in {Job.Status.QUEUED, Job.Status.RUNNING}:
-            return str(job.pk)
-        if job.status == Job.Status.RUNNING:
-            age = (timezone.now() - job.updated_at).total_seconds()
-            if age < RUNNING_CLAIM_TIMEOUT_SECONDS:
-                return str(job.pk)
-        job.status = Job.Status.RUNNING
-        job.started_at = job.started_at or timezone.now()
-        job.save(update_fields=("status", "started_at", "updated_at"))
+    try:
+        job = claim_job(job_id)
+    except DatabaseError as exc:
+        if self.request.retries < self.max_retries:
+            raise self.retry(exc=exc, countdown=retry_countdown(self))
+        return str(job_id)
+    if job is None:
+        return str(job_id)
+    job.update_progress(10, "Preparing report export", execution_token=job.execution_token)
     payload = job.payload
 
     stored_name = None
@@ -66,7 +55,7 @@ def export_report(self, *, job_id: str, payload: dict) -> str:
             enforce_limit=False,
         )
         with transaction.atomic():
-            locked_job = Job.objects.select_for_update().get(pk=job.pk)
+            locked_job = type(job).objects.select_for_update().get(pk=job.pk)
             artifact = ReportExportArtifact.objects.filter(job_id=job.pk).first()
             if artifact is None:
                 artifact = ReportExportArtifact(
@@ -88,9 +77,16 @@ def export_report(self, *, job_id: str, payload: dict) -> str:
                 content_bytes=rendered.content,
                 job_id=job.pk,
             )
-            locked_job.mark_succeeded(f"reports/exports/{job.pk}/download")
+            locked_job.mark_succeeded(
+                f"reports/exports/{job.pk}/download",
+                execution_token=job.execution_token,
+            )
     except (PermissionDenied, ExportNotFound, ExportTooLarge) as exc:
-        job.mark_failed(type(exc).__name__.lower(), "The export is no longer available.")
+        job.mark_failed(
+            type(exc).__name__.lower(),
+            "The export is no longer available.",
+            execution_token=job.execution_token,
+        )
         record_worker_failure(
             job,
             task_name=job.task_name,
@@ -104,8 +100,13 @@ def export_report(self, *, job_id: str, payload: dict) -> str:
         if stored_name and not ReportExportArtifact.objects.filter(file=stored_name).exists():
             default_storage.delete(stored_name)
         if self.request.retries < self.max_retries:
+            requeue_job(job)
             raise self.retry(exc=exc)
-        job.mark_failed("export_failed", "The report could not be generated.")
+        job.mark_failed(
+            "export_failed",
+            "The report could not be generated.",
+            execution_token=job.execution_token,
+        )
         record_worker_failure(
             job,
             task_name=job.task_name,

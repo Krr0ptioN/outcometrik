@@ -8,7 +8,14 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from .models import Job, OutboxMessage, SchedulerLease, WorkerFailure
-from .services import JobIdempotencyConflict, JobRelay, JobService, UnknownTaskError
+from .services import (
+    DELIVERY_ERROR_SUMMARY,
+    JobIdempotencyConflict,
+    JobRelay,
+    JobService,
+    UnknownTaskError,
+    task_queue,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -87,7 +94,7 @@ def test_outbox_relay_retries_valkey_failure_without_losing_message():
     assert job.status == Job.Status.QUEUED
     assert job.outbox.status == OutboxMessage.Status.PENDING
     assert job.outbox.attempt_count == 1
-    assert job.outbox.last_error == "Valkey down"
+    assert job.outbox.last_error == DELIVERY_ERROR_SUMMARY
 
 
 def test_idempotency_key_cannot_change_request():
@@ -226,6 +233,29 @@ def test_relay_lease_fences_duplicate_scheduler_and_expires():
     assert lease.generation == 2
 
 
+def test_same_owner_lease_loss_stops_publish_before_fencing():
+    user = get_user_model().objects.create_user("lease-loss-owner")
+    job, _ = JobService(relay=Mock()).create(
+        owner=user,
+        task_name="reports.tasks.export",
+        idempotency_key="lease-loss-1",
+        payload={},
+    )
+    owner_token = uuid4()
+    assert JobRelay.acquire_scheduler_lease(owner_token) is True
+    sender = Mock(return_value="should-not-publish")
+    relay = JobRelay()
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(relay, "renew_scheduler_lease", lambda token: False)
+        result = relay.relay_pending_messages(send=sender, owner_token=owner_token)
+
+    job.refresh_from_db()
+    assert result["sent"] == 0
+    assert sender.call_count == 0
+    assert job.outbox.status == OutboxMessage.Status.PROCESSING
+
+
 def test_terminal_failure_is_durable_and_correlated():
     user = get_user_model().objects.create_user("failure-owner")
     job, _ = JobService(relay=Mock()).create(
@@ -265,7 +295,8 @@ def test_dead_letter_replay_requires_operator_and_restores_queue():
     job.mark_failed("delivery_failed", "The job could not be delivered to the worker queue.")
     outbox = job.outbox
     outbox.status = OutboxMessage.Status.DEAD
-    outbox.save(update_fields=("status",))
+    outbox.attempt_count = outbox.max_attempts
+    outbox.save(update_fields=("status", "attempt_count"))
 
     with pytest.raises(PermissionError):
         JobRelay().replay_dead_message(message_id=outbox.pk, operator=user)
@@ -273,7 +304,42 @@ def test_dead_letter_replay_requires_operator_and_restores_queue():
     outbox.refresh_from_db()
     job.refresh_from_db()
     assert outbox.status == OutboxMessage.Status.PENDING
+    assert outbox.attempt_count == 0
     assert job.status == Job.Status.QUEUED
+
+    result = JobRelay().relay_pending_messages(
+        send=Mock(side_effect=RuntimeError("broker secret detail"))
+    )
+    assert result["retried"] == 1
+    outbox.refresh_from_db()
+    assert outbox.last_error == DELIVERY_ERROR_SUMMARY
+    assert "broker secret detail" not in outbox.last_error
+
+
+def test_exhausted_delivery_is_durable_without_raw_error_leakage():
+    user = get_user_model().objects.create_user("poison-owner")
+    job, _ = JobService(relay=Mock()).create(
+        owner=user,
+        task_name="reports.tasks.export",
+        idempotency_key="poison-delivery-1",
+        payload={},
+    )
+    outbox = job.outbox
+    outbox.max_attempts = 1
+    outbox.save(update_fields=("max_attempts",))
+
+    result = JobRelay().relay_pending_messages(
+        send=Mock(side_effect=RuntimeError("private broker response"))
+    )
+
+    assert result["dead"] == 1
+    outbox.refresh_from_db()
+    job.refresh_from_db()
+    assert outbox.last_error == DELIVERY_ERROR_SUMMARY
+    assert "private broker response" not in outbox.last_error
+    failure = job.worker_failures.get()
+    assert failure.failure_kind == "outbox_dead_letter"
+    assert failure.metadata == {"error_type": "RuntimeError"}
 
 
 def test_relay_preserves_correlation_headers():
@@ -293,3 +359,35 @@ def test_relay_preserves_correlation_headers():
     JobRelay().relay_pending_messages(send=send)
     assert captured["traceparent"] == "00-abc-def-01"
     assert captured["correlation_id"] == "corr-2"
+
+
+def test_registered_task_owns_declared_queue():
+    assert task_queue("reports.tasks.export") == "reports"
+    assert task_queue("scoring.tasks.calculate") == "scoring"
+
+
+def test_celery_publish_carries_w3c_and_correlation_headers(monkeypatch):
+    user = get_user_model().objects.create_user("broker-trace-owner")
+    job, _ = JobService(relay=Mock()).create(
+        owner=user,
+        task_name="reports.tasks.export",
+        idempotency_key="broker-trace-1",
+        payload={"traceparent": "00-abc-def-01", "correlation_id": "corr-3"},
+    )
+    sent = {}
+
+    class Result:
+        id = "celery-trace-2"
+
+    def send_task(name, **kwargs):
+        sent.update(name=name, **kwargs)
+        return Result()
+
+    monkeypatch.setattr("config.celery.app.send_task", send_task)
+    JobRelay._send_to_celery(job.outbox)
+
+    assert sent["queue"] == "reports"
+    assert sent["headers"] == {
+        "traceparent": "00-abc-def-01",
+        "x-correlation-id": "corr-3",
+    }
