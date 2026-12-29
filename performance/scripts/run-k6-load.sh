@@ -3,7 +3,7 @@
 # production-equivalent Gunicorn + isolated PostgreSQL load stack.
 #
 # Usage:
-#   ./performance/scripts/run-k6-load.sh --scenario <smoke|load|stress|spike|soak> \
+#   ./performance/scripts/run-k6-load.sh --scenario <smoke|load|stress|spike|soak|async> \
 #     [--seed] [--with-observability] [--base-url http://localhost:8000] [--skip-stack]
 set -euo pipefail
 
@@ -21,7 +21,7 @@ usage() {
 Usage: ./performance/scripts/run-k6-load.sh [options]
 
 Options:
-  --scenario <name>       Scenario to run: smoke | load | stress | spike | soak (default: smoke)
+  --scenario <name>       Scenario to run: smoke | load | stress | spike | soak | async (default: smoke)
   --seed                  Seed isolated benchmark DB via observe_perf.seed --publish
   --with-observability    Start Prometheus + Grafana + postgres_exporter and stream k6 metrics
   --base-url <url>        Target API base URL (default: http://localhost:${API_HOST_PORT:-8000})
@@ -73,9 +73,9 @@ while [ $# -gt 0 ]; do
 done
 
 case "$SCENARIO" in
-  smoke|load|stress|spike|soak) ;;
+  smoke|load|stress|spike|soak|async) ;;
   *)
-    echo "Invalid --scenario '$SCENARIO'. Expected one of: smoke, load, stress, spike, soak." >&2
+    echo "Invalid --scenario '$SCENARIO'. Expected one of: smoke, load, stress, spike, soak, async." >&2
     exit 2
     ;;
 esac

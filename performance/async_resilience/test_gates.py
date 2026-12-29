@@ -3,6 +3,7 @@ from __future__ import annotations
 from .gates import GatePolicy, Verdict, evaluate_gates
 from .reconciliation import reconcile_run
 from .report import aggregate_verdict
+from .statistics import compare, summarize
 
 
 def _valid_evidence() -> dict:
@@ -78,3 +79,23 @@ def test_reconciliation_counts_duplicate_execution_as_business_risk():
         executions=[{"job_id": "a"}, {"job_id": "a"}],
     )
     assert result["duplicate_business_effects"] == 1
+
+
+def test_missing_collector_is_invalid_not_zero():
+    evidence = _valid_evidence() | {"collection_error": "postgres unavailable"}
+    gates = evaluate_gates(evidence)
+    assert next(g for g in gates if g.name == "collector_availability").verdict is Verdict.INVALID
+
+
+def test_summary_contains_required_percentiles_and_range():
+    result = summarize([10, 20, 30, 40, 50])
+    assert result["median"] == 30
+    assert result["range"] == 40
+    assert result["p50"] == 30
+    assert result["p95"] is not None
+    assert result["p99"] is not None
+
+
+def test_comparison_does_not_claim_a_win_inside_noise():
+    result = compare([100, 101, 99, 100, 100], [99, 100, 100, 101, 100])
+    assert result["verdict"] == "NO_CLAIM"

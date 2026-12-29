@@ -40,6 +40,7 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
       PYROSCOPE_ENABLED: ${PYROSCOPE_ENABLED:-false}
       PYROSCOPE_SERVER_ADDRESS: ${PYROSCOPE_SERVER_ADDRESS:-http://pyroscope:4040}
+      REPORT_EXPORT_MAX_ROWS: ${PERF_REPORT_EXPORT_MAX_ROWS:-5000}
     depends_on: !override
       db-perf:
         condition: service_healthy

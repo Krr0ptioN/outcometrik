@@ -97,6 +97,7 @@ def evaluate_gates(
 
     gates.extend(
         [
+            _availability_gate(evidence, sample_count),
             _boolean_gate(
                 "correlation_evidence",
                 evidence.get("correlation_evidence_available"),
@@ -211,6 +212,17 @@ def evaluate_gates(
 def _boolean_gate(
     name: str, observed: Any, expected: bool, samples: int, reason: str
 ) -> GateEvidence:
+    if observed is None:
+        return GateEvidence(
+            name,
+            Verdict.INVALID,
+            None,
+            expected,
+            "boolean",
+            "==",
+            samples,
+            "required evidence is unavailable",
+        )
     return GateEvidence(
         name,
         Verdict.PASS if observed is expected else Verdict.FAIL,
@@ -220,6 +232,20 @@ def _boolean_gate(
         "==",
         samples,
         reason,
+    )
+
+
+def _availability_gate(evidence: dict[str, Any], samples: int) -> GateEvidence:
+    error = evidence.get("collection_error")
+    return GateEvidence(
+        "collector_availability",
+        Verdict.INVALID if error else Verdict.PASS,
+        "UNAVAILABLE" if error else "AVAILABLE",
+        "AVAILABLE",
+        "status",
+        "==",
+        samples,
+        str(error) if error else "all required collectors returned evidence",
     )
 
 

@@ -9,7 +9,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$REPO_ROOT"
 
-SCENARIO="${ASYNC_RESILIENCE_SCENARIO:-spike}"
+SCENARIO="${ASYNC_RESILIENCE_SCENARIO:-async}"
 OUTPUT_DIR="${ASYNC_RESILIENCE_OUTPUT_DIR:-performance/results/async-resilience-$(date -u +%Y%m%dT%H%M%SZ)}"
 EVIDENCE_FILE="${ASYNC_RESILIENCE_EVIDENCE_FILE:-$OUTPUT_DIR/evidence.json}"
 MANIFEST_FILE="$OUTPUT_DIR/manifest.json"
@@ -18,6 +18,7 @@ export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-outcometrik-async-${RUN_ID}
 WITH_OBSERVABILITY="${ASYNC_RESILIENCE_WITH_OBSERVABILITY:-true}"
 RUN_K6="${ASYNC_RESILIENCE_RUN_K6:-true}"
 STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%S%z)"
+export PERF_REPORT_EXPORT_MAX_ROWS="${PERF_REPORT_EXPORT_MAX_ROWS:-0}"
 
 mkdir -p "$OUTPUT_DIR"
 
@@ -26,7 +27,9 @@ if [ "$RUN_K6" = true ]; then
   if [ "$WITH_OBSERVABILITY" = true ]; then
     args+=(--with-observability)
   fi
-  ./performance/scripts/run-k6-load.sh "${args[@]}"
+  K6_EXIT_CODE=0
+  ./performance/scripts/run-k6-load.sh "${args[@]}" || K6_EXIT_CODE=$?
+  export ASYNC_K6_EXIT_CODE="$K6_EXIT_CODE"
 fi
 
 RECOVERY_STARTED="$(date +%s)"
@@ -64,7 +67,7 @@ if [ "${ASYNC_RESILIENCE_COLLECT_DJANGO:-true}" = true ]; then
     uv run --project apps/api python performance/scripts/collect-async-evidence.py \
       --started-at "$STARTED_AT" --output "$EVIDENCE_FILE"; then
     cat > "$EVIDENCE_FILE" <<'EOF'
-{"sample_count":0,"pressure_reached":false,"collection_error":"Django evidence collection failed"}
+{"sample_count":0,"pressure_reached":false,"correlation_evidence_available":null,"reconciliation_executed":null,"required_consumers_recovered":null,"health_stable_after_recovery":null,"trace_coverage":null,"recovery_time_seconds":null,"collection_error":"Django evidence collection failed"}
 EOF
   fi
 fi
@@ -95,6 +98,16 @@ import sys
 from datetime import datetime, timezone
 
 path = sys.argv[1]
+def _seconds(value):
+    value = str(value).strip().lower()
+    if value.endswith("ms"):
+        return float(value[:-2]) / 1000
+    if value.endswith("s"):
+        return float(value[:-1])
+    if value.endswith("m"):
+        return float(value[:-1]) * 60
+    return float(value)
+
 try:
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
 except (OSError, subprocess.CalledProcessError):
@@ -103,9 +116,14 @@ manifest = {
     "run_id": os.path.basename(os.path.dirname(path)),
     "git_sha": sha,
     "measured_at": datetime.now(timezone.utc).isoformat(),
-    "scenario": os.environ.get("ASYNC_RESILIENCE_SCENARIO", "spike"),
+    "scenario": os.environ.get("ASYNC_RESILIENCE_SCENARIO", "async"),
     "dataset_profile": os.environ.get("PERF_PROFILE", "smoke"),
-    "workload_profile": os.environ.get("PERF_WORKLOAD_PROFILE", "mixed-peak"),
+    "workload_profile": os.environ.get("PERF_WORKLOAD_PROFILE", "async-import-scoring-publication-report"),
+    "concurrency": int(os.environ.get("ASYNC_PEAK_VUS", "10")),
+    "warmup": os.environ.get("ASYNC_WARMUP", "15s"),
+    "duration": sum(_seconds(value) for value in (os.environ.get("ASYNC_WARMUP", "15s"), os.environ.get("ASYNC_PRESSURE_RAMP", "15s"), os.environ.get("ASYNC_PRESSURE_HOLD", "45s"), os.environ.get("ASYNC_RECOVERY", "30s"))) + 10,
+    "host_limits": {"cpu_count": os.cpu_count()},
+    "limitations": ["raw k6 output is not committed", "collector failures are INVALID/UNAVAILABLE", "revision comparisons require five alternating repetitions"],
     "fault_profile": os.environ.get("ASYNC_RESILIENCE_FAULT_PROFILE", "none"),
 }
 with open(path, "w", encoding="utf-8") as stream:
