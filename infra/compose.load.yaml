@@ -62,6 +62,9 @@ services:
       start_period: 10s
 
   worker:
+    build: !override
+      context: ..
+      dockerfile: apps/api/Dockerfile
     environment:
       DJANGO_DEBUG: 'false'
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY must be set}

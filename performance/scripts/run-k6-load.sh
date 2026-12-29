@@ -105,7 +105,10 @@ if [ -z "$BASE_URL" ]; then
 fi
 
 COMPOSE_FILES=(-f infra/compose.yaml -f infra/compose.load.yaml)
-COMPOSE_SERVICES=(db-perf valkey valkey-cache api worker)
+COMPOSE_SERVICES=(db-perf valkey valkey-cache api)
+if [ "$SCENARIO" = "async" ]; then
+  COMPOSE_SERVICES+=(worker)
+fi
 if [ "$WITH_OBSERVABILITY" = true ]; then
   COMPOSE_FILES+=(-f infra/observability/compose.observability.yaml)
   COMPOSE_SERVICES+=(postgres-exporter prometheus grafana)
