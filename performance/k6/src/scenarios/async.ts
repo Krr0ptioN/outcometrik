@@ -107,18 +107,20 @@ async function runAsyncWorkload(): Promise<void> {
   );
   const csv = template?.sample_csv;
   if (typeof csv !== 'string') return;
-  submit(
-    '/api/v1/grades/import/apply/',
-    {
-      offering: offering.id,
-      csv_text: csv,
-      idempotency_key: `perf-async-import-${suffix}`,
-      file_checksum: sha256(csv, 'hex'),
-      expected_input_revision: null,
-      filename: 'perf-async.csv',
-    },
-    `perf-async-import-${suffix}`,
-  );
+  if (__VU === 1 && __ITER === 0) {
+    submit(
+      '/api/v1/grades/import/apply/',
+      {
+        offering: offering.id,
+        csv_text: csv,
+        idempotency_key: `perf-async-import-${suffix}`,
+        file_checksum: sha256(csv, 'hex'),
+        expected_input_revision: null,
+        filename: 'perf-async.csv',
+      },
+      `perf-async-import-${suffix}`,
+    );
+  }
 
   const scoreJob = submit(
     '/api/v1/calculation-runs/offering/async/',
@@ -147,7 +149,7 @@ async function runAsyncWorkload(): Promise<void> {
     (offering.program_id as string | undefined) ??
     (coordinatorOfferings[0]?.program_id as string | undefined) ??
     (coordinatorPrograms[0]?.id as string | undefined);
-  if (run && programId) {
+  if (run && programId && __VU === 1) {
     const currentPublications = request(
       'GET',
       `/api/v1/publications/?program=${programId}&offering=${String(offering.id)}`,

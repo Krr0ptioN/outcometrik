@@ -373,14 +373,19 @@ For a revision comparison, run the same profile in alternating order and retain
 only the compact evidence files (raw k6 output stays ignored):
 
 ```bash
+# Each run must set ASYNC_REVISION=baseline|treatment,
+# ASYNC_SEQUENCE=1..10, and ASYNC_REPETITION=1..5.
 PYTHONPATH=performance python3 performance/scripts/compare-async-runs.py \
   --baseline performance/results/async-baseline-* \
   --treatment performance/results/async-treatment-* \
   --minimum-repetitions 5 --output performance/results/async-comparison.json
 ```
 
-The comparison reports median, range, p50, p95 and p99 and returns `NO_CLAIM`
-when the median delta is within the observed noise envelope.
+The comparison first requires every run's gates to be `PASS`, including all four
+workflow completions, correctness, recovery, k6/collector validity and measured
+queue pressure. It validates contiguous baseline/treatment alternation before
+computing wall-clock throughput; it reports median, range, p50, p95 and p99 and
+returns `NO_CLAIM` when the median delta is within the observed noise envelope.
 
 The runner reuses the SDK-backed k6 scenarios and the existing load Compose overlay.
 The collector must write `evidence.json` in `ASYNC_RESILIENCE_OUTPUT_DIR` before
