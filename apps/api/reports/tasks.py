@@ -9,7 +9,13 @@ from django.core.files.storage import default_storage
 from django.db import DatabaseError, transaction
 
 from jobs.services import record_worker_failure
-from jobs.workflows import claim_job, requeue_job, retry_countdown
+from jobs.workflows import (
+    apply_task_context,
+    claim_job,
+    persist_claim_failure,
+    requeue_job,
+    retry_countdown,
+)
 
 from .models import ReportExportArtifact
 from .services import ExportNotFound, ExportTooLarge, ReportExportService, ReportGenerationError
@@ -31,9 +37,11 @@ def export_report(self, *, job_id: str, payload: dict) -> str:
     except DatabaseError as exc:
         if self.request.retries < self.max_retries:
             raise self.retry(exc=exc, countdown=retry_countdown(self))
+        persist_claim_failure(job_id, task=self)
         return str(job_id)
     if job is None:
         return str(job_id)
+    apply_task_context(job, self)
     job.update_progress(10, "Preparing report export", execution_token=job.execution_token)
     payload = job.payload
 

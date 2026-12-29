@@ -7,7 +7,14 @@ from celery import shared_task
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import DatabaseError
 from jobs.services import record_worker_failure
-from jobs.workflows import claim_job, requeue_job, retry_countdown, validation_payload
+from jobs.workflows import (
+    apply_task_context,
+    claim_job,
+    persist_claim_failure,
+    requeue_job,
+    retry_countdown,
+    validation_payload,
+)
 
 from .services import (
     GradeImportConflict,
@@ -21,10 +28,14 @@ def _run_import(*, job_id: str, kind: str, task: Any) -> str:
     try:
         job = claim_job(job_id)
     except DatabaseError as exc:
-        raise task.retry(exc=exc, countdown=retry_countdown(task))
+        if task.request.retries < task.max_retries:
+            raise task.retry(exc=exc, countdown=retry_countdown(task))
+        persist_claim_failure(job_id, task=task)
+        return str(job_id)
     if job is None:
         return str(job_id)
 
+    apply_task_context(job, task)
     payload = job.payload
     job.update_progress(10, "Validating import", execution_token=job.execution_token)
     try:

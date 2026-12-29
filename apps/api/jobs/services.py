@@ -45,9 +45,22 @@ class UnknownTaskError(ValueError):
 
 def task_policy(task_name: str) -> TaskPolicy:
     try:
-        return TASK_POLICIES[task_name]
+        policy = TASK_POLICIES[task_name]
     except KeyError:
         raise UnknownTaskError("The requested background task is not allowed.") from None
+    from config.celery import app
+
+    app.loader.import_default_modules()
+    registered = app.tasks.get(task_name)
+    if registered is None:
+        raise UnknownTaskError("The requested background task is not registered.")
+    route = app.amqp.router.route({}, task_name, args=(), kwargs={})
+    queue = route.get("queue")
+    queue_name = getattr(queue, "name", queue) or app.conf.task_default_queue
+    declared_queues = {item.name for item in app.conf.task_queues}
+    if queue_name not in declared_queues or queue_name != policy.queue:
+        raise UnknownTaskError("The requested background task does not own its queue.")
+    return policy
 
 
 def task_queue(task_name: str) -> str:

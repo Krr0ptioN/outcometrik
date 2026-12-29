@@ -20,7 +20,7 @@ from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import DatabaseError, transaction
 from django.utils import timezone
 
-from config.telemetry import traced_span
+from config.telemetry import extract_trace_context, traced_span
 
 from .models import Job
 from .services import record_worker_failure
@@ -64,6 +64,64 @@ def claim_job(job_id: str) -> Job | None:
         return job
 
 
+def persist_claim_failure(job_id: str, *, task: Any) -> bool:
+    """Terminally record an exhausted claim failure without exposing DB details."""
+    try:
+        with transaction.atomic():
+            job = Job.objects.select_for_update().get(pk=job_id)
+            if job.status in {Job.Status.SUCCEEDED, Job.Status.FAILED, Job.Status.CANCELLED}:
+                return True
+            job.status = Job.Status.FAILED
+            job.error_code = "claim_failed"
+            job.error_message = "The job could not be claimed by a worker."
+            job.completed_at = timezone.now()
+            job.save(
+                update_fields=(
+                    "status",
+                    "error_code",
+                    "error_message",
+                    "completed_at",
+                    "updated_at",
+                )
+            )
+            record_worker_failure(
+                job,
+                task_name=job.task_name,
+                failure_code="claim_failed",
+                failure_kind="claim_retry_exhausted",
+                safe_message="The job could not be claimed by a worker.",
+                attempt_count=task.request.retries + 1,
+                max_attempts=task.max_retries + 1,
+                metadata={"error_type": "DatabaseError"},
+            )
+    except DatabaseError:
+        logger.exception("Unable to persist exhausted claim failure for job %s", job_id)
+        return False
+    return True
+
+
+def apply_task_context(job: Job, task: Any):
+    """Persist broker correlation headers and return their extracted trace context."""
+    headers = getattr(task.request, "headers", None) or {}
+    payload = dict(job.payload or {})
+    traceparent = headers.get("traceparent")
+    correlation_id = headers.get("x-correlation-id")
+    if traceparent and not payload.get("traceparent"):
+        payload["traceparent"] = str(traceparent)
+        parts = str(traceparent).split("-")
+        if len(parts) == 4 and len(parts[1]) == 32 and len(parts[2]) == 16:
+            payload.setdefault("trace_id", parts[1])
+            payload.setdefault("span_id", parts[2])
+    if correlation_id and not payload.get("correlation_id"):
+        payload["correlation_id"] = str(correlation_id)[:128]
+    if payload != (job.payload or {}):
+        Job.objects.filter(pk=job.pk, execution_token=job.execution_token).update(
+            payload=payload, updated_at=timezone.now()
+        )
+        job.payload = payload
+    return extract_trace_context(headers)
+
+
 def requeue_job(job: Job) -> None:
     """Release a claim only when the caller still owns its fencing token."""
     Job.objects.filter(
@@ -91,11 +149,18 @@ class DurableJobWorkflow(ABC):
     start_message: str
 
     def run(self, *, task: Any, job_id: str) -> str:
-        job = claim_job(job_id)
+        try:
+            job = claim_job(job_id)
+        except DatabaseError as exc:
+            if task.request.retries < task.max_retries:
+                raise task.retry(exc=exc, countdown=retry_countdown(task))
+            persist_claim_failure(job_id, task=task)
+            return str(job_id)
         if job is None:
             return str(job_id)
 
-        with traced_span(self.name, self.span_attributes(job)):
+        parent_context = apply_task_context(job, task)
+        with traced_span(self.name, self.span_attributes(job), parent_context=parent_context):
             job.update_progress(10, self.start_message, execution_token=job.execution_token)
             try:
                 result = self.execute(job)
