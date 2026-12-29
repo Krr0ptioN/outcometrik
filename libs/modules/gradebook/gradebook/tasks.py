@@ -6,6 +6,7 @@ from catalog.models import CourseOffering
 from celery import shared_task
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import DatabaseError
+from jobs.services import record_worker_failure
 from jobs.workflows import claim_job, requeue_job, retry_countdown, validation_payload
 
 from .services import (
@@ -60,6 +61,15 @@ def _run_import(*, job_id: str, kind: str, task: Any) -> str:
         job.mark_failed(
             "validation_error", "The import failed validation.", validation_payload(exc)
         )
+        record_worker_failure(
+            job,
+            task_name=job.task_name,
+            failure_code="validation_error",
+            failure_kind="task_terminal_failure",
+            safe_message="The import failed validation.",
+            attempt_count=task.request.retries + 1,
+            max_attempts=task.max_retries + 1,
+        )
     except (DatabaseError, OSError) as exc:
         if task.request.retries < task.max_retries:
             requeue_job(job)
@@ -69,12 +79,31 @@ def _run_import(*, job_id: str, kind: str, task: Any) -> str:
             "The import could not be completed.",
             execution_token=job.execution_token,
         )
+        record_worker_failure(
+            job,
+            task_name=job.task_name,
+            failure_code="import_failed",
+            failure_kind="retry_exhausted",
+            safe_message="The import could not be completed.",
+            attempt_count=task.request.retries + 1,
+            max_attempts=task.max_retries + 1,
+            metadata={"error_type": type(exc).__name__},
+        )
     except (GradeImportConflict, RosterImportConflict) as exc:
         job.mark_failed(
             exc.code,
             exc.detail,
             {"code": exc.code, "detail": exc.detail},
             execution_token=job.execution_token,
+        )
+        record_worker_failure(
+            job,
+            task_name=job.task_name,
+            failure_code=exc.code,
+            failure_kind="task_terminal_failure",
+            safe_message=exc.detail,
+            attempt_count=task.request.retries + 1,
+            max_attempts=task.max_retries + 1,
         )
     except (KeyError, TypeError, ValueError, ObjectDoesNotExist) as exc:
         job.mark_failed(
@@ -83,12 +112,32 @@ def _run_import(*, job_id: str, kind: str, task: Any) -> str:
             {"error": type(exc).__name__},
             execution_token=job.execution_token,
         )
+        record_worker_failure(
+            job,
+            task_name=job.task_name,
+            failure_code="import_failed",
+            failure_kind="poison_message",
+            safe_message="The import could not be completed.",
+            attempt_count=task.request.retries + 1,
+            max_attempts=task.max_retries + 1,
+            metadata={"error_type": type(exc).__name__},
+        )
     except Exception as exc:  # noqa: BLE001 - durable jobs must not remain RUNNING
         job.mark_failed(
             "import_failed",
             "The import could not be completed.",
             {"error": type(exc).__name__},
             execution_token=job.execution_token,
+        )
+        record_worker_failure(
+            job,
+            task_name=job.task_name,
+            failure_code="import_failed",
+            failure_kind="task_terminal_failure",
+            safe_message="The import could not be completed.",
+            attempt_count=task.request.retries + 1,
+            max_attempts=task.max_retries + 1,
+            metadata={"error_type": type(exc).__name__},
         )
     else:
         job.update_progress(90, "Finalizing import", execution_token=job.execution_token)

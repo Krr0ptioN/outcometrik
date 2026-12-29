@@ -23,6 +23,7 @@ from django.utils import timezone
 from config.telemetry import traced_span
 
 from .models import Job
+from .services import record_worker_failure
 
 logger = logging.getLogger(__name__)
 RUNNING_CLAIM_TIMEOUT = timedelta(minutes=45)
@@ -99,41 +100,44 @@ class DurableJobWorkflow(ABC):
             try:
                 result = self.execute(job)
             except WorkflowFailure as exc:
-                job.mark_failed(
-                    exc.code, exc.detail, exc.payload, execution_token=job.execution_token
-                )
+                self._mark_failed(job, task, exc.code, exc.detail, exc.payload)
             except ValidationError as exc:
-                job.mark_failed(
+                self._mark_failed(
+                    job,
+                    task,
                     "validation_error",
                     "The workflow failed validation.",
                     validation_payload(exc),
-                    execution_token=job.execution_token,
                 )
             except (ObjectDoesNotExist, KeyError, TypeError, ValueError) as exc:
-                job.mark_failed(
+                self._mark_failed(
+                    job,
+                    task,
                     self.failure_code,
                     self.failure_message,
                     {"error": type(exc).__name__},
-                    execution_token=job.execution_token,
                 )
             except DatabaseError as exc:
                 if task.request.retries >= task.max_retries:
-                    job.mark_failed(
+                    self._mark_failed(
+                        job,
+                        task,
                         self.failure_code,
                         self.failure_message,
                         {"error": type(exc).__name__, "retries_exhausted": True},
-                        execution_token=job.execution_token,
+                        failure_kind="retry_exhausted",
                     )
                     return str(job.pk)
                 requeue_job(job)
                 raise task.retry(exc=exc, countdown=retry_countdown(task))
             except Exception as exc:
                 logger.exception("Durable workflow %s failed for job %s", self.name, job.pk)
-                job.mark_failed(
+                self._mark_failed(
+                    job,
+                    task,
                     self.failure_code,
                     self.failure_message,
                     {"error": type(exc).__name__},
-                    execution_token=job.execution_token,
                 )
             else:
                 if result.progress_message:
@@ -145,6 +149,28 @@ class DurableJobWorkflow(ABC):
                     execution_token=job.execution_token,
                 )
         return str(job.pk)
+
+    def _mark_failed(
+        self,
+        job: Job,
+        task: Any,
+        code: str,
+        message: str,
+        payload: dict[str, Any],
+        *,
+        failure_kind: str = "task_terminal_failure",
+    ) -> None:
+        job.mark_failed(code, message, payload, execution_token=job.execution_token)
+        record_worker_failure(
+            job,
+            task_name=job.task_name,
+            failure_code=code,
+            failure_kind=failure_kind,
+            safe_message=message,
+            attempt_count=task.request.retries + 1,
+            max_attempts=task.max_retries + 1,
+            metadata={"error_type": payload.get("error", "")},
+        )
 
     @property
     @abstractmethod

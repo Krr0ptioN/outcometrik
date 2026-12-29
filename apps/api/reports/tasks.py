@@ -10,6 +10,7 @@ from django.db import DatabaseError, transaction
 from django.utils import timezone
 
 from jobs.models import Job
+from jobs.services import record_worker_failure
 
 from .models import ReportExportArtifact
 from .services import ExportNotFound, ExportTooLarge, ReportExportService, ReportGenerationError
@@ -90,10 +91,29 @@ def export_report(self, *, job_id: str, payload: dict) -> str:
             locked_job.mark_succeeded(f"reports/exports/{job.pk}/download")
     except (PermissionDenied, ExportNotFound, ExportTooLarge) as exc:
         job.mark_failed(type(exc).__name__.lower(), "The export is no longer available.")
+        record_worker_failure(
+            job,
+            task_name=job.task_name,
+            failure_code=type(exc).__name__.lower(),
+            failure_kind="task_terminal_failure",
+            safe_message="The export is no longer available.",
+            attempt_count=self.request.retries + 1,
+            max_attempts=self.max_retries + 1,
+        )
     except (ReportGenerationError, DatabaseError, OSError) as exc:
         if stored_name and not ReportExportArtifact.objects.filter(file=stored_name).exists():
             default_storage.delete(stored_name)
         if self.request.retries < self.max_retries:
             raise self.retry(exc=exc)
         job.mark_failed("export_failed", "The report could not be generated.")
+        record_worker_failure(
+            job,
+            task_name=job.task_name,
+            failure_code="export_failed",
+            failure_kind="retry_exhausted",
+            safe_message="The report could not be generated.",
+            attempt_count=self.request.retries + 1,
+            max_attempts=self.max_retries + 1,
+            metadata={"error_type": type(exc).__name__},
+        )
     return str(job.pk)
