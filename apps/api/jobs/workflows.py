@@ -164,6 +164,15 @@ def requeue_job(job: Job) -> None:
     ).update(status=Job.Status.QUEUED, execution_token=None, updated_at=timezone.now())
 
 
+def retry_after_context_failure(job: Job, *, task: Any, exc: DatabaseError) -> None:
+    """Attempt to release the claim, but never let recovery block Celery retry."""
+    try:
+        requeue_job(job)
+    except DatabaseError:
+        logger.exception("Unable to requeue job %s after context persistence failure", job.pk)
+    raise task.retry(exc=exc, countdown=retry_countdown(task))
+
+
 def retry_countdown(task: Any) -> int:
     """Return bounded jittered backoff shared by Celery job adapters."""
     ceiling = min(2**task.request.retries * 10, 300)
@@ -198,8 +207,7 @@ class DurableJobWorkflow(ABC):
             parent_context = apply_task_context(job, task)
         except DatabaseError as exc:
             if task.request.retries < task.max_retries:
-                requeue_job(job)
-                raise task.retry(exc=exc, countdown=retry_countdown(task))
+                retry_after_context_failure(job, task=task, exc=exc)
             persist_context_failure(job, task=task)
             return str(job_id)
         with traced_span(self.name, self.span_attributes(job), parent_context=parent_context):

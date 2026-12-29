@@ -9,6 +9,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import DatabaseError
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -29,6 +30,7 @@ from .workflows import (
     claim_job,
     persist_claim_failure,
     persist_context_failure,
+    retry_after_context_failure,
 )
 
 pytestmark = pytest.mark.django_db
@@ -562,3 +564,40 @@ def test_celery_publish_carries_w3c_and_correlation_headers(monkeypatch):
         "traceparent": "00-abc-def-01",
         "x-correlation-id": "corr-3",
     }
+
+
+def test_retry_after_context_failure_still_retries_when_requeue_raises_database_error(monkeypatch):
+    user = get_user_model().objects.create_user("context-retry-owner")
+    job, _ = JobService(relay=Mock()).create(
+        owner=user,
+        task_name="reports.tasks.export",
+        idempotency_key="context-retry-1",
+        payload={},
+    )
+    claimed = claim_job(str(job.pk))
+    original_error = DatabaseError("context persistence failed")
+
+    class RetryTriggered(Exception):
+        pass
+
+    retry_calls = []
+
+    def fake_retry(*, exc, countdown):
+        retry_calls.append((exc, countdown))
+        return RetryTriggered("retrying")
+
+    task = SimpleNamespace(
+        request=SimpleNamespace(retries=1),
+        max_retries=3,
+        retry=fake_retry,
+    )
+    monkeypatch.setattr(
+        "jobs.workflows.requeue_job",
+        Mock(side_effect=DatabaseError("db unavailable during requeue")),
+    )
+    monkeypatch.setattr("jobs.workflows.retry_countdown", lambda _task: 15)
+
+    with pytest.raises(RetryTriggered):
+        retry_after_context_failure(claimed, task=task, exc=original_error)
+
+    assert retry_calls == [(original_error, 15)]
