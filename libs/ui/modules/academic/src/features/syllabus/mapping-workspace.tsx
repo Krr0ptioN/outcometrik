@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorMessage } from '@outcometrik/access';
 import { Badge, Button } from '@outcometrik/ui';
@@ -28,21 +28,33 @@ export function SyllabusMappingWorkspace({
     queryFn: ({ signal }) => getSyllabi(offering, signal),
   });
   const versions = useMemo(() => query.data ?? [], [query.data]);
+  const [focusedProgramOutcomeId, setFocusedProgramOutcomeId] = useState<
+    string | null
+  >(null);
   const draft = versions.find((item) => item.status === 'draft');
   const approved = [...versions]
     .filter((item) => item.status === 'approved')
     .sort((a, b) => b.version - a.version)[0];
   const version: Syllabus | undefined = draft ?? approved;
   const refresh = () => queryClient.invalidateQueries({ queryKey: key });
+  const focusProgramOutcome = (programOutcomeId: string) =>
+    setFocusedProgramOutcomeId(programOutcomeId);
   const revise = useMutation({
     mutationFn: (source: Syllabus) => changeSyllabus(`${source.id}/revise/`),
     onSuccess: refresh,
   });
 
   return (
-    <section className="flex flex-col gap-3" aria-label="Mapping studio">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Mapping studio</h2>
+    <section className="flex flex-col gap-5" aria-label="Mapping studio">
+      <div className="flex flex-wrap items-end justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--hairline,var(--border))] bg-[var(--surface-panel,var(--card))] px-5 py-4 shadow-[var(--elevation-raised,var(--shadow-sm))]">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+            Course design
+          </p>
+          <h2 className="text-xl font-semibold tracking-tight">
+            Mapping studio
+          </h2>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           {version && (
             <Badge variant={version.status === 'draft' ? 'warning' : 'success'}>
@@ -88,6 +100,7 @@ export function SyllabusMappingWorkspace({
             programId={programId}
             canApprove={false}
             onChanged={() => void refresh()}
+            onSelectPO={focusProgramOutcome}
           />
           <SyllabusMappingStudio
             key={version.id}
@@ -95,6 +108,7 @@ export function SyllabusMappingWorkspace({
             canDraft={canDraft}
             programId={programId}
             onSaved={() => void refresh()}
+            focusProgramOutcomeId={focusedProgramOutcomeId}
           />
         </>
       )}

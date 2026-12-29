@@ -73,8 +73,9 @@ export const LoPoMatrixSection = memo(function LoPoMatrixSection({
 
   return (
     <form
+      id="mapping-lo-po-section"
       onSubmit={onSubmit}
-      className="flex flex-col gap-3 border-t pt-3"
+      className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-[var(--hairline,var(--border))] bg-[var(--surface-panel,var(--card))] p-5 shadow-[var(--elevation-raised,var(--shadow-sm))]"
       noValidate
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -115,6 +116,7 @@ export const LoPoMatrixSection = memo(function LoPoMatrixSection({
               return (
                 <TableHead
                   key={po.id}
+                  id={`mapping-po-${po.id}`}
                   scope="col"
                   data-col={colIndex}
                   title={po.label}

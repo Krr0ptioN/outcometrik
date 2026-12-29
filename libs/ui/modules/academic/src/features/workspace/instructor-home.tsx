@@ -14,6 +14,10 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
   DataTableRowActions,
   RecordDataTable,
   Dialog,
@@ -115,59 +119,63 @@ function EmptyTerm({
 /** Stacked bar: released (solid), unreleased (light), absent (hatched + warning glyph). */
 function ReadinessChart({ rows }: { rows: InstructorCourseRow[] }) {
   return (
-    <section aria-labelledby="readiness-h" className="space-y-3">
-      <h2 id="readiness-h" className="text-section-title">
-        Grading readiness by offering
-      </h2>
-      <ul className="space-y-3">
-        {rows.map((r) => {
-          const g = r.grades;
-          const w = (n: number) => `${g.total ? (n / g.total) * 100 : 0}%`;
-          return (
-            <li
-              key={r.id}
-              className="grid grid-cols-[8rem_1fr_auto] items-center gap-3 text-sm"
-            >
-              <span className="font-medium">{r.label}</span>
-              <div
-                className="flex h-3 overflow-hidden rounded-sm bg-[var(--surface-subtle)]"
-                aria-hidden="true"
+    <Card className="gap-0 overflow-hidden">
+      <CardHeader className="border-b border-border/70 bg-muted/25 py-4">
+        <CardTitle id="readiness-h" className="text-base">
+          Grading readiness by offering
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4 pt-5">
+        <ul className="space-y-3">
+          {rows.map((r) => {
+            const g = r.grades;
+            const w = (n: number) => `${g.total ? (n / g.total) * 100 : 0}%`;
+            return (
+              <li
+                key={r.id}
+                className="grid grid-cols-[8rem_1fr_auto] items-center gap-3 text-sm"
               >
-                <span style={{ width: w(g.released), background: NAVY }} />
-                <span
-                  style={{
-                    width: w(g.unreleased),
-                    background: NAVY,
-                    opacity: 0.4,
-                  }}
-                />
-                <span
-                  style={{
-                    width: w(g.absent),
-                    backgroundImage: `repeating-linear-gradient(45deg, ${NAVY} 0 2px, transparent 2px 5px)`,
-                    outline: `1px solid ${NAVY}`,
-                  }}
-                />
-              </div>
-              <span className="font-mono text-xs tabular-nums">
-                {g.released} released · {g.unreleased} unreleased ·{' '}
-                {g.absent > 0 && (
-                  <UserXIcon
-                    className="mr-1 inline size-3"
-                    aria-hidden="true"
+                <span className="font-medium">{r.label}</span>
+                <div
+                  className="flex h-3 overflow-hidden rounded-sm bg-[var(--surface-subtle)]"
+                  aria-hidden="true"
+                >
+                  <span style={{ width: w(g.released), background: NAVY }} />
+                  <span
+                    style={{
+                      width: w(g.unreleased),
+                      background: NAVY,
+                      opacity: 0.4,
+                    }}
                   />
-                )}
-                {g.absent} absent
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="text-xs opacity-70">
-        Solid: released. Light: graded, not yet released. Hatched: absent,
-        blocks outcome calculation.
-      </p>
-    </section>
+                  <span
+                    style={{
+                      width: w(g.absent),
+                      backgroundImage: `repeating-linear-gradient(45deg, ${NAVY} 0 2px, transparent 2px 5px)`,
+                      outline: `1px solid ${NAVY}`,
+                    }}
+                  />
+                </div>
+                <span className="font-mono text-xs tabular-nums">
+                  {g.released} released · {g.unreleased} unreleased ·{' '}
+                  {g.absent > 0 && (
+                    <UserXIcon
+                      className="mr-1 inline size-3"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {g.absent} absent
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="text-xs opacity-70">
+          Solid: released. Light: graded, not yet released. Hatched: absent,
+          blocks outcome calculation.
+        </p>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -191,41 +199,45 @@ const ACTION_ICONS = {
 
 function ActionFeed({ actions }: { actions: InstructorAction[] }) {
   return (
-    <section aria-labelledby="actions-h" className="space-y-3">
-      <h2 id="actions-h" className="text-section-title">
-        Needs your action
-      </h2>
-      {actions.length === 0 ? (
-        <p className="text-sm opacity-70">Nothing is blocking you right now.</p>
-      ) : (
-        <ul className="divide-y rounded-md border">
-          {actions.map((a) => {
-            const Icon = ACTION_ICONS[a.kind];
-            return (
-              <li key={`${a.kind}-${a.offering_id}`}>
-                <Link
-                  href={
-                    a.tab === 'gradebook'
-                      ? `/instructor/gradebook?offering=${encodeURIComponent(a.offering_id)}`
-                      : courseSectionPath(
-                          a.offering_id,
-                          a.tab === 'publications'
-                            ? 'outcomes'
-                            : 'syllabus',
-                        )
-                  }
-                  className="flex items-center gap-3 p-3 text-sm hover:bg-[var(--surface-subtle)] focus-visible:outline focus-visible:outline-2"
-                >
-                  <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="font-medium">{a.offering_label}</span>
-                  <span className="opacity-80">{ACTION_COPY[a.kind](a)}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
+    <Card className="gap-0 overflow-hidden">
+      <CardHeader className="border-b border-border/70 bg-muted/25 py-4">
+        <CardTitle id="actions-h" className="text-base">
+          Needs your action
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="pt-5">
+        {actions.length === 0 ? (
+          <p className="text-sm opacity-70">
+            Nothing is blocking you right now.
+          </p>
+        ) : (
+          <ul className="divide-y overflow-hidden rounded-[var(--radius-input)] border border-border/80">
+            {actions.map((a) => {
+              const Icon = ACTION_ICONS[a.kind];
+              return (
+                <li key={`${a.kind}-${a.offering_id}`}>
+                  <Link
+                    href={
+                      a.tab === 'gradebook'
+                        ? `/instructor/gradebook?offering=${encodeURIComponent(a.offering_id)}`
+                        : courseSectionPath(
+                            a.offering_id,
+                            a.tab === 'publications' ? 'outcomes' : 'syllabus',
+                          )
+                    }
+                    className="flex items-center gap-3 p-3 text-sm hover:bg-[var(--surface-subtle)] focus-visible:outline focus-visible:outline-2"
+                  >
+                    <Icon className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="font-medium">{a.offering_label}</span>
+                    <span className="opacity-80">{ACTION_COPY[a.kind](a)}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -254,8 +266,11 @@ function SyllabusDot({ row }: { row: InstructorCourseRow }) {
 
 function CourseDirectory({ data }: { data: InstructorHomeData }) {
   const router = useRouter();
-  const [activeSyllabus, setActiveSyllabus] = useState<InstructorCourseRow | null>(null);
-  const [activeCourse, setActiveCourse] = useState<InstructorCourseRow | null>(null);
+  const [activeSyllabus, setActiveSyllabus] =
+    useState<InstructorCourseRow | null>(null);
+  const [activeCourse, setActiveCourse] = useState<InstructorCourseRow | null>(
+    null,
+  );
   const columns = [
     {
       key: 'course',
@@ -263,10 +278,16 @@ function CourseDirectory({ data }: { data: InstructorHomeData }) {
       rowHeader: true,
       value: (row: InstructorCourseRow) => row.label,
       cell: (row: InstructorCourseRow) => (
-        <div>
-          <div className="font-medium">{row.label}</div>
-          <div className="text-xs text-muted-foreground">{row.course_title}</div>
-        </div>
+        <Link
+          href={`/instructor/courses/${encodeURIComponent(row.id)}`}
+          className="block rounded-sm text-left font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          aria-label={`Open ${row.label} overview`}
+        >
+          <div>{row.label}</div>
+          <div className="text-xs text-muted-foreground">
+            {row.course_title}
+          </div>
+        </Link>
       ),
     },
     {
@@ -275,7 +296,11 @@ function CourseDirectory({ data }: { data: InstructorHomeData }) {
       cell: (row: InstructorCourseRow) => (
         <ul className="flex flex-wrap gap-1">
           {row.programs.map((program) => (
-            <li key={program.id} title={program.title} className="rounded border px-1.5 py-0.5 text-xs">
+            <li
+              key={program.id}
+              title={program.title}
+              className="rounded border px-1.5 py-0.5 text-xs"
+            >
               {program.code}
             </li>
           ))}
@@ -299,9 +324,12 @@ function CourseDirectory({ data }: { data: InstructorHomeData }) {
       header: 'Absent',
       numeric: true,
       value: (row: InstructorCourseRow) => row.grades.absent,
-      cell: (row: InstructorCourseRow) => row.grades.absent > 0
-        ? <RecordStateBadge state="absent" label={`${row.grades.absent}`} />
-        : '0',
+      cell: (row: InstructorCourseRow) =>
+        row.grades.absent > 0 ? (
+          <RecordStateBadge state="absent" label={`${row.grades.absent}`} />
+        ) : (
+          '0'
+        ),
     },
     {
       key: 'actions',
@@ -320,10 +348,26 @@ function CourseDirectory({ data }: { data: InstructorHomeData }) {
             label={`Actions for ${row.label}`}
             actions={[
               { label: 'Preview course', onSelect: () => setActiveCourse(row) },
-              { label: 'Open course', separatorBefore: true, onSelect: () => router.push(`/instructor/courses/${row.id}`) },
-              { label: 'Students', onSelect: () => router.push(courseSectionPath(row.id, 'students')) },
-              { label: 'Mapping studio', onSelect: () => router.push(courseSectionPath(row.id, 'mapping')) },
-              { label: 'Syllabus & mapping', separatorBefore: true, onSelect: () => setActiveSyllabus(row) },
+              {
+                label: 'Open course',
+                separatorBefore: true,
+                onSelect: () => router.push(`/instructor/courses/${row.id}`),
+              },
+              {
+                label: 'Students',
+                onSelect: () =>
+                  router.push(courseSectionPath(row.id, 'students')),
+              },
+              {
+                label: 'Mapping studio',
+                onSelect: () =>
+                  router.push(courseSectionPath(row.id, 'mapping')),
+              },
+              {
+                label: 'Syllabus & mapping',
+                separatorBefore: true,
+                onSelect: () => setActiveSyllabus(row),
+              },
             ]}
           />
         </div>
@@ -337,7 +381,9 @@ function CourseDirectory({ data }: { data: InstructorHomeData }) {
         rows={data.offerings}
         columns={columns}
         getRowId={(row) => row.id}
-        getSearchText={(row) => `${row.label} ${row.course_title} ${row.programs.map((program) => program.code).join(' ')}`}
+        getSearchText={(row) =>
+          `${row.label} ${row.course_title} ${row.programs.map((program) => program.code).join(' ')}`
+        }
         filters={[
           {
             key: 'syllabus',
@@ -353,23 +399,44 @@ function CourseDirectory({ data }: { data: InstructorHomeData }) {
         itemLabel="courses"
         searchLabel="Search my courses"
         defaultSort={{ key: 'course', direction: 'asc' }}
-        emptyMessage={data.offerings.length === 0
-          ? 'No courses are assigned to you in this term.'
-          : 'No courses match your search and filters.'}
+        emptyMessage={
+          data.offerings.length === 0
+            ? 'No courses are assigned to you in this term.'
+            : 'No courses match your search and filters.'
+        }
       />
-      <CoursePreviewDrawer row={activeCourse} readOnly={data.read_only} onClose={() => setActiveCourse(null)} />
-      <Dialog open={activeSyllabus !== null} onOpenChange={(open) => !open && setActiveSyllabus(null)}>
-        <DialogContent variant="drawer-right" className="w-full max-w-3xl overflow-y-auto sm:max-w-3xl">
+      <CoursePreviewDrawer
+        row={activeCourse}
+        readOnly={data.read_only}
+        onClose={() => setActiveCourse(null)}
+      />
+      <Dialog
+        open={activeSyllabus !== null}
+        onOpenChange={(open) => !open && setActiveSyllabus(null)}
+      >
+        <DialogContent
+          variant="drawer-right"
+          className="w-full max-w-3xl overflow-y-auto sm:max-w-3xl"
+        >
           {activeSyllabus && (
             <>
               <DialogHeader>
-                <DialogTitle>{activeSyllabus.label} · Syllabus &amp; mapping</DialogTitle>
+                <DialogTitle>
+                  {activeSyllabus.label} · Syllabus &amp; mapping
+                </DialogTitle>
                 <DialogDescription>
-                  {activeSyllabus.course_title} · {activeSyllabus.programs.map((program) => program.code).join(', ')}
+                  {activeSyllabus.course_title} ·{' '}
+                  {activeSyllabus.programs
+                    .map((program) => program.code)
+                    .join(', ')}
                 </DialogDescription>
               </DialogHeader>
               <div className="mt-4">
-                <SyllabusWorkspace offering={activeSyllabus.id} canDraft={!data.read_only} canApprove={false} />
+                <SyllabusWorkspace
+                  offering={activeSyllabus.id}
+                  canDraft={!data.read_only}
+                  canApprove={false}
+                />
               </div>
             </>
           )}
@@ -390,34 +457,69 @@ function CoursePreviewDrawer({
 }) {
   return (
     <Dialog open={row !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent variant="drawer-right" className="max-h-dvh overflow-y-auto sm:max-w-lg">
+      <DialogContent
+        variant="drawer-right"
+        className="max-h-dvh overflow-y-auto sm:max-w-lg"
+      >
         {row && (
           <>
             <DialogHeader>
               <DialogTitle>Course preview</DialogTitle>
-              <DialogDescription>{row.label} · {row.course_title}</DialogDescription>
+              <DialogDescription>
+                {row.label} · {row.course_title}
+              </DialogDescription>
             </DialogHeader>
             <section className="rounded-xl border bg-card p-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="font-semibold">{row.course_title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{row.label}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {row.label}
+                  </p>
                 </div>
                 <SyllabusDot row={row} />
               </div>
               <ul className="mt-3 flex flex-wrap gap-1.5">
-                {row.programs.map((program) => <li key={program.id} className="rounded-full border px-2 py-0.5 text-xs">{program.code}</li>)}
+                {row.programs.map((program) => (
+                  <li
+                    key={program.id}
+                    className="rounded-full border px-2 py-0.5 text-xs"
+                  >
+                    {program.code}
+                  </li>
+                ))}
               </ul>
-              {readOnly && <p className="mt-3 text-xs text-muted-foreground">Read-only term</p>}
+              {readOnly && (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Read-only term
+                </p>
+              )}
             </section>
             <section className="grid grid-cols-2 gap-2">
-              <PreviewMetric label="Graded" value={`${row.grades.graded_pct}%`} />
+              <PreviewMetric
+                label="Graded"
+                value={`${row.grades.graded_pct}%`}
+              />
               <PreviewMetric label="Absent" value={String(row.grades.absent)} />
             </section>
             <div className="flex flex-wrap gap-2">
-              <Button asChild size="sm"><Link href={`/instructor/courses/${row.id}`}>Open full course</Link></Button>
-              <Button asChild size="sm" variant="outline"><Link href={courseSectionPath(row.id, 'students')}>View students</Link></Button>
-              <Button asChild size="sm" variant="outline"><Link href={`/instructor/gradebook?offering=${encodeURIComponent(row.id)}`}>Open gradebook</Link></Button>
+              <Button asChild size="sm">
+                <Link href={`/instructor/courses/${row.id}`}>
+                  Open full course
+                </Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link href={courseSectionPath(row.id, 'students')}>
+                  View students
+                </Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link
+                  href={`/instructor/gradebook?offering=${encodeURIComponent(row.id)}`}
+                >
+                  Open gradebook
+                </Link>
+              </Button>
             </div>
           </>
         )}
@@ -430,7 +532,9 @@ function PreviewMetric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border bg-muted/20 p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 font-mono text-lg font-semibold tabular-nums">{value}</p>
+      <p className="mt-1 font-mono text-lg font-semibold tabular-nums">
+        {value}
+      </p>
     </div>
   );
 }
@@ -456,7 +560,10 @@ function Shell({
         }
       />
       {data?.read_only && (
-        <p role="status" className="rounded-md border p-3 text-sm">
+        <p
+          role="status"
+          className="rounded-[var(--radius-card)] border border-[var(--hairline,var(--border))] bg-[var(--surface-panel,var(--card))] px-4 py-3 text-sm shadow-[var(--elevation-raised,var(--shadow-sm))]"
+        >
           This is a past term. You can review grades and syllabi but not change
           them.
         </p>
@@ -514,17 +621,21 @@ export function InstructorHome() {
         <>
           <ReadinessChart rows={homeData.offerings} />
           {!homeData.read_only && <ActionFeed actions={homeData.actions} />}
-          <section aria-labelledby="dir-h" className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 id="dir-h" className="text-section-title">
-                Assigned offerings
-              </h2>
-              <Link href="/instructor/courses" className="text-sm underline">
-                All courses
-              </Link>
-            </div>
-            <CourseDirectory data={homeData} />
-          </section>
+          <Card className="gap-0 overflow-hidden">
+            <CardHeader className="border-b border-border/70 bg-muted/25 py-4">
+              <div className="flex items-center justify-between gap-3">
+                <CardTitle id="dir-h" className="text-base">
+                  Assigned offerings
+                </CardTitle>
+                <Link href="/instructor/courses" className="text-sm underline">
+                  All courses
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-5">
+              <CourseDirectory data={homeData} />
+            </CardContent>
+          </Card>
         </>
       )}
     </InstructorHomeState>
