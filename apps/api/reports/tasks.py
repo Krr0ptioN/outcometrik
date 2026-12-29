@@ -8,11 +8,13 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import DatabaseError, transaction
 
+from config.telemetry import traced_span
 from jobs.services import record_worker_failure
 from jobs.workflows import (
     apply_task_context,
     claim_job,
     persist_claim_failure,
+    persist_context_failure,
     requeue_job,
     retry_countdown,
 )
@@ -41,27 +43,43 @@ def export_report(self, *, job_id: str, payload: dict) -> str:
         return str(job_id)
     if job is None:
         return str(job_id)
-    apply_task_context(job, self)
+    try:
+        parent_context = apply_task_context(job, self)
+    except DatabaseError as exc:
+        if self.request.retries < self.max_retries:
+            requeue_job(job)
+            raise self.retry(exc=exc, countdown=retry_countdown(self))
+        persist_context_failure(job, task=self)
+        return str(job_id)
     job.update_progress(10, "Preparing report export", execution_token=job.execution_token)
     payload = job.payload
 
     stored_name = None
     try:
         service = ReportExportService(actor=job.owner)
-        rendered = service.export(
-            publication_id=UUID(str(payload["publication_id"])),
-            format=str(payload["format"]),
-            scope=str(payload["scope"]),
-            program_id=(UUID(str(payload["program_id"])) if payload.get("program_id") else None),
-            audit=False,
-            enforce_limit=False,
-        )
-        authorized = service.authorize(
-            publication_id=UUID(str(payload["publication_id"])),
-            scope=str(payload["scope"]),
-            program_id=(UUID(str(payload["program_id"])) if payload.get("program_id") else None),
-            enforce_limit=False,
-        )
+        with traced_span(
+            "reports.tasks.export",
+            {"job.id": str(job.pk)},
+            parent_context=parent_context,
+        ):
+            rendered = service.export(
+                publication_id=UUID(str(payload["publication_id"])),
+                format=str(payload["format"]),
+                scope=str(payload["scope"]),
+                program_id=(
+                    UUID(str(payload["program_id"])) if payload.get("program_id") else None
+                ),
+                audit=False,
+                enforce_limit=False,
+            )
+            authorized = service.authorize(
+                publication_id=UUID(str(payload["publication_id"])),
+                scope=str(payload["scope"]),
+                program_id=(
+                    UUID(str(payload["program_id"])) if payload.get("program_id") else None
+                ),
+                enforce_limit=False,
+            )
         with transaction.atomic():
             locked_job = type(job).objects.select_for_update().get(pk=job.pk)
             artifact = ReportExportArtifact.objects.filter(job_id=job.pk).first()

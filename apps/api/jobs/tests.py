@@ -1,4 +1,5 @@
 import socket
+from contextlib import contextmanager
 from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -21,7 +22,14 @@ from .services import (
     task_policy,
     task_queue,
 )
-from .workflows import apply_task_context, claim_job, persist_claim_failure
+from .workflows import (
+    DurableJobWorkflow,
+    WorkflowResult,
+    apply_task_context,
+    claim_job,
+    persist_claim_failure,
+    persist_context_failure,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -405,6 +413,80 @@ def test_exhausted_claim_failure_is_durable():
     failure = job.worker_failures.get()
     assert failure.failure_kind == "claim_retry_exhausted"
     assert failure.attempt_count == 4
+
+
+def test_claim_failure_cannot_overwrite_a_newer_running_claim():
+    user = get_user_model().objects.create_user("concurrent-claim-owner")
+    job, _ = JobService(relay=Mock()).create(
+        owner=user,
+        task_name="reports.tasks.export",
+        idempotency_key="concurrent-claim-1",
+        payload={},
+    )
+    claimed = claim_job(str(job.pk))
+    task = SimpleNamespace(request=SimpleNamespace(retries=3), max_retries=3)
+
+    assert persist_claim_failure(str(job.pk), task=task) is True
+    claimed.refresh_from_db()
+    assert claimed.status == Job.Status.RUNNING
+    assert not claimed.worker_failures.exists()
+
+
+def test_context_failure_is_fenced_and_terminal():
+    user = get_user_model().objects.create_user("context-failure-owner")
+    job, _ = JobService(relay=Mock()).create(
+        owner=user,
+        task_name="reports.tasks.export",
+        idempotency_key="context-failure-1",
+        payload={},
+    )
+    claimed = claim_job(str(job.pk))
+    task = SimpleNamespace(request=SimpleNamespace(retries=3), max_retries=3)
+
+    assert persist_context_failure(claimed, task=task) is True
+    claimed.refresh_from_db()
+    assert claimed.status == Job.Status.FAILED
+    assert claimed.error_code == "context_failed"
+    assert claimed.worker_failures.get().failure_kind == "context_persistence_failure"
+
+
+def test_worker_span_uses_extracted_parent_context(monkeypatch):
+    user = get_user_model().objects.create_user("span-parent-owner")
+    job, _ = JobService(relay=Mock()).create(
+        owner=user,
+        task_name="reports.tasks.export",
+        idempotency_key="span-parent-1",
+        payload={},
+    )
+    parent = object()
+    observed = {}
+
+    @contextmanager
+    def fake_span(name, attributes=None, parent_context=None):
+        observed.update(name=name, parent_context=parent_context)
+        yield None
+
+    class ProbeWorkflow(DurableJobWorkflow):
+        name = "probe"
+        start_message = "Starting probe"
+
+        @property
+        def failure_code(self):
+            return "probe_failed"
+
+        @property
+        def failure_message(self):
+            return "The probe failed."
+
+        def execute(self, job):
+            return WorkflowResult({})
+
+    monkeypatch.setattr("jobs.workflows.apply_task_context", lambda job, task: parent)
+    monkeypatch.setattr("jobs.workflows.traced_span", fake_span)
+    task = SimpleNamespace(request=SimpleNamespace(retries=0), max_retries=3)
+
+    assert ProbeWorkflow().run(task=task, job_id=str(job.pk)) == str(job.pk)
+    assert observed == {"name": "probe", "parent_context": parent}
 
 
 def test_task_headers_are_extracted_into_durable_job_context():

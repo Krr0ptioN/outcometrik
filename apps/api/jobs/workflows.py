@@ -69,7 +69,7 @@ def persist_claim_failure(job_id: str, *, task: Any) -> bool:
     try:
         with transaction.atomic():
             job = Job.objects.select_for_update().get(pk=job_id)
-            if job.status in {Job.Status.SUCCEEDED, Job.Status.FAILED, Job.Status.CANCELLED}:
+            if job.status != Job.Status.QUEUED:
                 return True
             job.status = Job.Status.FAILED
             job.error_code = "claim_failed"
@@ -100,6 +100,39 @@ def persist_claim_failure(job_id: str, *, task: Any) -> bool:
     return True
 
 
+def persist_context_failure(job: Job, *, task: Any) -> bool:
+    """Terminally record a context-write failure only for the current claim."""
+    try:
+        with transaction.atomic():
+            updated = Job.objects.filter(
+                pk=job.pk,
+                status=Job.Status.RUNNING,
+                execution_token=job.execution_token,
+            ).update(
+                status=Job.Status.FAILED,
+                error_code="context_failed",
+                error_message="The worker could not persist task correlation context.",
+                completed_at=timezone.now(),
+                updated_at=timezone.now(),
+            )
+            if not updated:
+                return False
+            record_worker_failure(
+                job,
+                task_name=job.task_name,
+                failure_code="context_failed",
+                failure_kind="context_persistence_failure",
+                safe_message="The worker could not persist task correlation context.",
+                attempt_count=task.request.retries + 1,
+                max_attempts=task.max_retries + 1,
+                metadata={"error_type": "DatabaseError"},
+            )
+    except DatabaseError:
+        logger.exception("Unable to persist task context failure for job %s", job.pk)
+        return False
+    return True
+
+
 def apply_task_context(job: Job, task: Any):
     """Persist broker correlation headers and return their extracted trace context."""
     headers = getattr(task.request, "headers", None) or {}
@@ -115,9 +148,11 @@ def apply_task_context(job: Job, task: Any):
     if correlation_id and not payload.get("correlation_id"):
         payload["correlation_id"] = str(correlation_id)[:128]
     if payload != (job.payload or {}):
-        Job.objects.filter(pk=job.pk, execution_token=job.execution_token).update(
+        updated = Job.objects.filter(pk=job.pk, execution_token=job.execution_token).update(
             payload=payload, updated_at=timezone.now()
         )
+        if updated != 1:
+            raise DatabaseError("Job execution claim is no longer valid")
         job.payload = payload
     return extract_trace_context(headers)
 
@@ -159,7 +194,14 @@ class DurableJobWorkflow(ABC):
         if job is None:
             return str(job_id)
 
-        parent_context = apply_task_context(job, task)
+        try:
+            parent_context = apply_task_context(job, task)
+        except DatabaseError as exc:
+            if task.request.retries < task.max_retries:
+                requeue_job(job)
+                raise task.retry(exc=exc, countdown=retry_countdown(task))
+            persist_context_failure(job, task=task)
+            return str(job_id)
         with traced_span(self.name, self.span_attributes(job), parent_context=parent_context):
             job.update_progress(10, self.start_message, execution_token=job.execution_token)
             try:

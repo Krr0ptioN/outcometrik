@@ -4,6 +4,7 @@ from typing import Any
 
 from catalog.models import CourseOffering
 from celery import shared_task
+from config.telemetry import traced_span
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import DatabaseError
 from jobs.services import record_worker_failure
@@ -11,6 +12,7 @@ from jobs.workflows import (
     apply_task_context,
     claim_job,
     persist_claim_failure,
+    persist_context_failure,
     requeue_job,
     retry_countdown,
     validation_payload,
@@ -35,7 +37,14 @@ def _run_import(*, job_id: str, kind: str, task: Any) -> str:
     if job is None:
         return str(job_id)
 
-    apply_task_context(job, task)
+    try:
+        parent_context = apply_task_context(job, task)
+    except DatabaseError as exc:
+        if task.request.retries < task.max_retries:
+            requeue_job(job)
+            raise task.retry(exc=exc, countdown=retry_countdown(task))
+        persist_context_failure(job, task=task)
+        return str(job_id)
     payload = job.payload
     job.update_progress(10, "Validating import", execution_token=job.execution_token)
     try:
@@ -46,28 +55,38 @@ def _run_import(*, job_id: str, kind: str, task: Any) -> str:
                 from .models import GradeBatch
 
                 batch = GradeBatch.objects.get(pk=payload["batch_id"])
-            result, _ = GradeImportService(actor=job.owner).apply(
-                actor=job.owner,
-                offering=offering,
-                csv_text=payload["csv_text"],
-                idempotency_key=payload["idempotency_key"],
-                file_checksum=payload["file_checksum"],
-                expected_input_revision=payload.get("expected_input_revision"),
-                batch=batch,
-                batch_name=payload.get("batch_name", ""),
-                filename=payload.get("filename", ""),
-            )
+            with traced_span(
+                "gradebook.tasks.apply_grade_import",
+                {"job.id": str(job.pk)},
+                parent_context=parent_context,
+            ):
+                result, _ = GradeImportService(actor=job.owner).apply(
+                    actor=job.owner,
+                    offering=offering,
+                    csv_text=payload["csv_text"],
+                    idempotency_key=payload["idempotency_key"],
+                    file_checksum=payload["file_checksum"],
+                    expected_input_revision=payload.get("expected_input_revision"),
+                    batch=batch,
+                    batch_name=payload.get("batch_name", ""),
+                    filename=payload.get("filename", ""),
+                )
         else:
-            result = RosterImportService(actor=job.owner).apply(
-                actor=job.owner,
-                offering=offering,
-                csv_text=payload["csv_text"],
-                file_checksum=payload["file_checksum"],
-                roster_fingerprint=payload["roster_fingerprint"],
-                expected_input_revision=payload.get("expected_input_revision"),
-                idempotency_key=payload["idempotency_key"],
-                filename=payload.get("filename", ""),
-            )
+            with traced_span(
+                "gradebook.tasks.apply_roster_import",
+                {"job.id": str(job.pk)},
+                parent_context=parent_context,
+            ):
+                result = RosterImportService(actor=job.owner).apply(
+                    actor=job.owner,
+                    offering=offering,
+                    csv_text=payload["csv_text"],
+                    file_checksum=payload["file_checksum"],
+                    roster_fingerprint=payload["roster_fingerprint"],
+                    expected_input_revision=payload.get("expected_input_revision"),
+                    idempotency_key=payload["idempotency_key"],
+                    filename=payload.get("filename", ""),
+                )
     except ValidationError as exc:
         job.mark_failed(
             "validation_error",
