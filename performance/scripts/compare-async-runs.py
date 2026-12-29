@@ -55,6 +55,7 @@ def _load_run(path: Path, label: str) -> dict[str, Any]:
         not isinstance(coverage.get(name), dict)
         or coverage[name].get("count", 0) < 1
         or coverage[name].get("succeeded") != coverage[name].get("count")
+        or coverage[name].get("terminal") != coverage[name].get("count")
         for name in REQUIRED_WORKFLOWS
     ):
         invalid_reasons.append("required workflow coverage is incomplete")

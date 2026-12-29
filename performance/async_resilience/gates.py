@@ -296,6 +296,7 @@ def _workflow_coverage_gate(evidence: dict[str, Any], samples: int) -> GateEvide
             not isinstance(coverage[name], dict)
             or coverage[name].get("count", 0) < 1
             or coverage[name].get("succeeded") != coverage[name].get("count")
+            or coverage[name].get("terminal") != coverage[name].get("count")
         )
     ]
     if missing:
